@@ -23,7 +23,7 @@ def check_analysis(page, width, scope, asset, api, origin, capture):
     expect(page.get_by_role("option", name=name)).to_be_visible()
     popup = page.locator(".ops-select-popover").bounding_box()
     assert popup["x"] >= 0 and popup["x"] + popup["width"] <= width + 1, popup
-    capture(page, f"{width}-analysis-select")
+    capture(page, f"{width}-analysis-select-open")
     search.press("ArrowDown")
     search.press("Enter")
     expect(table).to_contain_text(name)
