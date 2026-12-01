@@ -149,6 +149,28 @@ html.ops-document, .ops-document body {
 .ops-detail-meta { display: flex; flex-wrap: wrap; gap: 13px 22px; margin: 0 0 13px; font-size: 13px; }
 .ops-detail-meta dt { color: var(--ops-muted); margin-bottom: 3px; }
 .ops-detail-meta dd { font-weight: 620; }
+.ops-operator-search { display: grid; gap: 6px; margin-bottom: 14px; max-width: 365px; font-size: 13px; }
+.ops-operator-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--ops-line); }
+.ops-operator-list li { border-bottom: 1px solid var(--ops-line); }
+.ops-operator-list a {
+  display: grid; grid-template-columns: minmax(0, 1fr) 110px 82px; align-items: center;
+  gap: 12px; padding: 11px 5px; text-decoration: none; color: inherit;
+}
+.ops-operator-list a:hover, .ops-operator-list a:focus-visible { background: #f3f8ff; }
+.ops-operator-list code { display: block; color: var(--ops-muted); margin-top: 3px; font-size: 12px; }
+.ops-operator-list .ops-badge { justify-self: end; }
+.ops-operator-category { color: var(--ops-muted); font-size: 13px; }
+.ops-operator-detail > .ops-panel { margin-top: 12px; }
+.ops-operator-detail p { margin-bottom: 14px; }
+.ops-operator-detail h3 { font-size: 14px; font-weight: 700; }
+.ops-operator-ports { margin: 7px 0 12px; padding-left: 20px; font-size: 13px; overflow-wrap: anywhere; }
+.ops-operator-detail details { border-top: 1px solid var(--ops-line); padding: 9px 0; }
+.ops-operator-detail summary { cursor: pointer; font-size: 13px; font-weight: 680; }
+.ops-operator-detail pre { overflow: auto; font-size: 12px; padding: 10px; background: #f3f7fc; }
+@media (max-width: 540px) {
+  .ops-operator-list a { grid-template-columns: minmax(0, 1fr) auto; }
+  .ops-operator-category { display: none; }
+}
 .ops-result { background: #f5f9ff; border: 1px solid #d9e8ff; padding: 12px; margin: 10px 0; border-radius: 9px; font-size: 14px; }
 .ops-result h3 { font-weight: 720; margin-bottom: 4px; }
 .ops-claim { margin-top: 8px; }
