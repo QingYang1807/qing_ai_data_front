@@ -31,3 +31,17 @@
 最终候选通过前端类型、ESLint、生产构建和 47 项后端测试。1440px 和 390px Chrome 覆盖登录、欢迎页、Agent、概览、资产、处理任务、算子、数据集、工作区治理、租户和工作流。登录及欢迎页前后逐像素一致。展开菜单的截图用当前视口保存。键盘选中、Escape 焦点返回、跨页资产搜索、字段手工输入、成员表单、状态筛选均通过。真实浏览器提交字段转换和 DAG，在 PostgreSQL 17.12 上由独立 Worker 执行，CLI 复查同一 Run。已验证只读账号的运行查看、撤销 jobs 后的深链接拒绝，以及断线重试只发布一个版本。
 
 S1 基准使用单个 4 列合成 CSV 和 table.workflow，实测 10,000 行。Worker 从第 1 次中断恢复到第 2 次执行，剔除 556 条缺失和 944 条重复，输出 8,500 行，下载后的 Parquet 主键集合与预期完全一致。该次本机恢复加执行耗时 0.44 秒，子进程峰值 RSS 约 111 MiB。工作区 .acceptance/ui-polish/benchmark-s1.json 附执行环境、文件字节数、CPU 时间和复现脚本。此记录覆盖单文件 S1。
+
+
+## 在配对候选上重跑交互验收
+
+使用配对后端 platform 的开发环境（包含 Playwright 与 dataops），前端在仓库根目录执行以下命令。
+
+```sh
+npm ci
+npm run check
+DATAOPS_BACKEND_URL=http://127.0.0.1:19420 npm run build
+PYTHONPATH="$BACKEND/platform/src" "$BACKEND/platform/.venv/bin/python" scripts/check-workbench.py /tmp/dataops-browser-evidence
+```
+
+将 BACKEND 设为后端仓库绝对路径。在该 Python 环境安装 Playwright Chromium，或者设置 CHROME_EXECUTABLE 指向本机 Chrome。脚本在回环端口 19400 与 19420 启动临时服务，使用独立 SQLite、临时账号、合成资产和独立 Worker。运行完会停止服务。桌面与手机宽度截图保存到指定目录。若有同环境基线截图，可设置 WORKBENCH_BASELINE 对 welcome 和 login 的桌面与移动快照做像素比较。
