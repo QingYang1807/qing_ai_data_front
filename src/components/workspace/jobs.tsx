@@ -5,8 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpRight, Play } from 'lucide-react';
 import { FormEvent, useRef, useState } from 'react';
-import { api, ApiError, Asset, Capability, Dataset, formatDate, Job, kindNames, operations, outputNames, Page, post, State, statusNames, Workspace } from './api';
+import { api, ApiError, Asset, AssetPreview, Capability, Dataset, formatDate, Job, kindNames, operations, outputNames, Page, post, State, statusNames, Workspace } from './api';
 import { Badge, Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
+import { FieldRule, FieldRules, newFieldRule } from './fields';
 
 export function Jobs({ workspace, initialAsset, jobId }: { workspace: Workspace; initialAsset: string | null; jobId: string | null }) {
   const [offset, setOffset] = useState(0);
@@ -52,6 +53,7 @@ function JobForm({ workspace, initialAsset }: { workspace: Workspace; initialAss
   const base = '/workspaces/' + workspace.id;
   const [asset, setAsset] = useState(initialAsset ?? '');
   const [operation, setOperation] = useState('');
+  const [rules, setRules] = useState<FieldRule[]>([]);
   const [localError, setLocalError] = useState<Error | null>(null);
   const key = useRef({ payload: '', value: '' });
   const assets = useQuery({ queryKey: [workspace.id, 'assets', 0], queryFn: () => api<Page<Asset>>(base + '/assets?offset=0') });
@@ -62,6 +64,10 @@ function JobForm({ workspace, initialAsset }: { workspace: Workspace; initialAss
   const capabilities = useQuery({ queryKey: ['capabilities'], queryFn: () => api<{ items: Capability[] }>('/capabilities') });
   const options = capabilities.data?.items.filter(item => source.data && item.kinds.includes(source.data.kind)) ?? [];
   const selectedOperation = options.some(item => item.available && item.id === operation) ? operation : '';
+  const fieldPreview = useQuery({
+    queryKey: [workspace.id, 'preview', asset], enabled: selectedOperation === 'table.transform',
+    queryFn: () => api<AssetPreview>(base + '/assets/' + encodeURIComponent(asset) + '/preview'),
+  });
   const isCleaning = selectedOperation === 'table.clean' || selectedOperation === 'table.workflow';
   const hasRules = isCleaning || selectedOperation === 'table.transform';
   const haveSelectedAsset = assets.data?.items.some(item => item.id === asset);
@@ -104,8 +110,15 @@ function JobForm({ workspace, initialAsset }: { workspace: Workspace; initialAss
     }
     if (isCleaning) values.trim = list('trim');
     if (selectedOperation === 'table.transform') {
-      try { values.field_rules = JSON.parse(String(form.get('rules'))); }
-      catch { setLocalError(new Error('字段规则需为有效的 JSON 数组。')); return; }
+      if (!rules.length || rules.some(rule => !rule.column || (!rule.trim && !rule.casing && !rule.fillEnabled && !rule.mappings.length))) {
+        setLocalError(new Error('请为每个字段选择至少一项转换规则。'));
+        return;
+      }
+      values.field_rules = rules.map(rule => ({
+        column: rule.column, ...(rule.trim && { trim: true }), ...(rule.casing && { case: rule.casing }),
+        ...(rule.fillEnabled && { fill: rule.fill }),
+        ...(rule.mappings.length && { replacements: rule.mappings.map(item => ({ from: item.from, to: item.to })) }),
+      }));
     }
     if (selectedOperation === 'text.classify') {
       values.labels = list('labels');
@@ -123,7 +136,10 @@ function JobForm({ workspace, initialAsset }: { workspace: Workspace; initialAss
           {asset && !haveSelectedAsset && <option value={asset}>{source.data?.name ?? '已选资产'}</option>}
           {assets.data?.items.map(item => <option key={item.id} value={item.id}>{item.name} · {kindNames[item.kind] ?? item.kind}</option>)}
         </select></label>
-        <label>处理方式<select required value={selectedOperation} onChange={event => setOperation(event.target.value)} disabled={!source.data}>
+        <label>处理方式<select required value={selectedOperation} onChange={event => {
+          setOperation(event.target.value);
+          if (event.target.value === 'table.transform' && !rules.length) setRules([newFieldRule()]);
+        }} disabled={!source.data}>
           <option value="">选择处理方式</option>
           {options.map(item => <option key={item.id} value={item.id} disabled={!item.available}>{item.title}{!item.available ? '（服务端未配置）' : ''}</option>)}
         </select></label>
@@ -141,9 +157,11 @@ function JobForm({ workspace, initialAsset }: { workspace: Workspace; initialAss
           <label>发布到数据集<input name="datasetName" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,127}" placeholder="例如 customer-feedback" />
             <small>可填写已有名称发布新版本，或留空只生成处理产物。</small></label>
         </div>
-        {selectedOperation === 'table.transform' && <label>字段规则 JSON<textarea name="rules" required rows={4}
-          placeholder={'[{"column":"city","trim":true,"case":"lower","fill":"unknown"}]'} />
-          <small>支持 trim、case、fill 和 replacements（精确映射）。</small></label>}
+        {selectedOperation === 'table.transform' && <>
+          {fieldPreview.isPending && <Busy label="正在读取表格字段" />}
+          <ErrorNotice error={fieldPreview.error} retry={() => void fieldPreview.refetch()} />
+          <FieldRules rules={rules} columns={fieldPreview.data?.data.columns ?? []} onChange={setRules} />
+        </>}
         <label className="ops-checkbox"><input type="checkbox" name="deduplicate" defaultChecked />剔除完全重复的行</label>
       </fieldset>}
       {selectedOperation === 'text.classify' && <label>分类标签<input name="labels" required maxLength={480} placeholder="例如 产品反馈, 售后问题, 其他" /></label>}
