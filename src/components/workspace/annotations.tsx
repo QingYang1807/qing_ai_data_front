@@ -55,6 +55,10 @@ export function Annotations({ workspace, username }: { workspace: Workspace; use
           void client.invalidateQueries({ queryKey: key });
         }} />}
     </Panel>
+    {project && <nav className="ops-actions" aria-label="标注项目操作">
+      <a className="ops-link" href="#annotation-review">前往独立复核</a>
+      {writable && <a className="ops-link" href="#annotation-export">前往金标导出</a>}
+    </nav>}
     {project && <ProjectReview key={project.id} workspace={workspace} username={username} project={project}
       path={base + '/' + project.id} writable={writable} />}
   </div>;
@@ -193,12 +197,12 @@ function ProjectReview({ project, path, workspace, username, writable }: {
         <p className="ops-muted">{project.row_count.toLocaleString('zh-CN')} 行{writable ? ' · 从表中选择记录 A 和记录 B。' : ''}</p>
         {rows.isPending && <Busy />}
         <ErrorNotice error={rows.error} retry={() => void rows.refetch()} />
-        {!!rows.data?.items.length && <div className="ops-table-wrap">
+        {!!rows.data?.items.length && <div className="ops-table-wrap ops-preview-table" tabIndex={0} aria-label="来源记录表">
           <table className="ops-table"><thead><tr><th>源行</th>{project.columns.map(col => <th key={col}>{col}</th>)}
             {writable && <th>选入配对</th>}</tr></thead>
             <tbody>{rows.data.items.map(row => <tr key={row.id} className={row.id === left?.id || row.id === right?.id ? 'ops-active-row' : undefined}>
               <td>{row.offset + 1}</td>
-              {project.columns.map(col => <td key={col}><EvidenceValue row={row} column={col} /></td>)}
+              {project.columns.map(col => <td key={col} style={{ minWidth: '6ch' }}><EvidenceValue row={row} column={col} /></td>)}
               {writable && <td><div className="ops-actions" style={{ minWidth: 94 }}>
                 <button type="button" className={'ops-button' + (row.id === left?.id ? ' ops-primary' : '')}
                   aria-label={`选择第 ${row.offset + 1} 行为记录 A`} aria-pressed={row.id === left?.id}
@@ -238,7 +242,7 @@ function ProjectReview({ project, path, workspace, username, writable }: {
         </form>}
       </div>
     </Panel>
-    <Panel title="独立复核">
+    <div id="annotation-review" tabIndex={-1} style={{ scrollMarginTop: 96 }}><Panel title="独立复核">
       <div className="ops-form">
         <FieldSelect label="状态" value={filter || 'all'} options={[
           { id: 'all', label: '全部状态' }, ...Object.entries(statuses).map(([id, label]) => ({ id, label })),
@@ -276,7 +280,8 @@ function ProjectReview({ project, path, workspace, username, writable }: {
       </div>
       {tasks.data && <Pager offset={taskOffset} next={tasks.data.next_offset} setOffset={value => { setTaskId(undefined); setTaskOffset(value); }} />}
     </Panel>
-    {writable && <Panel title="金标资产">
+    </div>
+    {writable && <div id="annotation-export" tabIndex={-1} style={{ scrollMarginTop: 96 }}><Panel title="金标资产">
       <div className="ops-form">
         <p className="ops-muted">导出已复核通过的匹配和不匹配记录。正式发布可从资产库提交表格快照。</p>
         <button type="button" className="ops-button ops-primary ops-fit" onClick={() => save.mutate()} disabled={save.isPending}>
@@ -289,7 +294,7 @@ function ProjectReview({ project, path, workspace, username, writable }: {
           <a href={`${apiRoot}/workspaces/${workspace.id}/assets/${save.data.id}/content`} className="ops-link">下载 Parquet</a>
         </div>}
       </div>
-    </Panel>}
+    </Panel></div>}
   </>;
 }
 

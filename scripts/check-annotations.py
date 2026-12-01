@@ -165,6 +165,11 @@ def run(out, api, workspace, asset, passwords):
         expect(
             reviewer.get_by_role("heading", name="数据标注", exact=True)
         ).to_be_visible()
+        shortcut = reviewer.get_by_role("link", name="前往独立复核", exact=True)
+        shortcut.focus()
+        shortcut.press("Enter")
+        expect(reviewer).to_have_url(re.compile("#annotation-review$"))
+        expect(reviewer.locator("#annotation-review")).to_be_focused()
         reviewer.get_by_label("复核备注").fill("已核对夹具证据")
         capture(reviewer, out, "chrome-390-independent-review")
         reviewer.get_by_role("button", name="通过标注").click()
