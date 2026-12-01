@@ -11,7 +11,9 @@ import { FieldSelect } from './select';
 import { Badge, Busy, Empty, ErrorNotice, Panel } from './shared';
 
 type Recipe = { seed: number; rows: number; unique_companies: number; missing_every: number };
-type Action = { mode: 'synthesis'; recipe: Recipe } | { mode: 'count'; asset: string; columns: string[] };
+type Action = { mode: 'synthesis'; recipe: Recipe } | { mode: 'count'; asset: string; columns: string[]; limit: number };
+type AssetSchema = { columns: string[]; truncated: boolean };
+type GroupSummary = { groups: number; input_rows: number; output_rows: number; truncated: boolean };
 
 export function Analysis({ workspace }: { workspace: Workspace }) {
   const base = '/workspaces/' + workspace.id;
@@ -23,10 +25,10 @@ export function Analysis({ workspace }: { workspace: Workspace }) {
   const assets = useAssetChoices(workspace.id, workspace.role !== 'viewer');
   const source = useQuery({
     queryKey: [workspace.id, 'analysis-columns', asset],
-    queryFn: () => api<AssetPreview>(base + '/assets/' + encodeURIComponent(asset) + '/preview'),
+    queryFn: () => api<AssetSchema>(base + '/assets/' + encodeURIComponent(asset) + '/columns'),
     enabled: !!asset,
   });
-  const columns = source.data?.data.columns ?? [];
+  const columns = source.data?.columns ?? [];
   const submit = useMutation({
     mutationFn: async (action: Action) => {
       const signature = JSON.stringify(action);
@@ -42,9 +44,10 @@ export function Analysis({ workspace }: { workspace: Workspace }) {
         return submitJob(base + '/jobs', { capability: 'data.synthesize', asset_id: attempt.asset, params: {} }, attempt.key);
       }
       return submitJob(base + '/jobs', {
-        capability: 'table.aggregate', asset_id: action.asset, params: { group_by: action.columns },
+        capability: 'table.aggregate', asset_id: action.asset, params: { group_by: action.columns, limit: action.limit },
       }, attempt.key);
     },
+    onMutate: () => setJobId(''),
     onSuccess: job => {
       pending.current = null;
       setJobId(job.id);
@@ -63,6 +66,13 @@ export function Analysis({ workspace }: { workspace: Workspace }) {
     queryKey: [workspace.id, 'analysis-result', output],
     queryFn: () => api<AssetPreview>(base + '/assets/' + output + '/preview'),
     enabled: !!output,
+  });
+
+  const reportId = job.data?.capability === 'table.aggregate' ? job.data.outputs.summary : undefined;
+  const summary = useQuery({
+    queryKey: [workspace.id, 'analysis-summary', reportId],
+    queryFn: () => api<GroupSummary>(base + '/assets/' + reportId + '/content'),
+    enabled: !!reportId,
   });
 
   function generate(event: FormEvent<HTMLFormElement>) {
@@ -91,12 +101,16 @@ export function Analysis({ workspace }: { workspace: Workspace }) {
       <Panel title="表格分组统计">
         <form className="ops-form" onSubmit={event => {
           event.preventDefault();
-          if (asset && groups.every(field => columns.includes(field))) submit.mutate({ mode: 'count', asset, columns: groups });
+          const limit = Number(new FormData(event.currentTarget).get('limit'));
+          if (asset && groups.every(field => columns.includes(field))) {
+            submit.mutate({ mode: 'count', asset, columns: groups, limit });
+          }
         }}>
           <FieldSelect label="表格资产" options={tables.map(item => ({ id: item.id, label: item.name }))} value={asset || null}
             onChange={id => { setAsset(id); setGroups(['']); }} onOpenChange={assets.setOpen} searchable required loading={assets.loading} />
           <ErrorNotice error={assets.error ?? source.error} retry={source.error ? () => void source.refetch() : undefined} />
           {asset && source.isPending && <Busy label="正在读取表格字段" />}
+          {source.data?.truncated && <p className="ops-muted">可从前 4096 个字段中选择。</p>}
           {asset && source.data && !columns.length && <Empty title="无法读取该表格的字段" />}
           {columns.length > 0 && groups.map((value, index) => <div key={index} className="ops-form">
             <FieldSelect label={'分组字段 ' + (index + 1)} options={columns
@@ -105,6 +119,7 @@ export function Analysis({ workspace }: { workspace: Workspace }) {
               onChange={field => setGroups(groups.map((item, position) => position === index ? field : item))}
               searchable={columns.length > 7} required />
           </div>)}
+          <label>最多返回分组<input name="limit" type="number" min={1} max={10000} defaultValue={100} required /></label>
           <div className="ops-actions">
             {groups.length < Math.min(4, columns.length) && <button type="button" className="ops-button"
               onClick={() => setGroups([...groups, ''])}>添加字段</button>}
@@ -133,6 +148,7 @@ export function Analysis({ workspace }: { workspace: Workspace }) {
         </form>
       </Panel>
     </>}
+    {submit.isPending && <Busy label="正在提交处理任务" />}
     <ErrorNotice error={submit.error} />
     {jobId && <Panel title="本次结果" action={<Link className="ops-link"
       href={dashboardLink({ workspace: workspace.id, view: 'jobs', job: jobId })}>打开任务</Link>}>
@@ -142,6 +158,11 @@ export function Analysis({ workspace }: { workspace: Workspace }) {
       {job.data?.error && <p role="alert">{job.data.error.message}</p>}
       {output && result.isPending && <Busy label="正在加载产物" />}
       <ErrorNotice error={result.error} retry={() => void result.refetch()} />
+      <ErrorNotice error={summary.error} retry={() => void summary.refetch()} />
+      {summary.data && <p role="status">
+        共 {summary.data.input_rows.toLocaleString('zh-CN')} 条记录，{summary.data.groups.toLocaleString('zh-CN')} 个分组。
+        {summary.data.truncated && ' 当前文件仅保留记录数最多的 ' + summary.data.output_rows.toLocaleString('zh-CN') + ' 个分组。'}
+      </p>}
       {result.data && <>
         {job.data?.capability === 'table.aggregate' && <CountChart data={result.data} />}
         <Preview data={result.data} />

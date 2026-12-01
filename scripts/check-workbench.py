@@ -15,6 +15,7 @@ import httpx
 from playwright.sync_api import expect, sync_playwright
 
 from workbench_job_forms import check_parameter_jobs
+from workbench_lifecycle import check_analysis
 
 from dataops.platform_api import create_app
 from dataops.platform_auth import create_account
@@ -487,8 +488,20 @@ with tempfile.TemporaryDirectory(prefix="dataops-polish-") as state, ExitStack()
             production_plan(page, width, scope, asset, api)
             guided_workflow(page, width, scope, api)
             run = workflow(page, width, scope, api)
+            check_analysis(page, width, scope, asset, api, ORIGIN, capture)
             cli_status(state, scope, run)
             assert not errors, errors
+            page.close()
+        for width in (1024, 320):
+            page = chrome.new_page(viewport={"width": width, "height": 780}, device_scale_factor=1,
+                                   is_mobile=width == 320, has_touch=width == 320)
+            page.set_default_timeout(10000)
+            page.goto(ORIGIN + "/login")
+            page.get_by_label("账号").fill("ui-reviewer")
+            page.get_by_label("密码").fill(PASSWORD)
+            page.get_by_role("button", name="登录", exact=True).click()
+            expect(page).to_have_url(re.compile(r"/dashboard"))
+            check_analysis(page, width, scope, asset, api, ORIGIN, capture)
             page.close()
         from urllib.parse import urlencode
         viewer = chrome.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)

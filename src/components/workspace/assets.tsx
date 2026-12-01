@@ -8,7 +8,7 @@ import { FormEvent, useRef, useState } from 'react';
 import { api, apiRoot, Asset, AssetPreview, formatDate, kindNames, Page, sizeLabel, uploadAsset, Workspace } from './api';
 import { Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
 
-type Related = { id: string; name: string; job_id: string };
+type Related = { id: string; name: string; job_id: string | null; kind?: 'source_ingestion' | 'annotation_export' };
 
 export function Assets({ workspace, assetId }: { workspace: Workspace; assetId: string | null }) {
   const router = useRouter();
@@ -105,7 +105,9 @@ function Detail({ workspace, path, id, link, onClose }: {
         {(['upstream', 'downstream'] as const).map(direction => <div key={direction}>
           <strong>{direction === 'upstream' ? '来源' : '处理产物'}</strong>
           {lineage.data[direction].length === 0 && <p className="ops-muted">暂无记录</p>}
-          {lineage.data[direction].map(item => <Link key={item.id + item.job_id} href={link(item.id)} className="ops-link">{item.name}</Link>)}
+          {lineage.data[direction].map(item => <Link key={item.id + (item.job_id ?? item.kind)} href={link(item.id)} className="ops-link">
+            {item.name}{item.kind && <span className="ops-row-note">{item.kind === 'source_ingestion' ? '来源快照' : '标注导出'}</span>}
+          </Link>)}
         </div>)}
       </div>}
     </>}

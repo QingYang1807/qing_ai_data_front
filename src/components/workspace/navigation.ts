@@ -1,16 +1,18 @@
 import type { MenuKey, Tenant, Workspace } from './api';
 
 export const consoleViews = ['overview', 'assets', 'jobs', 'datasets', 'governance'] as const satisfies MenuKey[];
-export const consoleSections = ['overview', 'assets', 'jobs', 'operators', 'workflows', 'datasets', 'analysis', 'governance'] as const;
+export const consoleSections = ['overview', 'sources', 'assets', 'jobs', 'operators', 'workflows', 'datasets', 'annotations', 'analysis', 'governance'] as const;
 export type ConsoleView = (typeof consoleSections)[number];
 export type View = ConsoleView | 'agent' | 'tenant';
 
 export const menuNames: Record<Exclude<View, 'tenant'>, string> = {
   agent: 'Agent', overview: '概览', assets: '资产库', jobs: '处理任务', operators: '算子市场', workflows: '工作流',
-  datasets: '数据集', analysis: '分析与合成', governance: '工作区权限与审计',
+  datasets: '数据集', sources: '数据采集', annotations: '数据标注', analysis: '分析与合成', governance: '工作区权限与审计',
 };
 
 export function canOpenView(workspace: Workspace | undefined, view: Exclude<View, 'tenant'>) {
+  if (view === 'sources') return !!workspace?.menus.includes('assets');
+  if (view === 'annotations') return !!workspace?.menus.includes('assets') && workspace.menus.includes('datasets');
   if (view === 'analysis') return !!workspace?.menus.includes('assets') && workspace.menus.includes('jobs');
   return workspace?.menus.includes((view === 'operators' || view === 'workflows') ? 'jobs' : view) ?? false;
 }
