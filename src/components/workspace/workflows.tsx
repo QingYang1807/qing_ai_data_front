@@ -8,7 +8,7 @@ import { api, ApiError, type Dataset, kindNames, outputNames, post, type State, 
 import { useAssetChoices } from './asset-choices';
 import { dashboardLink } from './navigation';
 import { FieldSelect } from './select';
-import { Badge, Busy, Empty, ErrorNotice, Panel } from './shared';
+import { Badge, Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
 
 const runIdPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const example = JSON.stringify({
@@ -23,7 +23,7 @@ const example = JSON.stringify({
 
 type Plan = {
   inputs: Record<string, { kind: string }>;
-  nodes: Record<string, { operator: string; version: string; depends_on: string[]; requires_quality: boolean }>;
+  nodes: Record<string, { operator: string; version: string; depends_on: string[]; requires_quality: boolean; enabled?: boolean }>;
   order: string[];
   outputs: Record<string, { source: string; name: string; port: string | null; required: boolean }>;
 };
@@ -31,14 +31,14 @@ type PipelineVersion = { id: string; name: string; version: number; plan: Plan }
 type RunIssue = { code: string; message?: string; node?: string };
 type Run = {
   id: string; pipeline_version_id: string; status: State; error: RunIssue | null; publication?: { name: string } | null;
-  nodes: Record<string, { job_id: string | null; status: State | 'waiting'; attempt: number; outputs: Record<string, string>; error: RunIssue | null }>;
+  nodes: Record<string, { job_id: string | null; status: State | 'waiting' | 'skipped'; cache_hit?: boolean; attempt: number; outputs: Record<string, string>; error: RunIssue | null }>;
 };
 
 
 function eligibleOutputs(plan: Plan) {
   return Object.entries(plan.outputs).filter(([, binding]) =>
     binding.source === 'node' && binding.port === 'dataset' && plan.nodes[binding.name]?.requires_quality &&
-    !Object.values(plan.nodes).some(node => node.depends_on.includes(binding.name)) &&
+    !Object.values(plan.nodes).some(node => node.enabled !== false && node.depends_on.includes(binding.name)) &&
     !Object.values(plan.outputs).some(other => other.source === 'node' && other.name === binding.name &&
       other.port !== 'dataset' && !other.required));
 }
@@ -78,6 +78,15 @@ export function Workflows({ workspace, runId }: { workspace: Workspace; runId: s
 
 function WorkflowForm({ workspace, base, onRun }: { workspace: Workspace; base: string; onRun: (id: string) => void }) {
   const assets = useAssetChoices(workspace.id);
+  const client = useQueryClient();
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [offset, setOffset] = useState(0);
+  const catalogKey = [workspace.id, 'pipeline-versions'];
+  const catalog = useQuery({
+    queryKey: [...catalogKey, offset], enabled: libraryOpen,
+    queryFn: () => api<{ items: Pick<PipelineVersion, 'id' | 'name' | 'version'>[]; next_offset: number | null }>(
+      base + '/pipelines?offset=' + offset),
+  });
   const [definition, setDefinition] = useState('');
   const [version, setVersion] = useState<PipelineVersion>();
   const [bindings, setBindings] = useState<Record<string, string>>({});
@@ -86,6 +95,18 @@ function WorkflowForm({ workspace, base, onRun }: { workspace: Workspace; base: 
     pipeline_version_id: string; inputs: Record<string, string>;
     publication?: { output: string; name: string; expected_version: string | null };
   } } | undefined>(undefined);
+  const loadVersion = useMutation({
+    mutationFn: (id: string) => api<PipelineVersion & { definition: unknown }>(base + '/pipelines/' + encodeURIComponent(id)),
+    onSuccess: stored => {
+      setDefinition(JSON.stringify(stored.definition, null, 2));
+      setVersion(stored);
+      setBindings({});
+      setOutput(eligibleOutputs(stored.plan)[0]?.[0] ?? '');
+      setLibraryOpen(false);
+      pending.current = undefined;
+      submit.reset();
+    },
+  });
   const save = useMutation({
     mutationFn: async () => {
       let source: unknown;
@@ -95,6 +116,7 @@ function WorkflowForm({ workspace, base, onRun }: { workspace: Workspace; base: 
       return api<PipelineVersion>(base + '/pipelines', post(source));
     },
     onSuccess: saved => {
+      void client.invalidateQueries({ queryKey: catalogKey });
       setVersion(saved);
       setBindings({});
       pending.current = undefined;
@@ -129,7 +151,7 @@ function WorkflowForm({ workspace, base, onRun }: { workspace: Workspace; base: 
   });
 
   const publishOutputs = version ? eligibleOutputs(version.plan) : [];
-  const busy = save.isPending || submit.isPending;
+  const busy = save.isPending || submit.isPending || loadVersion.isPending;
 
   function edit(next: string) {
     setDefinition(next);
@@ -141,6 +163,20 @@ function WorkflowForm({ workspace, base, onRun }: { workspace: Workspace; base: 
 
   return <Panel title="工作流定义" action={<button type="button" className="ops-button" disabled={busy}
     onClick={() => edit(example)}>载入示例</button>}>
+    <details open={libraryOpen} onToggle={event => setLibraryOpen(event.currentTarget.open)}>
+      <summary className="ops-link">已保存的工作流版本</summary>
+      {libraryOpen && <div className="ops-form">
+        {catalog.isPending && <Busy label="正在读取工作流版本" />}
+        <ErrorNotice error={catalog.error} retry={() => void catalog.refetch()} />
+        {!catalog.isPending && !catalog.error && !catalog.data?.items.length && <Empty title="尚无工作流版本" />}
+        {!!catalog.data?.items.length && <FieldSelect label="打开版本" searchable disabled={busy} value={null}
+          placeholder="按名称或版本查找" options={catalog.data.items.map(item => ({
+            id: item.id, label: item.name + ' · v' + item.version,
+          }))} onChange={id => loadVersion.mutate(id)} />}
+        {catalog.data && <Pager offset={offset} next={catalog.data.next_offset} setOffset={setOffset} />}
+      </div>}
+    </details>
+    <ErrorNotice error={loadVersion.error} />
     <form className="ops-form" onSubmit={event => { event.preventDefault(); save.mutate(); }}>
       <label>定义 JSON<textarea className="ops-mono" rows={8} value={definition} required disabled={busy}
         onChange={event => edit(event.target.value)} /></label>
@@ -160,6 +196,7 @@ function WorkflowForm({ workspace, base, onRun }: { workspace: Workspace; base: 
       <ol className="ops-workflow-plan">{version.plan.order.map(id => {
         const node = version.plan.nodes[id];
         return <li key={id}><strong>{id}</strong> <code>{node.operator}@{node.version}</code>
+          {node.enabled === false && <small>条件未满足，将跳过</small>}
           {node.depends_on.length > 0 && <small>依赖 {node.depends_on.join('、')}</small>}</li>;
       })}</ol>
       {Object.entries(version.plan.inputs).map(([key, input]) =>
@@ -215,7 +252,9 @@ function RunDetail({ workspace, base, runId, canRun }: { workspace: Workspace; b
         <thead><tr><th>节点</th><th>状态</th><th>尝试</th><th>详情</th></tr></thead>
         <tbody>{Object.entries(run.nodes).map(([name, node]) => <tr key={name}>
           <td><strong>{name}</strong>{node.error && <span className="ops-row-note">{node.error.message ?? node.error.code}</span>}</td>
-          <td>{node.status === 'waiting' ? <span className="ops-badge">待调度</span> : <Badge status={node.status} />}</td>
+          <td>{node.status === 'waiting' || node.status === 'skipped' || node.cache_hit
+            ? <span className="ops-badge">{node.cache_hit ? '已复用产物' : node.status === 'skipped' ? '已跳过' : '待调度'}</span>
+            : <Badge status={node.status} />}</td>
           <td>{node.attempt}</td>
           <td><div className="ops-actions">
             {node.job_id && <Link className="ops-link" href={dashboardLink({ tenant: workspace.tenant_id, workspace: workspace.id, view: 'jobs', job: node.job_id })}>作业详情</Link>}
