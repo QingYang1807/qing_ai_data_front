@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, FileText, UploadCloud, X } from 'lucide-react';
 import { FormEvent, useRef, useState } from 'react';
-import { api, apiRoot, Asset, AssetPreview, formatDate, kindNames, Page, sizeLabel, Workspace } from './api';
+import { api, apiRoot, Asset, AssetPreview, formatDate, kindNames, Page, sizeLabel, uploadAsset, Workspace } from './api';
 import { Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
 
 type Related = { id: string; name: string; job_id: string };
@@ -20,7 +20,7 @@ export function Assets({ workspace, assetId }: { workspace: Workspace; assetId: 
   const selected = assetId;
   const files = useQuery({ queryKey: [workspace.id, 'assets', offset], queryFn: () => api<Page<Asset>>(path + '?offset=' + offset) });
   const upload = useMutation({
-    mutationFn: (input: File) => api<Asset>(path + '?name=' + encodeURIComponent(input.name), { method: 'POST', body: input }),
+    mutationFn: (input: File) => uploadAsset(path, input),
     onSuccess: item => {
       setOffset(0);
       router.replace(link(item.id));

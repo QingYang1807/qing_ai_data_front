@@ -3,10 +3,11 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Database, FolderOpen, LayoutDashboard, ListChecks, LogOut, Plus, ShieldCheck } from 'lucide-react';
+import { Database, FolderOpen, LayoutDashboard, ListChecks, LogOut, Plus, ShieldCheck, Sparkles } from 'lucide-react';
 import { FormEvent, Suspense, useEffect, useState } from 'react';
 import { api, ApiError, post, roleNames, Workspace } from '@/components/workspace/api';
 import { Brand, Busy, Empty, ErrorNotice } from '@/components/workspace/shared';
+import { Agent } from '@/components/workspace/agent';
 import { Assets } from '@/components/workspace/assets';
 import { Jobs } from '@/components/workspace/jobs';
 import { Datasets, Governance, Overview } from '@/components/workspace/sections';
@@ -35,14 +36,21 @@ function Workbench() {
   const [creating, setCreating] = useState(false);
   const workspace = workspaces.data?.items.find(item => item.id === (params.get('workspace') || selected)) ?? workspaces.data?.items[0];
   const visible = sections.filter(item => item.id !== 'governance' || workspace?.role === 'admin');
-  const section = visible.find(item => item.id === params.get('view')) ?? sections[0];
+  const view = params.get('view');
+  const agentMode = !view || view === 'agent';
+  const section = visible.find(item => item.id === (agentMode ? params.get('console') : view)) ?? sections[0];
+  const asset = params.get('asset');
+  const job = params.get('job');
+  const focus = { ...(workspace && { workspace: workspace.id }), ...(asset && { asset }), ...(job && { job }) };
+  const agentLink = '/dashboard?' + new URLSearchParams({ ...focus, view: 'agent', console: section.id });
+  const consoleLink = '/dashboard?' + new URLSearchParams({ ...focus, view: section.id });
   const add = useMutation({
     mutationFn: (name: string) => api<Workspace>('/workspaces', post({ name })),
     onSuccess: async item => {
       setSelected(item.id);
       await client.invalidateQueries({ queryKey: ['workspaces'] });
       setCreating(false);
-      router.replace(dashboardLink('overview', item.id));
+      router.replace(dashboardLink(agentMode ? 'agent' : 'overview', item.id));
     },
   });
   const logout = useMutation({
@@ -76,6 +84,10 @@ function Workbench() {
     <a href="#workspace-content" className="ops-skip">跳到工作区内容</a>
     <header className="ops-topbar">
       <Brand />
+      <nav className="ops-mode-switch" aria-label="工作台模式">
+        <Link href={agentLink} aria-current={agentMode ? 'page' : undefined}><Sparkles size={15} aria-hidden="true" />Agent</Link>
+        <Link href={consoleLink} aria-current={!agentMode ? 'page' : undefined}><LayoutDashboard size={15} aria-hidden="true" />业务控制台</Link>
+      </nav>
       <div className="ops-top-actions">
         <span className="ops-account">{account.data.username}</span>
         <button className="ops-button ops-logout" disabled={logout.isPending} type="button" onClick={() => logout.mutate()}>
@@ -83,14 +95,14 @@ function Workbench() {
         </button>
       </div>
     </header>
-    <div className="ops-layout">
+    <div className={'ops-layout' + (agentMode ? ' ops-layout-agent' : '')}>
       <aside className="ops-sidebar">
         <div className="ops-workspace-select">
           <label htmlFor="workspace-picker">工作区</label>
           <div>
             <select id="workspace-picker" value={workspace?.id ?? ''} onChange={event => {
               setSelected(event.target.value);
-              router.replace(dashboardLink('overview', event.target.value));
+              router.replace(dashboardLink(agentMode ? 'agent' : 'overview', event.target.value));
             }}>
               {!workspace && <option value="">暂无工作区</option>}
               {workspaces.data?.items.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
@@ -101,7 +113,7 @@ function Workbench() {
           </div>
           {workspace && <span>{roleNames[workspace.role]}</span>}
         </div>
-        {workspace && <nav aria-label="工作台导航">
+        {workspace && !agentMode && <nav aria-label="工作台导航">
           {visible.map(item => <Link key={item.id} href={dashboardLink(item.id, workspace.id)}
             aria-current={item.id === section.id ? 'page' : undefined}>
             <item.icon size={17} aria-hidden="true" />{item.label}
@@ -127,12 +139,15 @@ function Workbench() {
           <p>工作区保存团队文件、任务和数据集。</p>
           <button className="ops-button ops-primary" onClick={() => setCreating(true)}><Plus size={16} />新建工作区</button>
         </Empty>}
-        {workspace && <>
+        {workspace && <div hidden={!agentMode}>
+          <Agent key={workspace.id} workspace={workspace} initialAsset={asset} active={agentMode} />
+        </div>}
+        {workspace && !agentMode && <>
           <div className="ops-page-head"><h1>{section.label}</h1><p>{section.description}</p></div>
           <div key={workspace.id + section.id}>
             {section.id === 'overview' && <Overview workspace={workspace} />}
-            {section.id === 'assets' && <Assets workspace={workspace} assetId={params.get('asset')} />}
-            {section.id === 'jobs' && <Jobs workspace={workspace} initialAsset={params.get('asset')} jobId={params.get('job')} />}
+            {section.id === 'assets' && <Assets workspace={workspace} assetId={asset} />}
+            {section.id === 'jobs' && <Jobs workspace={workspace} initialAsset={asset} jobId={job} />}
             {section.id === 'datasets' && <Datasets workspace={workspace} />}
             {section.id === 'governance' && <Governance workspace={workspace} username={account.data.username} />}
           </div>

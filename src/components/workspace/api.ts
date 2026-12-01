@@ -27,6 +27,17 @@ export function post(body?: unknown): RequestInit {
   };
 }
 
+export function uploadAsset(path: string, file: File) {
+  return api<Asset>(path + '?name=' + encodeURIComponent(file.name), { method: 'POST', body: file });
+}
+
+export function submitJob(path: string, request: JobRequest, key: string) {
+  const init = post(request);
+  const headers = new Headers(init.headers);
+  headers.set('Idempotency-Key', key);
+  return api<Job>(path, { ...init, headers });
+}
+
 export type Role = 'admin' | 'editor' | 'viewer';
 export type Workspace = { id: string; name: string; role: Role };
 export type Asset = { id: string; name: string; kind: string; size_bytes: number; created_at: string; sha256: string };
@@ -36,6 +47,7 @@ export type Job = {
   inputs: Record<string, string>; params: Record<string, unknown>; outputs: Record<string, string>;
   error: { code: string; message: string } | null; cancel_requested: boolean;
 };
+export type JobRequest = { capability: string; asset_id: string; params: Record<string, unknown> };
 export type Capability = { id: string; title: string; kinds: string[]; available: boolean };
 export type Page<T> = { items: T[]; next_offset: number | null };
 export type Dataset = { name: string; current_version_id: string };

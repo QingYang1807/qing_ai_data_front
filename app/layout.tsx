@@ -10,7 +10,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     queries: { retry: false, staleTime: 1000 },
   } }));
   return <html lang="zh-CN" className="ops-document">
-    <head><title>青扬 DataOps · AI 数据处理平台</title></head>
+    <head><title>清扬 DataOps · AI 数据处理平台</title></head>
     <body><QueryClientProvider client={client}>{children}</QueryClientProvider></body>
   </html>;
 }

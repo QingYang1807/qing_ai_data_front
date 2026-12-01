@@ -8,7 +8,7 @@ import { State, statusNames } from './api';
 export function Brand() {
   return <Link className="ops-brand" href="/dashboard">
     <span className="ops-brand-icon"><Database size={19} aria-hidden="true" /></span>
-    <span>青扬 DataOps</span>
+    <span>清扬 DataOps</span>
   </Link>;
 }
 

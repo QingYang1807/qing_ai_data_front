@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpRight, Play } from 'lucide-react';
 import { FormEvent, useRef, useState } from 'react';
-import { api, ApiError, Asset, AssetPreview, Capability, Dataset, formatDate, Job, kindNames, operations, outputNames, Page, post, State, statusNames, Workspace } from './api';
+import { api, ApiError, Asset, AssetPreview, Capability, Dataset, formatDate, Job, kindNames, operations, outputNames, Page, post, State, statusNames, submitJob, Workspace } from './api';
 import { Badge, Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
 import { FieldRule, FieldRules, newFieldRule } from './fields';
 
@@ -83,9 +83,7 @@ function JobForm({ workspace, initialAsset }: { workspace: Workspace; initialAss
       const body = { capability: selectedOperation, asset_id: asset, params: values };
       const serialized = JSON.stringify(body);
       if (serialized !== key.current.payload) key.current = { payload: serialized, value: crypto.randomUUID() };
-      return api<Job>(base + '/jobs', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key.current.value }, body: serialized,
-      });
+      return submitJob(base + '/jobs', body, key.current.value);
     },
     onSuccess: job => {
       key.current = { payload: '', value: '' };
