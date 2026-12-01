@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
-    "deploymentEnabled": { "release-baseline": false }
+    "deploymentEnabled": { "release-baseline": false, "scale-console": false }
   },
   "routes": [
     {
