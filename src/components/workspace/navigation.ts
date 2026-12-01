@@ -1,0 +1,42 @@
+import type { MenuKey, Tenant, Workspace } from './api';
+
+export const consoleViews = ['overview', 'assets', 'jobs', 'datasets', 'governance'] as const satisfies MenuKey[];
+export type ConsoleView = (typeof consoleViews)[number];
+export type View = MenuKey | 'tenant';
+
+export const menuNames: Record<MenuKey, string> = {
+  agent: 'Agent', overview: '概览', assets: '资产库', jobs: '处理任务', datasets: '数据集', governance: '工作区权限与审计',
+};
+
+export function resolveDashboard(params: Pick<URLSearchParams, 'get'>, tenants: Tenant[], workspaces: Workspace[]) {
+  const tenantId = params.get('tenant');
+  const workspaceId = params.get('workspace');
+  const requestedWorkspace = workspaces.find(item => item.id === workspaceId);
+  const requestedTenant = tenantId ?? requestedWorkspace?.tenant_id;
+  const tenant = requestedTenant ? tenants.find(item => item.id === requestedTenant) : tenants[0];
+  const tenantWorkspaces = tenant ? workspaces.filter(item => item.tenant_id === tenant.id) : [];
+
+  if ((requestedTenant && !tenant) || (workspaceId && !tenantWorkspaces.some(item => item.id === workspaceId))) {
+    return { tenant, tenantWorkspaces, notice: 'scope' as const, view: undefined, consoleView: undefined, workspace: undefined };
+  }
+
+  const workspace = requestedWorkspace ?? tenantWorkspaces.find(item => item.menus.length) ?? tenantWorkspaces[0];
+  const visible = consoleViews.filter(item => workspace?.menus.includes(item));
+  const request = params.get('view');
+  const canAgent = workspace?.menus.includes('agent');
+  const canManage = tenant?.role === 'admin';
+  const consoleView = visible.find(item => item === (request === 'agent' ? params.get('console') : request)) ?? visible[0];
+  const view: View | undefined = !request ? (canAgent ? 'agent' : consoleView ?? (canManage ? 'tenant' : undefined)) :
+    request === 'agent' && canAgent ? 'agent' :
+      request === 'tenant' && canManage ? 'tenant' : visible.find(item => item === request);
+
+  return { tenant, tenantWorkspaces, workspace, view, consoleView, notice: request && !view ? 'view' as const : undefined };
+}
+
+export function dashboardLink(scope: { tenant?: string; workspace?: string; view?: View; console?: ConsoleView; asset?: string; job?: string }) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(scope)) {
+    if (value) params.set(key, value);
+  }
+  return params.size ? '/dashboard?' + params.toString() : '/dashboard';
+}

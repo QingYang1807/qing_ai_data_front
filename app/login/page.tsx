@@ -39,7 +39,7 @@ export default function Login() {
       </div>
       <section className="ops-login-card" aria-labelledby="login-title">
         <h2 id="login-title">登录工作台</h2>
-        <p>使用平台管理员创建的账号。</p>
+        <p>使用管理员提供的账号登录。</p>
         <form className="ops-form" onSubmit={submit}>
           <label>账号<input name="username" autoComplete="username" required maxLength={64} /></label>
           <label>密码<input name="password" autoComplete="current-password" type="password" required maxLength={256} /></label>

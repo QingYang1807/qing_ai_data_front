@@ -21,7 +21,7 @@ export function Jobs({ workspace, initialAsset, jobId }: { workspace: Workspace;
 
   return <div className="ops-stack">
     {jobId && <JobDetail key={jobId} workspace={workspace} jobId={jobId} />}
-    {workspace.role !== 'viewer' && <JobForm key={initialAsset ?? 'new'} workspace={workspace} initialAsset={initialAsset} />}
+    {workspace.role !== 'viewer' && workspace.menus.includes('assets') && <JobForm key={initialAsset ?? 'new'} workspace={workspace} initialAsset={initialAsset} />}
     <Panel title="任务记录" action={<select className="ops-filter" aria-label="筛选任务状态" value={status} onChange={event => {
       setOffset(0); setStatus(event.target.value as State | '');
     }}>
@@ -152,8 +152,9 @@ function JobForm({ workspace, initialAsset }: { workspace: Workspace; initialAss
           {isCleaning && <label>去除首尾空格的字段<input name="trim" placeholder="例如 name, city" /></label>}
           <label>必填字段<input name="dropNull" placeholder="例如 id, name" /><small>缺失这些字段的记录将被剔除。</small></label>
           <label>每列最大缺失率（%）<input type="number" name="threshold" min="0" max="100" step="0.01" required defaultValue="100" /></label>
-          <label>发布到数据集<input name="datasetName" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,127}" placeholder="例如 customer-feedback" />
+          {workspace.menus.includes('datasets') && <label>发布到数据集<input name="datasetName" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,127}" placeholder="例如 customer-feedback" />
             <small>可填写已有名称发布新版本，或留空只生成处理产物。</small></label>
+          }
         </div>
         {selectedOperation === 'table.transform' && <>
           {fieldPreview.isPending && <Busy label="正在读取表格字段" />}
@@ -191,12 +192,13 @@ function JobDetail({ workspace, jobId }: { workspace: Workspace; jobId: string }
     },
   });
   const job = query.data;
-  const qualityId = job?.outputs.quality;
+  const canAssets = workspace.menus.includes('assets');
+  const qualityId = canAssets ? job?.outputs.quality : undefined;
   const quality = useQuery({
     queryKey: [workspace.id, 'quality', qualityId], enabled: !!qualityId,
     queryFn: () => api<{ quality_status: string; input_rows: number; output_rows: number; duplicate_rows: number; null_dropped_rows: number }>(base + '/assets/' + qualityId + '/content'),
   });
-  const analysisId = job?.outputs.analysis;
+  const analysisId = canAssets ? job?.outputs.analysis : undefined;
   const analysis = useQuery({
     queryKey: [workspace.id, 'analysis', analysisId], enabled: !!analysisId,
     queryFn: () => api<{ model: string; label: string | null; claims: { text: string; quote: string; start: number }[] }>(base + '/assets/' + analysisId + '/content'),
@@ -224,8 +226,8 @@ function JobDetail({ workspace, jobId }: { workspace: Workspace; jobId: string }
         </div>)}
       </section>}
       <div className="ops-actions">
-        {Object.entries(job.inputs).map(([role, id]) => <Link key={role} href={assetUrl(id)} className="ops-button">原始文件</Link>)}
-        {Object.entries(job.outputs).map(([role, id]) => <Link key={role} href={assetUrl(id)} className="ops-button">{outputNames[role] ?? role}</Link>)}
+        {canAssets && Object.entries(job.inputs).map(([role, id]) => <Link key={role} href={assetUrl(id)} className="ops-button">原始文件</Link>)}
+        {canAssets && Object.entries(job.outputs).map(([role, id]) => <Link key={role} href={assetUrl(id)} className="ops-button">{outputNames[role] ?? role}</Link>)}
         {workspace.role !== 'viewer' && ['queued', 'running'].includes(job.status) && <button className="ops-button ops-danger"
           type="button" disabled={cancel.isPending || job.cancel_requested} onClick={() => cancel.mutate()}>取消任务</button>}
       </div>

@@ -3,22 +3,24 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Database, FolderOpen, LayoutDashboard, ListChecks, LogOut, Plus, ShieldCheck, Sparkles } from 'lucide-react';
-import { FormEvent, Suspense, useEffect, useState } from 'react';
-import { api, ApiError, post, roleNames, Workspace } from '@/components/workspace/api';
+import { Building2, Database, FolderOpen, LayoutDashboard, ListChecks, LogOut, Plus, ShieldCheck, Sparkles } from 'lucide-react';
+import { type FormEvent, Suspense, useEffect, useState } from 'react';
+import { api, ApiError, post, roleNames, type Tenant, tenantRoleNames, type Workspace } from '@/components/workspace/api';
 import { Brand, Busy, Empty, ErrorNotice } from '@/components/workspace/shared';
 import { Agent } from '@/components/workspace/agent';
 import { Assets } from '@/components/workspace/assets';
 import { Jobs } from '@/components/workspace/jobs';
 import { Datasets, Governance, Overview } from '@/components/workspace/sections';
+import { consoleViews, dashboardLink, menuNames, resolveDashboard, type ConsoleView } from '@/components/workspace/navigation';
+import { TenantSettings } from '@/components/workspace/tenant';
 
-const sections = [
-  { id: 'overview', label: '概览', icon: LayoutDashboard, description: '查看当前工作区的数据和任务状态。' },
-  { id: 'assets', label: '资产库', icon: FolderOpen, description: '上传、预览与追溯原始文件和处理产物。' },
-  { id: 'jobs', label: '处理任务', icon: ListChecks, description: '提交处理任务，查看执行状态和产物。' },
-  { id: 'datasets', label: '数据集', icon: Database, description: '查看已通过质检的数据集与历史版本。' },
-  { id: 'governance', label: '权限与审计', icon: ShieldCheck, description: '管理工作区成员，查阅操作记录。' },
-];
+const sectionDetails = {
+  overview: { icon: LayoutDashboard, description: '查看当前工作区的运行状态。' },
+  assets: { icon: FolderOpen, description: '上传、预览与追溯原始文件和处理产物。' },
+  jobs: { icon: ListChecks, description: '查看处理任务的执行状态和产物记录。' },
+  datasets: { icon: Database, description: '查看已通过质检的数据集与历史版本。' },
+  governance: { icon: ShieldCheck, description: '管理工作区成员，查阅操作记录。' },
+};
 
 export default function Dashboard() {
   return <Suspense fallback={<main className="ops-page"><Busy /></main>}><Workbench /></Suspense>;
@@ -29,35 +31,17 @@ function Workbench() {
   const params = useSearchParams();
   const client = useQueryClient();
   const account = useQuery({ queryKey: ['session'], queryFn: () => api<{ username: string }>('/session') });
+  const tenants = useQuery({
+    queryKey: ['tenants'], queryFn: () => api<{ items: Tenant[] }>('/tenants'), enabled: !!account.data,
+  });
   const workspaces = useQuery({
     queryKey: ['workspaces'], queryFn: () => api<{ items: Workspace[] }>('/workspaces'), enabled: !!account.data,
-  });
-  const [selected, setSelected] = useState('');
-  const [creating, setCreating] = useState(false);
-  const workspace = workspaces.data?.items.find(item => item.id === (params.get('workspace') || selected)) ?? workspaces.data?.items[0];
-  const visible = sections.filter(item => item.id !== 'governance' || workspace?.role === 'admin');
-  const view = params.get('view');
-  const agentMode = !view || view === 'agent';
-  const section = visible.find(item => item.id === (agentMode ? params.get('console') : view)) ?? sections[0];
-  const asset = params.get('asset');
-  const job = params.get('job');
-  const focus = { ...(workspace && { workspace: workspace.id }), ...(asset && { asset }), ...(job && { job }) };
-  const agentLink = '/dashboard?' + new URLSearchParams({ ...focus, view: 'agent', console: section.id });
-  const consoleLink = '/dashboard?' + new URLSearchParams({ ...focus, view: section.id });
-  const add = useMutation({
-    mutationFn: (name: string) => api<Workspace>('/workspaces', post({ name })),
-    onSuccess: async item => {
-      setSelected(item.id);
-      await client.invalidateQueries({ queryKey: ['workspaces'] });
-      setCreating(false);
-      router.replace(dashboardLink(agentMode ? 'agent' : 'overview', item.id));
-    },
   });
   const logout = useMutation({
     mutationFn: () => api<void>('/logout', post()),
     onSuccess: () => { client.clear(); router.replace('/login'); },
   });
-  const invalid = [account.error, workspaces.error].some(error => error instanceof ApiError && error.status === 401);
+  const invalid = [account.error, tenants.error, workspaces.error].some(error => error instanceof ApiError && error.status === 401);
 
   useEffect(() => {
     if (invalid) router.replace('/login');
@@ -65,14 +49,17 @@ function Workbench() {
 
   useEffect(() => {
     const onExpired = () => { client.clear(); router.replace('/login'); };
+    const onScopeChanged = () => {
+      void client.invalidateQueries({ queryKey: ['tenants'] }, { cancelRefetch: false });
+      void client.invalidateQueries({ queryKey: ['workspaces'] }, { cancelRefetch: false });
+    };
     window.addEventListener('dataops-session-expired', onExpired);
-    return () => window.removeEventListener('dataops-session-expired', onExpired);
+    window.addEventListener('dataops-scope-changed', onScopeChanged);
+    return () => {
+      window.removeEventListener('dataops-session-expired', onExpired);
+      window.removeEventListener('dataops-scope-changed', onScopeChanged);
+    };
   }, [client, router]);
-
-  function createWorkspace(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    add.mutate(String(new FormData(event.currentTarget).get('name')));
-  }
 
   if (invalid || account.isPending) return <main className="ops-page"><Busy label="正在检查登录状态" /></main>;
   if (!account.data) return <main className="ops-page ops-unavailable">
@@ -80,83 +67,179 @@ function Workbench() {
     <Link href="/login" className="ops-link">返回登录</Link>
   </main>;
 
+  const route = tenants.data && workspaces.data ? resolveDashboard(params, tenants.data.items, workspaces.data.items) : undefined;
+  const scope = { tenant: route?.tenant?.id, workspace: route?.workspace?.id };
+  const canAgent = route?.workspace?.menus.includes('agent') ?? false;
+  const isConsole = consoleViews.find(item => item === route?.view);
+  const asset = route?.workspace?.menus.includes('assets') ? params.get('asset') : null;
+  const job = route?.workspace?.menus.includes('jobs') ? params.get('job') : null;
+  const focus = { ...scope, asset: asset ?? undefined, job: job ?? undefined };
+
   return <div className="ops-shell">
-    <a href="#workspace-content" className="ops-skip">跳到工作区内容</a>
+    <a href="#workspace-content" className="ops-skip">跳到工作台内容</a>
     <header className="ops-topbar">
-      <Brand />
-      <nav className="ops-mode-switch" aria-label="工作台模式">
-        <Link href={agentLink} aria-current={agentMode ? 'page' : undefined}><Sparkles size={15} aria-hidden="true" />Agent</Link>
-        <Link href={consoleLink} aria-current={!agentMode ? 'page' : undefined}><LayoutDashboard size={15} aria-hidden="true" />业务控制台</Link>
-      </nav>
+      <Brand href={dashboardLink(scope)} />
+      {(canAgent || route?.consoleView) && <nav className="ops-mode-switch" aria-label="工作台模式">
+        {canAgent && <Link href={dashboardLink({ ...focus, view: 'agent', console: route?.consoleView })}
+          aria-current={route?.view === 'agent' ? 'page' : undefined}><Sparkles size={15} aria-hidden="true" />Agent</Link>}
+        {route?.consoleView && <Link href={dashboardLink({ ...focus, view: route.consoleView })}
+          aria-current={isConsole ? 'page' : undefined}><LayoutDashboard size={15} aria-hidden="true" />业务控制台</Link>}
+      </nav>}
       <div className="ops-top-actions">
-        <span className="ops-account">{account.data.username}</span>
+        <span className="ops-account" title={account.data.username}>{account.data.username}</span>
         <button className="ops-button ops-logout" disabled={logout.isPending} type="button" onClick={() => logout.mutate()}>
           <LogOut size={16} aria-hidden="true" />退出
         </button>
       </div>
     </header>
-    <div className={'ops-layout' + (agentMode ? ' ops-layout-agent' : '')}>
-      <aside className="ops-sidebar">
-        <div className="ops-workspace-select">
-          <label htmlFor="workspace-picker">工作区</label>
-          <div>
-            <select id="workspace-picker" value={workspace?.id ?? ''} onChange={event => {
-              setSelected(event.target.value);
-              router.replace(dashboardLink(agentMode ? 'agent' : 'overview', event.target.value));
-            }}>
-              {!workspace && <option value="">暂无工作区</option>}
-              {workspaces.data?.items.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
-            </select>
-            <button className="ops-button ops-icon" type="button" aria-label="新建工作区" onClick={() => setCreating(value => !value)}>
-              <Plus size={17} aria-hidden="true" />
-            </button>
-          </div>
-          {workspace && <span>{roleNames[workspace.role]}</span>}
+    {route && tenants.data ? <DashboardContent route={route} query={params.toString()} tenants={tenants.data.items} username={account.data.username}
+      logoutError={logout.error} asset={asset} job={job} section={isConsole} /> : <main id="workspace-content" className="ops-page">
+      <ErrorNotice error={logout.error} />
+      {(tenants.isPending || workspaces.isPending) && <Busy label="正在加载租户和工作区" />}
+      <ErrorNotice error={tenants.error} retry={() => void tenants.refetch()} />
+      <ErrorNotice error={workspaces.error} retry={() => void workspaces.refetch()} />
+    </main>}
+  </div>;
+}
+
+function DashboardContent({ route, query, tenants, username, logoutError, asset, job, section }: {
+  route: ReturnType<typeof resolveDashboard>; query: string; tenants: Tenant[]; username: string; logoutError: Error | null;
+  asset: string | null; job: string | null; section: ConsoleView | undefined;
+}) {
+  const router = useRouter();
+  const [creating, setCreating] = useState<{ kind: 'tenant' | 'workspace'; query: string }>();
+  const { tenant, workspace, tenantWorkspaces, view, notice } = route;
+  const scope = { tenant: tenant?.id, workspace: workspace?.id };
+  const agentMode = view === 'agent';
+  const canManageTenant = tenant?.role === 'admin';
+  const canCreateWorkspace = !!tenant && tenant.role !== 'viewer';
+  const creatingTenant = creating?.query === query && creating.kind === 'tenant';
+  const creatingWorkspace = creating?.query === query && creating.kind === 'workspace' && canCreateWorkspace;
+
+  function toggleWorkspaceCreation() {
+    setCreating(creatingWorkspace ? undefined : { kind: 'workspace', query });
+  }
+
+  return <div className={'ops-layout' + (agentMode ? ' ops-layout-agent' : '')}>
+    <aside className="ops-sidebar">
+      <div className="ops-scope-selectors">
+        <ScopePicker id="tenant-picker" label="租户" items={tenants} selected={tenant?.id} role={tenant && tenantRoleNames[tenant.role]}
+          onChange={id => { setCreating(undefined); router.replace(dashboardLink({ tenant: id })); }}
+          onAdd={() => setCreating(creatingTenant ? undefined : { kind: 'tenant', query })} />
+        {tenant && <ScopePicker id="workspace-picker" label="工作区" items={tenantWorkspaces} selected={workspace?.id}
+          role={workspace && roleNames[workspace.role]}
+          onChange={id => {
+            const next = tenantWorkspaces.find(item => item.id === id);
+            const nextView = view === 'tenant' || (view && next?.menus.includes(view)) ? view : undefined;
+            const console = route.consoleView && next?.menus.includes(route.consoleView) ? route.consoleView : undefined;
+            setCreating(undefined);
+            router.replace(dashboardLink({ tenant: tenant.id, workspace: id, view: nextView, console: nextView === 'agent' ? console : undefined }));
+          }}
+          onAdd={canCreateWorkspace ? toggleWorkspaceCreation : undefined} />}
+      </div>
+      {!!workspace && !agentMode && consoleViews.some(item => workspace.menus.includes(item)) && <nav aria-label="工作区导航">
+        {consoleViews.filter(item => workspace.menus.includes(item)).map(item => {
+          const Icon = sectionDetails[item].icon;
+          return <Link key={item} href={dashboardLink({ ...scope, view: item })} aria-current={view === item ? 'page' : undefined}>
+            <Icon size={17} aria-hidden="true" />{menuNames[item]}
+          </Link>;
+        })}
+      </nav>}
+      {canManageTenant && <nav className="ops-tenant-nav" aria-label="租户导航">
+        <Link href={dashboardLink({ ...scope, view: 'tenant' })} aria-current={view === 'tenant' ? 'page' : undefined}>
+          <Building2 size={17} aria-hidden="true" />租户管理
+        </Link>
+      </nav>}
+    </aside>
+    <main id="workspace-content" className="ops-page">
+      <ErrorNotice error={logoutError} />
+      {creatingTenant && <CreateScope key="tenant" onClose={() => setCreating(undefined)} />}
+      {creatingWorkspace && <CreateScope key={tenant.id} tenant={tenant} onClose={() => setCreating(undefined)} />}
+      {notice && <div className="ops-status-notice" role="alert">
+        {notice === 'scope' ? '当前账号无法访问链接指定的租户或工作区。请选择可访问的租户或工作区。' : '当前账号无法打开此页面。请选择已开放的菜单。'}
+      </div>}
+      {!notice && !view && !creatingTenant && !creatingWorkspace && <Empty title={!tenant ? '还没有租户' : !workspace ? '暂无可访问的工作区' : '当前工作区暂无可用菜单'}>
+        {!tenant && <button type="button" className="ops-button ops-primary" onClick={() => setCreating({ kind: 'tenant', query })}>
+          <Plus size={16} aria-hidden="true" />新建租户
+        </button>}
+        {canCreateWorkspace && !workspace && <button type="button" className="ops-button ops-primary"
+          onClick={toggleWorkspaceCreation}><Plus size={16} aria-hidden="true" />新建工作区</button>}
+        {tenant && ((!workspace && !canCreateWorkspace) || workspace) && <p>请联系租户管理员开通访问权限。</p>}
+      </Empty>}
+      {workspace?.menus.includes('agent') && <div hidden={!agentMode}>
+        <Agent key={workspace.id + ':' + workspace.menus.join(',')} workspace={workspace} initialAsset={asset} active={agentMode} />
+      </div>}
+      {workspace && section && <>
+        <div className="ops-page-head"><h1>{menuNames[section]}</h1><p>{sectionDetails[section].description}</p></div>
+        <div key={workspace.id + ':' + section}>
+          {section === 'overview' && <Overview workspace={workspace} />}
+          {section === 'assets' && <Assets workspace={workspace} assetId={asset} />}
+          {section === 'jobs' && <Jobs workspace={workspace} initialAsset={asset} jobId={job} />}
+          {section === 'datasets' && <Datasets workspace={workspace} />}
+          {section === 'governance' && <Governance workspace={workspace} username={username} tenantAdmin={canManageTenant} />}
         </div>
-        {workspace && !agentMode && <nav aria-label="工作台导航">
-          {visible.map(item => <Link key={item.id} href={dashboardLink(item.id, workspace.id)}
-            aria-current={item.id === section.id ? 'page' : undefined}>
-            <item.icon size={17} aria-hidden="true" />{item.label}
-          </Link>)}
-        </nav>}
-      </aside>
-      <main id="workspace-content" className="ops-page">
-        <ErrorNotice error={logout.error} />
-        {creating && <section className="ops-panel ops-create-workspace">
-          <h2>新建工作区</h2>
-          <form className="ops-form" onSubmit={createWorkspace}>
-            <label>工作区名称<input name="name" required maxLength={80} autoFocus placeholder="例如 客户反馈分析" /></label>
-            <ErrorNotice error={add.error} />
-            <div className="ops-actions">
-              <button className="ops-button ops-primary" type="submit" disabled={add.isPending}>创建工作区</button>
-              <button className="ops-button" type="button" onClick={() => { add.reset(); setCreating(false); }}>取消</button>
-            </div>
-          </form>
-        </section>}
-        {workspaces.isPending && <Busy label="正在加载工作区" />}
-        <ErrorNotice error={workspaces.error} retry={() => void workspaces.refetch()} />
-        {!workspace && workspaces.data && !creating && <Empty title="创建你的第一个工作区">
-          <p>工作区保存团队文件、任务和数据集。</p>
-          <button className="ops-button ops-primary" onClick={() => setCreating(true)}><Plus size={16} />新建工作区</button>
-        </Empty>}
-        {workspace && <div hidden={!agentMode}>
-          <Agent key={workspace.id} workspace={workspace} initialAsset={asset} active={agentMode} />
-        </div>}
-        {workspace && !agentMode && <>
-          <div className="ops-page-head"><h1>{section.label}</h1><p>{section.description}</p></div>
-          <div key={workspace.id + section.id}>
-            {section.id === 'overview' && <Overview workspace={workspace} />}
-            {section.id === 'assets' && <Assets workspace={workspace} assetId={asset} />}
-            {section.id === 'jobs' && <Jobs workspace={workspace} initialAsset={asset} jobId={job} />}
-            {section.id === 'datasets' && <Datasets workspace={workspace} />}
-            {section.id === 'governance' && <Governance workspace={workspace} username={account.data.username} />}
-          </div>
-        </>}
-      </main>
+      </>}
+      {view === 'tenant' && tenant && <TenantSettings key={tenant.id} tenant={tenant} username={username} />}
+    </main>
+  </div>;
+}
+
+function ScopePicker({ id, label, items, selected, role, onChange, onAdd }: {
+  id: string; label: string; items: { id: string; name: string }[]; selected?: string; role?: string;
+  onChange: (id: string) => void; onAdd?: () => void;
+}) {
+  return <div className="ops-workspace-select">
+    <div className="ops-scope-label">
+      <label htmlFor={id}>{label}</label>
+      {role && <span>{role}</span>}
+    </div>
+    <div className="ops-scope-controls">
+      <select id={id} value={selected ?? ''} disabled={!items.length} onChange={event => onChange(event.target.value)}>
+        {!selected && <option value="" disabled>{items.length ? '请选择' + label : '暂无' + label}</option>}
+        {items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select>
+      {onAdd && <button className="ops-button ops-icon" type="button" title={'新建' + label} aria-label={'新建' + label} onClick={onAdd}>
+        <Plus size={17} aria-hidden="true" />
+      </button>}
     </div>
   </div>;
 }
 
-function dashboardLink(section: string, workspace: string) {
-  return '/dashboard?' + new URLSearchParams({ view: section, workspace }).toString();
+function CreateScope({ tenant, onClose }: { tenant?: Tenant; onClose: () => void }) {
+  const client = useQueryClient();
+  const router = useRouter();
+  const name = tenant ? '工作区' : '租户';
+  const create = useMutation({
+    mutationFn: async (name: string) => {
+      if (tenant) {
+        const item = await api<Workspace>('/workspaces', post({ name, tenant_id: tenant.id }));
+        client.setQueryData<{ items: Workspace[] }>(['workspaces'], data => ({ items: [...data?.items ?? [], item] }));
+        void client.invalidateQueries({ queryKey: ['workspaces'] });
+        return dashboardLink({ tenant: tenant.id, workspace: item.id });
+      }
+      const item = await api<Tenant>('/tenants', post({ name }));
+      client.setQueryData<{ items: Tenant[] }>(['tenants'], data => ({ items: [...data?.items ?? [], item] }));
+      void client.invalidateQueries({ queryKey: ['tenants'] });
+      return dashboardLink({ tenant: item.id, view: 'tenant' });
+    },
+  });
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = String(new FormData(event.currentTarget).get('name')).trim();
+    if (!name) return;
+    create.mutate(name, { onSuccess: href => { onClose(); router.replace(href); } });
+  }
+
+  return <section className="ops-panel ops-create-workspace">
+    <h2>新建{name}</h2>
+    <form className="ops-form" onSubmit={submit}>
+      <label>{name}名称<input name="name" required maxLength={80} pattern=".*\S.*" autoFocus /></label>
+      <ErrorNotice error={create.error} />
+      <div className="ops-actions">
+        <button className="ops-button ops-primary" type="submit" disabled={create.isPending}>创建{name}</button>
+        <button className="ops-button" type="button" disabled={create.isPending} onClick={onClose}>取消</button>
+      </div>
+    </form>
+  </section>;
 }

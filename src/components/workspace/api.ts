@@ -15,6 +15,11 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
       window.dispatchEvent(new Event("dataops-session-expired"));
     }
     const body = await response.json().catch(() => null);
+    if ((path.startsWith('/workspaces/') || path.startsWith('/tenants/')) &&
+      ((response.status === 403 && body?.code === 'menu_forbidden') ||
+        (response.status === 404 && ['workspace_not_found', 'tenant_not_found'].includes(body?.code)))) {
+      window.dispatchEvent(new Event('dataops-scope-changed'));
+    }
     throw new ApiError(response.status, body?.message ?? '无法连接 DataOps 服务，请稍后重试。');
   }
   if (response.status === 204) return undefined as T;
@@ -22,9 +27,11 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export function post(body?: unknown): RequestInit {
-  return body === undefined ? { method: 'POST' } : {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  };
+  return body === undefined ? { method: 'POST' } : jsonRequest('POST', body);
+}
+
+export function jsonRequest(method: 'POST' | 'PUT' | 'PATCH', body: unknown): RequestInit {
+  return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
 }
 
 export function uploadAsset(path: string, file: File) {
@@ -39,7 +46,11 @@ export function submitJob(path: string, request: JobRequest, key: string) {
 }
 
 export type Role = 'admin' | 'editor' | 'viewer';
-export type Workspace = { id: string; name: string; role: Role };
+export type TenantRole = 'admin' | 'member' | 'viewer';
+export type MenuKey = 'agent' | 'overview' | 'assets' | 'jobs' | 'datasets' | 'governance';
+export type Tenant = { id: string; name: string; role: TenantRole; menus: MenuKey[]; enabled_menus: MenuKey[] };
+export type TenantMember = { username: string; role: TenantRole; menus: MenuKey[] | null };
+export type Workspace = { id: string; name: string; role: Role; tenant_id: string; menus: MenuKey[] };
 export type Asset = { id: string; name: string; kind: string; size_bytes: number; created_at: string; sha256: string };
 export type State = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
 export type Job = {
@@ -62,6 +73,7 @@ export type AssetPreview = {
 };
 
 export const roleNames: Record<Role, string> = { admin: '管理员', editor: '编辑者', viewer: '只读成员' };
+export const tenantRoleNames: Record<TenantRole, string> = { admin: '管理员', member: '成员', viewer: '只读成员' };
 export const statusNames: Record<State, string> = { queued: '排队中', running: '处理中', succeeded: '已完成', failed: '失败', cancelled: '已取消' };
 export const operations: Record<string, string> = {
   'table.profile': '表格画像', 'table.clean': '清洗与质检', 'table.transform': '字段转换',

@@ -4,14 +4,15 @@ import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Database, FolderOpen, ListChecks, UploadCloud } from 'lucide-react';
 import { FormEvent, useState } from 'react';
-import { api, Dataset, formatDate, Job, Page, post, Role, roleNames, State, Version, Workspace } from './api';
+import { api, Dataset, formatDate, Job, jsonRequest, Page, post, Role, roleNames, State, type TenantRole, Version, Workspace } from './api';
 import { JobTable } from './jobs';
+import { dashboardLink } from './navigation';
 import { Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
 
 export function Overview({ workspace }: { workspace: Workspace }) {
   const summary = useQuery({
     queryKey: [workspace.id, 'overview'],
-    queryFn: () => api<{ assets: number; datasets: number; worker_ready: boolean; jobs: Partial<Record<State, number>>; recent_jobs: Job[] }>(
+    queryFn: () => api<{ assets?: number; datasets?: number; worker_ready?: boolean; jobs?: Partial<Record<State, number>>; recent_jobs?: Job[] }>(
       '/workspaces/' + workspace.id + '/overview',
     ),
     refetchInterval: 8000,
@@ -19,25 +20,27 @@ export function Overview({ workspace }: { workspace: Workspace }) {
   if (summary.isPending) return <Busy />;
   if (!summary.data) return <ErrorNotice error={summary.error} retry={() => void summary.refetch()} />;
   const data = summary.data;
-  const counts = [
+  const counts = ([
     { label: '资产文件', value: data.assets, icon: FolderOpen, view: 'assets' },
-    { label: '排队与执行中', value: (data.jobs.queued ?? 0) + (data.jobs.running ?? 0), icon: ListChecks, view: 'jobs' },
-    { label: '已完成任务', value: data.jobs.succeeded ?? 0, icon: CheckCircle2, view: 'jobs' },
+    { label: '排队与执行中', value: (data.jobs?.queued ?? 0) + (data.jobs?.running ?? 0), icon: ListChecks, view: 'jobs' },
+    { label: '已完成任务', value: data.jobs?.succeeded ?? 0, icon: CheckCircle2, view: 'jobs' },
     { label: '已发布数据集', value: data.datasets, icon: Database, view: 'datasets' },
-  ];
+  ] as const).filter(item => workspace.menus.includes(item.view));
+  const canJobs = workspace.menus.includes('jobs');
+  const canAssets = workspace.menus.includes('assets');
   return <div className="ops-stack">
-    {!data.worker_ready && <div className="ops-status-notice" role="status">执行器暂时离线，提交的任务会保留在队列中。</div>}
-    <div className="ops-stats">{counts.map(item => <Link key={item.label}
-      href={'/dashboard?view=' + item.view + '&workspace=' + workspace.id} className="ops-stat">
+    <ErrorNotice error={summary.error} retry={() => void summary.refetch()} />
+    {canJobs && data.worker_ready === false && <div className="ops-status-notice" role="status">执行器暂时离线，提交的任务会保留在队列中。</div>}
+    {counts.length ? <div className="ops-stats">{counts.map(item => <Link key={item.label}
+      href={dashboardLink({ view: item.view, workspace: workspace.id })} className="ops-stat">
       <span className="ops-stat-icon"><item.icon size={19} aria-hidden="true" /></span>
-      <span>{item.label}</span><strong>{item.value.toLocaleString('zh-CN')}</strong>
-    </Link>)}</div>
-    <Panel title="最近的处理任务" action={workspace.role !== 'viewer' && <Link className="ops-button ops-primary"
+      <span>{item.label}</span><strong>{(item.value ?? 0).toLocaleString('zh-CN')}</strong>
+    </Link>)}</div> : <Empty title="暂无可查看的统计" />}
+    {canJobs && <Panel title="最近的处理任务" action={canAssets && workspace.role !== 'viewer' && <Link className="ops-button ops-primary"
       href={'/dashboard?view=assets&workspace=' + workspace.id}><UploadCloud size={16} aria-hidden="true" />导入文件</Link>}>
-      <ErrorNotice error={summary.error} retry={() => void summary.refetch()} />
-      {data.recent_jobs.length ? <JobTable rows={data.recent_jobs} workspace={workspace} /> :
-        <Empty title="还没有任务">从资产库选择一个文件即可开始。</Empty>}
-    </Panel>
+      {data.recent_jobs?.length ? <JobTable rows={data.recent_jobs} workspace={workspace} /> :
+        <Empty title="还没有任务">{canAssets && workspace.role !== 'viewer' && '从资产库选择一个文件即可开始。'}</Empty>}
+    </Panel>}
   </div>;
 }
 
@@ -45,6 +48,8 @@ export function Datasets({ workspace }: { workspace: Workspace }) {
   const [selected, setSelected] = useState('');
   const [offset, setOffset] = useState(0);
   const path = '/workspaces/' + workspace.id + '/datasets';
+  const canJobs = workspace.menus.includes('jobs');
+  const canAssets = workspace.menus.includes('assets');
   const query = useQuery({ queryKey: [workspace.id, 'datasets', offset], queryFn: () => api<Page<Dataset>>(path + '?offset=' + offset) });
   const versions = useQuery({
     queryKey: [workspace.id, 'dataset', selected], enabled: !!selected,
@@ -55,7 +60,7 @@ export function Datasets({ workspace }: { workspace: Workspace }) {
       {query.isPending && <Busy />}
       <ErrorNotice error={query.error} retry={() => void query.refetch()} />
       {query.data?.items.length === 0 && <Empty title="暂无已发布数据集">
-        清洗任务通过质检后，才会发布到填写的数据集名称下。
+        {canJobs && '清洗任务通过质检后，才会发布到填写的数据集名称下。'}
       </Empty>}
       {!!query.data?.items.length && <div className="ops-table-wrap"><table className="ops-table">
         <thead><tr><th>数据集</th><th>当前版本</th><th><span className="sr-only">版本记录</span></th></tr></thead>
@@ -70,30 +75,34 @@ export function Datasets({ workspace }: { workspace: Workspace }) {
       {versions.isPending && <Busy />}
       <ErrorNotice error={versions.error} retry={() => void versions.refetch()} />
       {versions.data && <div className="ops-table-wrap"><table className="ops-table">
-        <thead><tr><th>版本</th><th>发布时间</th><th>来源任务</th><th>数据文件</th></tr></thead>
+        <thead><tr><th>版本</th><th>发布时间</th>{canJobs && <th>来源任务</th>}{canAssets && <th>数据文件</th>}</tr></thead>
         <tbody>{[...versions.data.versions].reverse().map(item => <tr key={item.id}>
           <td className="ops-mono">{item.id.slice(0, 8)}{item.id === versions.data?.current_version_id && <span className="ops-row-note">当前版本</span>}</td>
           <td>{formatDate(item.created_at)}</td>
-          <td><Link className="ops-link" href={'/dashboard?view=jobs&workspace=' + workspace.id + '&job=' + item.job_id}>{item.job_id.slice(0, 8)}</Link></td>
-          <td><Link className="ops-link" href={'/dashboard?view=assets&workspace=' + workspace.id + '&asset=' + item.asset_id}>查看 Parquet</Link></td>
+          {canJobs && <td><Link className="ops-link" href={dashboardLink({ view: 'jobs', workspace: workspace.id, job: item.job_id })}>{item.job_id.slice(0, 8)}</Link></td>}
+          {canAssets && <td><Link className="ops-link" href={dashboardLink({ view: 'assets', workspace: workspace.id, asset: item.asset_id })}>查看 Parquet</Link></td>}
         </tr>)}</tbody>
       </table></div>}
     </Panel>}
   </div>;
 }
 
-type Member = { username: string; role: Role };
+type MemberChange = { username: string; role: Role };
+type Member = MemberChange & { tenant_role: TenantRole };
 type Audit = { id: string; actor: string; action: string; resource_id: string; created_at: string };
 const auditActions: Record<string, string> = {
   'workspace.created': '创建工作区', 'asset.uploaded': '上传文件', 'job.submitted': '提交任务',
   'job.cancel_requested': '请求取消任务', 'job.succeeded': '任务完成', 'job.failed': '任务失败',
-  'job.cancelled': '任务取消', 'job.queued': '任务重新排队', 'member.added': '添加成员', 'member.removed': '移除成员',
+  'job.cancelled': '任务取消', 'job.queued': '任务重新排队', 'member.added': '添加成员',
+  'member.removed': '移除成员', 'member.role_changed': '更新成员角色',
 };
 
-export function Governance({ workspace, username }: { workspace: Workspace; username: string }) {
+export function Governance({ workspace, username, tenantAdmin }: { workspace: Workspace; username: string; tenantAdmin: boolean }) {
   const [offset, setOffset] = useState(0);
   const [confirmName, setConfirmName] = useState('');
-  const [memberName, setMemberName] = useState('');
+  const [adding, setAdding] = useState<MemberChange>();
+  const [editing, setEditing] = useState('');
+  const [formVersion, setFormVersion] = useState(0);
   const client = useQueryClient();
   const base = '/workspaces/' + workspace.id;
   const members = useQuery({ queryKey: [workspace.id, 'members'], queryFn: () => api<{ items: Member[] }>(base + '/members') });
@@ -101,42 +110,75 @@ export function Governance({ workspace, username }: { workspace: Workspace; user
   const refresh = () => {
     void client.invalidateQueries({ queryKey: [workspace.id, 'members'] });
     void client.invalidateQueries({ queryKey: [workspace.id, 'audit'] });
+    void client.invalidateQueries({ queryKey: ['workspaces'] });
   };
   const add = useMutation({
-    mutationFn: (body: Member) => api<Member>(base + '/members', post(body)),
-    onSuccess: () => { setMemberName(''); refresh(); },
+    mutationFn: (body: MemberChange) => api<void>(base + '/members', post(body)),
+    onSuccess: () => { setAdding(undefined); setFormVersion(value => value + 1); refresh(); },
+  });
+  const update = useMutation({
+    mutationFn: (input: MemberChange) => api<void>(base + '/members/' + encodeURIComponent(input.username), jsonRequest('PATCH', { role: input.role })),
+    onSuccess: () => { setEditing(''); refresh(); },
   });
   const remove = useMutation({
     mutationFn: (name: string) => api<void>(base + '/members/' + encodeURIComponent(name), { method: 'DELETE' }),
     onSuccess: () => { setConfirmName(''); refresh(); },
   });
+  const busy = add.isPending || update.isPending || remove.isPending;
   function addMember(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    add.mutate({ username: memberName, role: form.get('role') as Role });
+    setEditing('');
+    setConfirmName('');
+    add.reset();
+    setAdding({ username: String(form.get('username')).trim().toLowerCase(), role: form.get('role') as Role });
   }
 
   return <div className="ops-stack">
     <Panel title="工作区成员">
-      <form className="ops-form ops-invite" onSubmit={addMember}>
-        <label>账号<input name="username" value={memberName} onChange={event => setMemberName(event.target.value)}
-          required minLength={3} maxLength={64} placeholder="输入已创建的账号" /></label>
-        <label>角色<select name="role" defaultValue="viewer">
+      <form key={formVersion} className="ops-form ops-invite" onSubmit={addMember} hidden={!!adding}>
+        <label>账号<input name="username" disabled={busy}
+          required minLength={3} maxLength={64} placeholder={tenantAdmin ? '输入已创建的账号' : '输入本租户的账号'} /></label>
+        <label>角色<select name="role" defaultValue="viewer" disabled={busy}>
           {Object.entries(roleNames).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select></label>
-        <button className="ops-button ops-primary" type="submit" disabled={add.isPending}>添加成员</button>
+        <button className="ops-button ops-primary" type="submit" disabled={busy}>添加成员</button>
       </form>
-      <ErrorNotice error={add.error ?? remove.error ?? members.error} />
+      {adding && <div className="ops-compact-confirm ops-actions">
+        <p className="ops-muted">将 <strong>{adding.username}</strong> 添加为{roleNames[adding.role]}？</p>
+        <button type="button" className="ops-button ops-primary" autoFocus disabled={busy} onClick={() => add.mutate(adding)}>确认添加</button>
+        <button type="button" className="ops-button" disabled={busy} onClick={() => { setAdding(undefined); add.reset(); }}>取消</button>
+      </div>}
+      <ErrorNotice error={add.error ?? update.error ?? remove.error ?? members.error} />
       {members.isPending && <Busy />}
       {members.data && <div className="ops-table-wrap"><table className="ops-table">
         <thead><tr><th>账号</th><th>角色</th><th><span className="sr-only">操作</span></th></tr></thead>
         <tbody>{members.data.items.map(item => <tr key={item.username}>
           <td>{item.username}{item.username === username && <span className="ops-row-note">当前账号</span>}</td>
-          <td>{roleNames[item.role]}</td>
+          <td>{roleNames[item.tenant_role === 'viewer' ? 'viewer' : item.role]}
+            {item.tenant_role === 'viewer' && item.role !== 'viewer' && <span className="ops-row-note">租户限制为只读，工作区原角色为{roleNames[item.role]}</span>}
+          </td>
           <td>{item.username !== username && (confirmName === item.username ? <div className="ops-actions">
-            <button type="button" className="ops-button ops-danger" disabled={remove.isPending} onClick={() => remove.mutate(item.username)}>确认移除</button>
-            <button type="button" className="ops-button" disabled={remove.isPending} onClick={() => setConfirmName('')}>取消</button>
-          </div> : <button type="button" className="ops-link" onClick={() => setConfirmName(item.username)}>移除</button>)}</td>
+            <button type="button" className="ops-button ops-danger" autoFocus disabled={busy} onClick={() => remove.mutate(item.username)}>确认移除</button>
+            <button type="button" className="ops-button" disabled={busy} onClick={() => { setConfirmName(''); remove.reset(); }}>取消</button>
+          </div> : editing === item.username ? <form className="ops-form" onSubmit={event => {
+            event.preventDefault();
+            update.mutate({ username: item.username, role: new FormData(event.currentTarget).get('role') as Role });
+          }}>
+            <label>工作区角色<select name="role" autoFocus defaultValue={item.tenant_role === 'viewer' ? 'viewer' : item.role} disabled={busy}>
+              {Object.entries(roleNames).filter(([id]) => item.tenant_role !== 'viewer' || id === 'viewer')
+                .map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            </select></label>
+            <div className="ops-actions">
+              <button type="submit" className="ops-button ops-primary" disabled={busy}>保存角色</button>
+              <button type="button" className="ops-button" disabled={busy} onClick={() => { setEditing(''); update.reset(); }}>取消</button>
+            </div>
+          </form> : <div className="ops-actions">
+            <button type="button" className="ops-link" disabled={busy || !!adding || (item.tenant_role === 'viewer' && item.role === 'viewer')}
+              onClick={() => { setEditing(item.username); setConfirmName(''); update.reset(); }}>修改角色</button>
+            <button type="button" className="ops-link" disabled={busy || !!adding}
+              onClick={() => { setConfirmName(item.username); setEditing(''); remove.reset(); }}>移除</button>
+          </div>)}</td>
         </tr>)}</tbody>
       </table></div>}
     </Panel>

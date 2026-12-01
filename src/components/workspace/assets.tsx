@@ -62,7 +62,7 @@ export function Assets({ workspace, assetId }: { workspace: Workspace; assetId: 
     <Panel title="工作区文件">
       {files.isPending && <Busy />}
       <ErrorNotice error={files.error} retry={() => void files.refetch()} />
-      {files.data?.items.length === 0 && <Empty title="还没有文件">上传文件后即可在这里预览和发起处理。</Empty>}
+      {files.data?.items.length === 0 && <Empty title="还没有文件">{workspace.role !== 'viewer' && '上传文件后即可在这里预览。'}</Empty>}
       {!!files.data?.items.length && <div className="ops-table-wrap">
         <table className="ops-table ops-file-table"><thead><tr><th>文件名</th><th>类型</th><th>大小</th><th>时间</th></tr></thead>
           <tbody>{files.data.items.map(item => <tr key={item.id} className={item.id === selected ? 'ops-active-row' : undefined}>
@@ -93,7 +93,7 @@ function Detail({ workspace, path, id, link, onClose }: {
     {asset.data && <>
       <div className="ops-actions ops-file-actions">
         <a className="ops-button" href={apiRoot + target + '/content'}><Download size={16} aria-hidden="true" />下载文件</a>
-        {workspace.role !== 'viewer' && <Link className="ops-button ops-primary"
+        {workspace.role !== 'viewer' && workspace.menus.includes('jobs') && <Link className="ops-button ops-primary"
           href={'/dashboard?view=jobs&workspace=' + workspace.id + '&asset=' + id}>新建处理任务</Link>}
       </div>
       {preview.isPending && <Busy label="正在生成预览" />}

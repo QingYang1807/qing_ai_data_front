@@ -5,8 +5,8 @@ import { Database, Loader2 } from 'lucide-react';
 import { ReactNode } from 'react';
 import { State, statusNames } from './api';
 
-export function Brand() {
-  return <Link className="ops-brand" href="/dashboard">
+export function Brand({ href = '/dashboard' }: { href?: string }) {
+  return <Link className="ops-brand" href={href}>
     <span className="ops-brand-icon"><Database size={19} aria-hidden="true" /></span>
     <span>清扬 DataOps</span>
   </Link>;

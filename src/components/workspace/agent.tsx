@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDownToLine, ArrowRight, ArrowUp, FileText, Paperclip, Play, RotateCcw, Sparkles } from 'lucide-react';
 import { type FormEvent, useRef, useState } from 'react';
 import { api, apiRoot, type Asset, type Job, type JobRequest, kindNames, operations, outputNames, type Page, post, submitJob, uploadAsset, type Workspace } from './api';
+import { consoleViews, dashboardLink } from './navigation';
 import { Badge, Busy, ErrorNotice } from './shared';
 
 type Message = { role: 'user' | 'assistant'; content: string };
@@ -26,10 +27,14 @@ export function Agent({ workspace, initialAsset, active }: { workspace: Workspac
   const [selection, setSelection] = useState({ source: initialAsset, id: initialAsset ?? '' });
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [prompt, setPrompt] = useState('');
-  const assetId = selection.source === initialAsset ? selection.id : initialAsset ?? '';
+  const canAssets = workspace.menus.includes('assets');
+  const canSubmit = canAssets && workspace.menus.includes('jobs') && workspace.role !== 'viewer';
+  const canPublish = workspace.menus.includes('datasets');
+  const consoleView = consoleViews.find(item => workspace.menus.includes(item));
+  const assetId = canAssets ? (selection.source === initialAsset ? selection.id : initialAsset ?? '') : '';
   const base = '/workspaces/' + workspace.id;
   const assets = useQuery({
-    queryKey: [workspace.id, 'assets', 0], enabled: active,
+    queryKey: [workspace.id, 'assets', 0], enabled: active && canAssets,
     queryFn: () => api<Page<Asset>>(base + '/assets?offset=0'),
   });
   const listed = assets.data?.items.find(item => item.id === assetId);
@@ -37,7 +42,7 @@ export function Agent({ workspace, initialAsset, active }: { workspace: Workspac
     queryKey: [workspace.id, 'asset', assetId], enabled: active && !!assetId && !listed,
     queryFn: () => api<Asset>(base + '/assets/' + encodeURIComponent(assetId)),
   });
-  const selectedAsset = listed ?? asset.data;
+  const selectedAsset = canAssets ? listed ?? asset.data : undefined;
   const status = useQuery({ queryKey: ['agent-status'], queryFn: () => api<AgentStatus>('/agent'), enabled: active });
   const ask = useMutation({
     mutationFn: (request: { messages: Message[]; asset_id: string | null }) => api<Answer>(base + '/agent', post(request)),
@@ -72,11 +77,13 @@ export function Agent({ workspace, initialAsset, active }: { workspace: Workspac
     ask.mutate({ messages: [...messages, { role: 'user', content: prompt.trim() }], asset_id: assetId || null });
   }
 
-  return <div className="agent-layout">
+  return <div className={canAssets ? 'agent-layout' : 'agent-layout agent-layout-chat'}>
     <section className="agent-conversation" aria-labelledby="agent-title">
       <header className="agent-heading">
         <div className="agent-glyph"><Sparkles size={22} aria-hidden="true" /></div>
-        <div><h1 id="agent-title">今天要处理什么数据？</h1><p>添加文件，描述目标。运行前可以核对操作和参数。</p></div>
+        <div><h1 id="agent-title">今天要处理什么数据？</h1>
+          {canAssets && <p>{canSubmit ? '添加文件，描述目标。运行前可以核对操作和参数。' : '选择文件，再描述你的分析目标。'}</p>}
+        </div>
         {!!exchanges.length && <button className="ops-button ops-icon agent-reset" type="button" title="新对话"
           aria-label="新对话" disabled={ask.isPending} onClick={() => { setExchanges([]); setPrompt(''); ask.reset(); editor.current?.focus(); }}>
           <RotateCcw size={16} aria-hidden="true" />
@@ -85,10 +92,12 @@ export function Agent({ workspace, initialAsset, active }: { workspace: Workspac
 
       {status.isPending && <Busy label="正在检查模型连接" />}
       <ErrorNotice error={status.error} retry={() => void status.refetch()} />
-      {status.data && !available && <p className="ops-status-notice">尚未连接 Agent 模型。请联系部署管理员，或切换到业务控制台处理文件。</p>}
+      {status.data && !available && <p className="ops-status-notice">尚未连接 Agent 模型。请联系部署管理员。
+        {consoleView && <> 也可以打开<Link className="ops-link" href={dashboardLink({ workspace: workspace.id, view: consoleView })}>业务控制台</Link>。</>}
+      </p>}
 
       {!exchanges.length && !ask.isPending && <div className="agent-starters" aria-label="示例提示">
-        {starters.map(text => <button key={text} type="button" disabled={!available} onClick={() => { setPrompt(text); editor.current?.focus(); }}>
+        {(canSubmit && canPublish ? starters : canAssets ? starters.slice(0, 2) : ['帮我列一份数据质量检查清单']).map(text => <button key={text} type="button" disabled={!available} onClick={() => { setPrompt(text); editor.current?.focus(); }}>
           {text}<ArrowRight size={15} aria-hidden="true" />
         </button>)}
       </div>}
@@ -97,7 +106,8 @@ export function Agent({ workspace, initialAsset, active }: { workspace: Workspac
         {exchanges.map(item => <div className="agent-exchange" key={item.id}>
           <div className="agent-bubble agent-user"><span className="sr-only">你</span>{item.prompt}</div>
           <div className="agent-bubble agent-reply"><span className="sr-only">Agent</span>{item.answer.message}</div>
-          {item.answer.plan && workspace.role !== 'viewer' && <AgentRun workspace={workspace.id} plan={item.answer.plan} id={item.id} />}
+          {item.answer.plan && canSubmit && (canPublish || !item.answer.plan.params.dataset_name) &&
+            <AgentRun workspace={workspace} plan={item.answer.plan} id={item.id} />}
         </div>)}
         {ask.isPending && <div className="agent-exchange">
           <div className="agent-bubble agent-user">{ask.variables?.messages.at(-1)?.content}</div>
@@ -108,11 +118,11 @@ export function Agent({ workspace, initialAsset, active }: { workspace: Workspac
       <form className="agent-composer" onSubmit={send}>
         <label className="sr-only" htmlFor="agent-prompt">给 Agent 的消息</label>
         <textarea ref={editor} id="agent-prompt" rows={3} maxLength={2000} value={prompt} disabled={ask.isPending}
-          placeholder="例如，把客户反馈表去重，剔除缺少城市的记录，再发布一版数据集。"
+          placeholder={canSubmit && canPublish ? '例如，把客户反馈表去重，剔除缺少城市的记录，再发布一版数据集。' : '描述你的数据问题。'}
           onChange={event => setPrompt(event.target.value)} />
         <div className="agent-composer-actions">
-          {selectedAsset ? <span className="agent-asset-chip"><FileText size={15} aria-hidden="true" />{selectedAsset.name}</span>
-            : <span className="agent-hint">未引用文件</span>}
+          {canAssets && (selectedAsset ? <span className="agent-asset-chip"><FileText size={15} aria-hidden="true" />{selectedAsset.name}</span>
+            : <span className="agent-hint">未引用文件</span>)}
           <button className="ops-button ops-primary" type="submit"
             disabled={!available || waiting || !prompt.trim() || (!!assetId && !selectedAsset)}>
             <ArrowUp size={17} aria-hidden="true" />发送
@@ -120,10 +130,10 @@ export function Agent({ workspace, initialAsset, active }: { workspace: Workspac
         </div>
       </form>
       <ErrorNotice error={ask.error} />
-      {available && <p className="agent-disclosure">对话内容和所选文件的元数据将发送给 {status.data?.model}。</p>}
+      {available && <p className="agent-disclosure">对话内容{selectedAsset && '及所选文件的元数据'}将发送给 {status.data?.model}。</p>}
     </section>
 
-    <aside className="agent-context" aria-labelledby="agent-context-title">
+    {canAssets && <aside className="agent-context" aria-labelledby="agent-context-title">
       <h2 id="agent-context-title">文件上下文</h2>
       <label htmlFor="agent-asset">引用工作区文件</label>
       <select id="agent-asset" disabled={waiting} value={assetId} onChange={event => setSelection({ source: initialAsset, id: event.target.value })}>
@@ -147,24 +157,24 @@ export function Agent({ workspace, initialAsset, active }: { workspace: Workspac
         </button>
         <ErrorNotice error={upload.error} />
       </>}
-    </aside>
+    </aside>}
   </div>;
 }
 
-function AgentRun({ workspace, plan, id }: { workspace: string; plan: Plan; id: string }) {
+function AgentRun({ workspace, plan, id }: { workspace: Workspace; plan: Plan; id: string }) {
   const client = useQueryClient();
-  const base = '/workspaces/' + workspace;
+  const base = '/workspaces/' + workspace.id;
   const submit = useMutation({
     mutationFn: () => submitJob(base + '/jobs', { capability: plan.capability, asset_id: plan.asset_id, params: plan.params }, id),
     onSuccess: job => {
-      client.setQueryData([workspace, 'job', job.id], job);
-      void client.invalidateQueries({ queryKey: [workspace, 'jobs'] });
-      void client.invalidateQueries({ queryKey: [workspace, 'overview'] });
+      client.setQueryData([workspace.id, 'job', job.id], job);
+      void client.invalidateQueries({ queryKey: [workspace.id, 'jobs'] });
+      void client.invalidateQueries({ queryKey: [workspace.id, 'overview'] });
     },
   });
   const jobId = submit.data?.id;
   const progress = useQuery({
-    queryKey: [workspace, 'job', jobId], enabled: !!jobId,
+    queryKey: [workspace.id, 'job', jobId], enabled: !!jobId,
     queryFn: () => api<Job>(base + '/jobs/' + jobId),
     refetchInterval: query => !query.state.data || ['queued', 'running'].includes(query.state.data.status) ? 2000 : false,
   });
@@ -187,8 +197,8 @@ function AgentRun({ workspace, plan, id }: { workspace: string; plan: Plan; id: 
     <ErrorNotice error={submit.error ?? progress.error} retry={progress.error ? () => void progress.refetch() : undefined} />
     {job?.error && <p className="ops-error" role="alert">{job.error.message}</p>}
     {job ? <div className="ops-actions">
-      <Link className="ops-link" href={detailLink(workspace, 'jobs', 'job', job.id)}>任务详情<ArrowRight size={15} aria-hidden="true" /></Link>
-      {Object.entries(job.outputs).map(([role, asset]) => <a key={role} className="ops-button"
+      {workspace.menus.includes('jobs') && <Link className="ops-link" href={dashboardLink({ workspace: workspace.id, view: 'jobs', job: job.id })}>任务详情<ArrowRight size={15} aria-hidden="true" /></Link>}
+      {workspace.menus.includes('assets') && Object.entries(job.outputs).map(([role, asset]) => <a key={role} className="ops-button"
         href={`${apiRoot}${base}/assets/${encodeURIComponent(asset)}/content`} download>
         <ArrowDownToLine size={14} aria-hidden="true" />{outputNames[role] ?? role}
       </a>)}
