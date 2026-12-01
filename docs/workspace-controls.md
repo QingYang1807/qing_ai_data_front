@@ -53,3 +53,5 @@ PYTHONPATH="$BACKEND/platform/src" "$BACKEND/platform/.venv/bin/python" scripts/
 在 Agent 工作台引用表格、输入受支持的清洗要求后，可先试跑前 1,000 行并打开样本质检报告。浏览器刷新后仍可使用保存的计划。确认正式发布后，运行详情展示全量数据质检和产物。样本与正式运行分别保存。
 
 完整浏览器验收同时覆盖普通任务与工作流响应丢失后的重试、参数填写与拒绝、真实 Parquet 胜出记录、质量契约、计划刷新及权限收回。测试使用合成资产，未向外部模型传送数据。
+
+实测快照使用临时账号与合成数据。1440 px 桌面保存了[展开的选择器](releases/scale-rc/after-1440-operation-open.png)及[试跑后的生产计划](releases/scale-rc/after-1440-agent-plan.png)。手机任务表可查看[旧版 390 px](releases/scale-rc/before-390-jobs.png)、[候选 390 px](releases/scale-rc/after-390-job-table.png)及[候选 320 px](releases/scale-rc/after-320-job-table.png)。两种手机宽度实测表格均保持四列，详情入口可通过键盘访问。
