@@ -242,7 +242,7 @@ html.ops-document, .ops-document body {
 }
 @media (max-width: 700px) {
   .ops-topbar { position: static; padding-inline: 15px; }
-  .ops-layout { grid-template-columns: minmax(0, 1fr); }
+  .ops-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .ops-sidebar { border-right: none; border-bottom: 1px solid var(--ops-line); padding: 12px; }
   .ops-scope-selectors { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 8px; }
   .ops-sidebar nav { display: flex; flex-wrap: wrap; gap: 3px; }

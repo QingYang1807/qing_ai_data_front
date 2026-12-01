@@ -92,7 +92,7 @@ function Workbench() {
         </button>
       </div>
     </header>
-    {route && tenants.data ? <DashboardContent route={route} query={params.toString()} tenants={tenants.data.items} username={account.data.username}
+    {route && tenants.data ? <DashboardContent route={route} tenants={tenants.data.items} username={account.data.username}
       logoutError={logout.error} asset={asset} job={job} section={isConsole} /> : <main id="workspace-content" className="ops-page">
       <ErrorNotice error={logout.error} />
       {(tenants.isPending || workspaces.isPending) && <Busy label="正在加载租户和工作区" />}
@@ -102,22 +102,22 @@ function Workbench() {
   </div>;
 }
 
-function DashboardContent({ route, query, tenants, username, logoutError, asset, job, section }: {
-  route: ReturnType<typeof resolveDashboard>; query: string; tenants: Tenant[]; username: string; logoutError: Error | null;
+function DashboardContent({ route, tenants, username, logoutError, asset, job, section }: {
+  route: ReturnType<typeof resolveDashboard>; tenants: Tenant[]; username: string; logoutError: Error | null;
   asset: string | null; job: string | null; section: ConsoleView | undefined;
 }) {
   const router = useRouter();
-  const [creating, setCreating] = useState<{ kind: 'tenant' | 'workspace'; query: string }>();
+  const [creating, setCreating] = useState<{ kind: 'tenant' } | { kind: 'workspace'; tenant: string }>();
   const { tenant, workspace, tenantWorkspaces, view, notice } = route;
   const scope = { tenant: tenant?.id, workspace: workspace?.id };
   const agentMode = view === 'agent';
   const canManageTenant = tenant?.role === 'admin';
   const canCreateWorkspace = !!tenant && tenant.role !== 'viewer';
-  const creatingTenant = creating?.query === query && creating.kind === 'tenant';
-  const creatingWorkspace = creating?.query === query && creating.kind === 'workspace' && canCreateWorkspace;
+  const creatingTenant = creating?.kind === 'tenant';
+  const creatingWorkspace = creating?.kind === 'workspace' && canCreateWorkspace && creating.tenant === tenant.id;
 
   function toggleWorkspaceCreation() {
-    setCreating(creatingWorkspace ? undefined : { kind: 'workspace', query });
+    if (tenant) setCreating(creatingWorkspace ? undefined : { kind: 'workspace', tenant: tenant.id });
   }
 
   return <div className={'ops-layout' + (agentMode ? ' ops-layout-agent' : '')}>
@@ -125,7 +125,7 @@ function DashboardContent({ route, query, tenants, username, logoutError, asset,
       <div className="ops-scope-selectors">
         <ScopePicker id="tenant-picker" label="租户" items={tenants} selected={tenant?.id} role={tenant && tenantRoleNames[tenant.role]}
           onChange={id => { setCreating(undefined); router.replace(dashboardLink({ tenant: id })); }}
-          onAdd={() => setCreating(creatingTenant ? undefined : { kind: 'tenant', query })} />
+          onAdd={() => setCreating(creatingTenant ? undefined : { kind: 'tenant' })} />
         {tenant && <ScopePicker id="workspace-picker" label="工作区" items={tenantWorkspaces} selected={workspace?.id}
           role={workspace && roleNames[workspace.role]}
           onChange={id => {
@@ -153,13 +153,13 @@ function DashboardContent({ route, query, tenants, username, logoutError, asset,
     </aside>
     <main id="workspace-content" className="ops-page">
       <ErrorNotice error={logoutError} />
-      {creatingTenant && <CreateScope key="tenant" onClose={() => setCreating(undefined)} />}
-      {creatingWorkspace && <CreateScope key={tenant.id} tenant={tenant} onClose={() => setCreating(undefined)} />}
+      {creatingTenant && <CreateScope key="create-tenant" onClose={() => setCreating(undefined)} />}
+      {creatingWorkspace && <CreateScope key={'create-workspace:' + tenant.id} tenant={tenant} onClose={() => setCreating(undefined)} />}
       {notice && <div className="ops-status-notice" role="alert">
         {notice === 'scope' ? '当前账号无法访问链接指定的租户或工作区。请选择可访问的租户或工作区。' : '当前账号无法打开此页面。请选择已开放的菜单。'}
       </div>}
       {!notice && !view && !creatingTenant && !creatingWorkspace && <Empty title={!tenant ? '还没有租户' : !workspace ? '暂无可访问的工作区' : '当前工作区暂无可用菜单'}>
-        {!tenant && <button type="button" className="ops-button ops-primary" onClick={() => setCreating({ kind: 'tenant', query })}>
+        {!tenant && <button type="button" className="ops-button ops-primary" onClick={() => setCreating({ kind: 'tenant' })}>
           <Plus size={16} aria-hidden="true" />新建租户
         </button>}
         {canCreateWorkspace && !workspace && <button type="button" className="ops-button ops-primary"
