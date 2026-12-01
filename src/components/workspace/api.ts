@@ -1,0 +1,72 @@
+export const apiRoot = '/api/dataops';
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  if (init?.method && init.method !== 'GET') headers.set('X-DataOps-Request', '1');
+  const response = await fetch(apiRoot + path, { ...init, headers, cache: 'no-store' });
+  if (!response.ok) {
+    if (response.status === 401 && path !== "/session" && path !== "/login") {
+      window.dispatchEvent(new Event("dataops-session-expired"));
+    }
+    const body = await response.json().catch(() => null);
+    throw new ApiError(response.status, body?.message ?? '无法连接 DataOps 服务，请稍后重试。');
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json();
+}
+
+export function post(body?: unknown): RequestInit {
+  return body === undefined ? { method: 'POST' } : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  };
+}
+
+export type Role = 'admin' | 'editor' | 'viewer';
+export type Workspace = { id: string; name: string; role: Role };
+export type Asset = { id: string; name: string; kind: string; size_bytes: number; created_at: string; sha256: string };
+export type State = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
+export type Job = {
+  id: string; capability: string; status: State; attempt: number; created_at: string; finished_at: string | null;
+  inputs: Record<string, string>; params: Record<string, unknown>; outputs: Record<string, string>;
+  error: { code: string; message: string } | null; cancel_requested: boolean;
+};
+export type Capability = { id: string; title: string; kinds: string[]; available: boolean };
+export type Page<T> = { items: T[]; next_offset: number | null };
+export type Dataset = { name: string; current_version_id: string };
+export type Version = { id: string; asset_id: string; job_id: string; created_at: string; prev_version_id: string | null };
+export type AssetPreview = {
+  kind: string;
+  truncated: boolean;
+  data: {
+    text?: string; columns?: string[]; rows?: unknown[][]; row_count?: number;
+    value?: unknown; message?: string; media_type?: string;
+  };
+};
+
+export const roleNames: Record<Role, string> = { admin: '管理员', editor: '编辑者', viewer: '只读成员' };
+export const statusNames: Record<State, string> = { queued: '排队中', running: '处理中', succeeded: '已完成', failed: '失败', cancelled: '已取消' };
+export const operations: Record<string, string> = {
+  'table.profile': '表格画像', 'table.clean': '清洗与质检', 'table.transform': '字段转换',
+  'table.workflow': '表格质量流水线',
+  'document.extract': '提取文字', 'image.ocr': '图片 OCR', 'text.summarize': 'AI 摘要', 'text.classify': 'AI 分类',
+};
+export const outputNames: Record<string, string> = {
+  profile: '字段画像', dataset: 'Parquet 数据', quality: '质量报告', rejects: '剔除记录',
+  text: '提取文本', analysis: 'AI 分析结果',
+};
+export const kindNames: Record<string, string> = { table: '表格', document: '文档', text: '文本', json: 'JSON', image: '图片' };
+export const formatDate = (value: string) => new Intl.DateTimeFormat('zh-CN', {
+  month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+}).format(new Date(value));
+
+export function sizeLabel(bytes: number) {
+  if (bytes >= 1024 ** 2) return (bytes / 1024 ** 2).toFixed(1) + ' MB';
+  if (bytes >= 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return bytes + ' B';
+}

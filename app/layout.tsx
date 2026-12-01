@@ -1,0 +1,16 @@
+'use client';
+
+import { useState, type ReactNode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import '@/app/globals.css';
+import '@/components/workspace/workspace.css';
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  const [client] = useState(() => new QueryClient({ defaultOptions: {
+    queries: { retry: false, staleTime: 1000 },
+  } }));
+  return <html lang="zh-CN">
+    <head><title>青扬 DataOps · AI 数据处理平台</title></head>
+    <body><QueryClientProvider client={client}>{children}</QueryClientProvider></body>
+  </html>;
+}

@@ -1,0 +1,222 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowUpRight, Play } from 'lucide-react';
+import { FormEvent, useRef, useState } from 'react';
+import { api, ApiError, Asset, Capability, Dataset, formatDate, Job, kindNames, operations, outputNames, Page, post, State, statusNames, Workspace } from './api';
+import { Badge, Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
+
+export function Jobs({ workspace, initialAsset, jobId }: { workspace: Workspace; initialAsset: string | null; jobId: string | null }) {
+  const [offset, setOffset] = useState(0);
+  const [status, setStatus] = useState<State | ''>('');
+  const base = '/workspaces/' + workspace.id;
+  const query = useQuery({
+    queryKey: [workspace.id, 'jobs', offset, status],
+    queryFn: () => api<Page<Job>>(base + '/jobs?' + new URLSearchParams({ offset: String(offset), ...(status && { status }) })),
+    refetchInterval: query => query.state.data?.items.some(job => job.status === 'queued' || job.status === 'running') ? 2000 : 10000,
+  });
+
+  return <div className="ops-stack">
+    {jobId && <JobDetail key={jobId} workspace={workspace} jobId={jobId} />}
+    {workspace.role !== 'viewer' && <JobForm key={initialAsset ?? 'new'} workspace={workspace} initialAsset={initialAsset} />}
+    <Panel title="任务记录" action={<select className="ops-filter" aria-label="筛选任务状态" value={status} onChange={event => {
+      setOffset(0); setStatus(event.target.value as State | '');
+    }}>
+      <option value="">全部状态</option>
+      {Object.entries(statusNames).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+    </select>}>
+      {query.isPending && <Busy />}
+      <ErrorNotice error={query.error} retry={() => void query.refetch()} />
+      {query.data?.items.length === 0 && <Empty title="暂无符合条件的任务" />}
+      {!!query.data?.items.length && <JobTable rows={query.data.items} workspace={workspace} />}
+      {query.data && <Pager offset={offset} next={query.data.next_offset} setOffset={setOffset} />}
+    </Panel>
+  </div>;
+}
+
+export function JobTable({ rows, workspace }: { rows: Job[]; workspace: Workspace }) {
+  return <div className="ops-table-wrap"><table className="ops-table"><thead>
+    <tr><th>任务</th><th>状态</th><th>提交时间</th><th><span className="sr-only">查看</span></th></tr>
+  </thead><tbody>{rows.map(job => <tr key={job.id}>
+    <td><strong>{operations[job.capability] ?? job.capability}</strong><span className="ops-row-note">{job.id.slice(0, 8)}</span></td>
+    <td><Badge status={job.status} cancelling={job.cancel_requested} /></td><td>{formatDate(job.created_at)}</td>
+    <td><Link className="ops-link" href={jobUrl(workspace.id, job.id)}>查看详情<ArrowUpRight size={14} aria-hidden="true" /></Link></td>
+  </tr>)}</tbody></table></div>;
+}
+
+function JobForm({ workspace, initialAsset }: { workspace: Workspace; initialAsset: string | null }) {
+  const router = useRouter();
+  const client = useQueryClient();
+  const base = '/workspaces/' + workspace.id;
+  const [asset, setAsset] = useState(initialAsset ?? '');
+  const [operation, setOperation] = useState('');
+  const [localError, setLocalError] = useState<Error | null>(null);
+  const key = useRef({ payload: '', value: '' });
+  const assets = useQuery({ queryKey: [workspace.id, 'assets', 0], queryFn: () => api<Page<Asset>>(base + '/assets?offset=0') });
+  const source = useQuery({
+    queryKey: [workspace.id, 'asset', asset], enabled: !!asset,
+    queryFn: () => api<Asset>(base + '/assets/' + encodeURIComponent(asset)),
+  });
+  const capabilities = useQuery({ queryKey: ['capabilities'], queryFn: () => api<{ items: Capability[] }>('/capabilities') });
+  const options = capabilities.data?.items.filter(item => source.data && item.kinds.includes(source.data.kind)) ?? [];
+  const selectedOperation = options.some(item => item.available && item.id === operation) ? operation : '';
+  const isCleaning = selectedOperation === 'table.clean' || selectedOperation === 'table.workflow';
+  const hasRules = isCleaning || selectedOperation === 'table.transform';
+  const haveSelectedAsset = assets.data?.items.some(item => item.id === asset);
+  const submit = useMutation({
+    mutationFn: async (values: Record<string, unknown>) => {
+      if (typeof values.dataset_name === 'string') {
+        const existing = await api<Dataset>(base + '/datasets/' + encodeURIComponent(values.dataset_name)).catch(error => {
+          if (error instanceof ApiError && error.status === 404) return null;
+          throw error;
+        });
+        values.expected_version = existing?.current_version_id ?? null;
+      }
+      const body = { capability: selectedOperation, asset_id: asset, params: values };
+      const serialized = JSON.stringify(body);
+      if (serialized !== key.current.payload) key.current = { payload: serialized, value: crypto.randomUUID() };
+      return api<Job>(base + '/jobs', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key.current.value }, body: serialized,
+      });
+    },
+    onSuccess: job => {
+      key.current = { payload: '', value: '' };
+      void client.invalidateQueries({ queryKey: [workspace.id, 'jobs'] });
+      void client.invalidateQueries({ queryKey: [workspace.id, 'overview'] });
+      router.push(jobUrl(workspace.id, job.id));
+    },
+  });
+
+  function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLocalError(null);
+    const form = new FormData(event.currentTarget);
+    const list = (name: string) => String(form.get(name) ?? '').split(/[,，]/).map(item => item.trim()).filter(Boolean);
+    const values: Record<string, unknown> = {};
+    if (hasRules) {
+      values.deduplicate = form.has('deduplicate');
+      values.drop_null = list('dropNull');
+      values.quality = { max_null_fraction: Number(form.get('threshold')) / 100 };
+      const name = String(form.get('datasetName') ?? '').trim();
+      if (name) values.dataset_name = name;
+    }
+    if (isCleaning) values.trim = list('trim');
+    if (selectedOperation === 'table.transform') {
+      try { values.field_rules = JSON.parse(String(form.get('rules'))); }
+      catch { setLocalError(new Error('字段规则需为有效的 JSON 数组。')); return; }
+    }
+    if (selectedOperation === 'text.classify') {
+      values.labels = list('labels');
+      if ((values.labels as string[]).length < 2) { setLocalError(new Error('请填写至少两个标签。')); return; }
+    }
+    if (selectedOperation === 'image.ocr') values.language = form.get('language');
+    submit.mutate(values);
+  }
+
+  return <Panel title="新建处理任务">
+    <form className="ops-form" onSubmit={send}>
+      <div className="ops-form-grid">
+        <label>输入文件<select required value={asset} onChange={event => { setAsset(event.target.value); setOperation(''); }}>
+          <option value="">选择资产</option>
+          {asset && !haveSelectedAsset && <option value={asset}>{source.data?.name ?? '已选资产'}</option>}
+          {assets.data?.items.map(item => <option key={item.id} value={item.id}>{item.name} · {kindNames[item.kind] ?? item.kind}</option>)}
+        </select></label>
+        <label>处理方式<select required value={selectedOperation} onChange={event => setOperation(event.target.value)} disabled={!source.data}>
+          <option value="">选择处理方式</option>
+          {options.map(item => <option key={item.id} value={item.id} disabled={!item.available}>{item.title}{!item.available ? '（服务端未配置）' : ''}</option>)}
+        </select></label>
+      </div>
+      <ErrorNotice error={assets.error ?? source.error ?? capabilities.error} />
+      {assets.data?.items.length === 0 && !asset && <Link href={'/dashboard?view=assets&workspace=' + workspace.id} className="ops-link">前往资产库上传文件</Link>}
+      {source.data && capabilities.data && !options.length && <p className="ops-muted">此文件类型暂时没有可用的处理方式。</p>}
+      {selectedOperation === 'table.workflow' && <p className="ops-muted">先生成原始表格画像，再执行清洗和质检。</p>}
+      {hasRules && <fieldset className="ops-fieldset" key={selectedOperation}>
+        <legend>处理规则</legend>
+        <div className="ops-form-grid">
+          {isCleaning && <label>去除首尾空格的字段<input name="trim" placeholder="例如 name, city" /></label>}
+          <label>必填字段<input name="dropNull" placeholder="例如 id, name" /><small>缺失这些字段的记录将被剔除。</small></label>
+          <label>每列最大缺失率（%）<input type="number" name="threshold" min="0" max="100" step="0.01" required defaultValue="100" /></label>
+          <label>发布到数据集<input name="datasetName" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,127}" placeholder="例如 customer-feedback" />
+            <small>可填写已有名称发布新版本，或留空只生成处理产物。</small></label>
+        </div>
+        {selectedOperation === 'table.transform' && <label>字段规则 JSON<textarea name="rules" required rows={4}
+          placeholder={'[{"column":"city","trim":true,"case":"lower","fill":"unknown"}]'} />
+          <small>支持 trim、case、fill 和 replacements（精确映射）。</small></label>}
+        <label className="ops-checkbox"><input type="checkbox" name="deduplicate" defaultChecked />剔除完全重复的行</label>
+      </fieldset>}
+      {selectedOperation === 'text.classify' && <label>分类标签<input name="labels" required maxLength={480} placeholder="例如 产品反馈, 售后问题, 其他" /></label>}
+      {selectedOperation === 'image.ocr' && <label>识别语言<select name="language">
+        <option value="auto">中英文</option><option value="zh">简体中文</option><option value="en">英文</option>
+      </select></label>}
+      {selectedOperation.startsWith('text.') && <p className="ops-muted">文本将发送到此部署配置的模型服务。仅提交经授权的数据。</p>}
+      <ErrorNotice error={localError ?? submit.error} />
+      <button type="submit" className="ops-button ops-primary ops-fit" disabled={!selectedOperation || submit.isPending}>
+        <Play size={16} aria-hidden="true" />{submit.isPending ? '正在提交' : '运行任务'}
+      </button>
+    </form>
+  </Panel>;
+}
+
+function JobDetail({ workspace, jobId }: { workspace: Workspace; jobId: string }) {
+  const base = '/workspaces/' + workspace.id;
+  const target = base + '/jobs/' + encodeURIComponent(jobId);
+  const client = useQueryClient();
+  const query = useQuery({
+    queryKey: [workspace.id, 'job', jobId], queryFn: () => api<Job>(target),
+    refetchInterval: query => ['queued', 'running'].includes(query.state.data?.status ?? '') ? 1000 : false,
+  });
+  const cancel = useMutation({
+    mutationFn: () => api<Job>(target + '/cancel', post()),
+    onSuccess: job => {
+      client.setQueryData([workspace.id, 'job', jobId], job);
+      void client.invalidateQueries({ queryKey: [workspace.id, 'jobs'] });
+    },
+  });
+  const job = query.data;
+  const qualityId = job?.outputs.quality;
+  const quality = useQuery({
+    queryKey: [workspace.id, 'quality', qualityId], enabled: !!qualityId,
+    queryFn: () => api<{ quality_status: string; input_rows: number; output_rows: number; duplicate_rows: number; null_dropped_rows: number }>(base + '/assets/' + qualityId + '/content'),
+  });
+  const analysisId = job?.outputs.analysis;
+  const analysis = useQuery({
+    queryKey: [workspace.id, 'analysis', analysisId], enabled: !!analysisId,
+    queryFn: () => api<{ model: string; label: string | null; claims: { text: string; quote: string; start: number }[] }>(base + '/assets/' + analysisId + '/content'),
+  });
+  const assetUrl = (id: string) => '/dashboard?view=assets&workspace=' + workspace.id + '&asset=' + id;
+
+  return <Panel title={job ? (operations[job.capability] ?? job.capability) + ' · 任务详情' : '任务详情'}
+    action={job && <Badge status={job.status} cancelling={job.cancel_requested} />}>
+    {query.isPending && <Busy />}
+    <ErrorNotice error={query.error} retry={() => void query.refetch()} />
+    <ErrorNotice error={cancel.error ?? quality.error ?? analysis.error} />
+    {job && <>
+      <dl className="ops-detail-meta"><div><dt>任务编号</dt><dd>{job.id.slice(0, 8)}</dd></div>
+        <div><dt>提交时间</dt><dd>{formatDate(job.created_at)}</dd></div><div><dt>执行次数</dt><dd>{job.attempt}</dd></div>
+        {job.finished_at && <div><dt>结束时间</dt><dd>{formatDate(job.finished_at)}</dd></div>}</dl>
+      {job.error && <ErrorNotice error={new Error(job.error.message)} />}
+      {quality.data && <section className="ops-result">
+        <h3>{quality.data.quality_status === 'passed' ? '质量检查通过' : '质量检查未通过，结果未发布'}</h3>
+        <p>原始 {quality.data.input_rows} 行 · 输出 {quality.data.output_rows} 行 · 剔除缺失 {quality.data.null_dropped_rows} 行 · 去重 {quality.data.duplicate_rows} 行</p>
+      </section>}
+      {analysis.data && <section className="ops-result"><h3>{analysis.data.label ?? '摘要'}</h3>
+        <p className="ops-muted">模型 {analysis.data.model}</p>
+        {analysis.data.claims.map((claim, index) => <div key={index} className="ops-claim">
+          <strong>{claim.text}</strong><blockquote>{claim.quote}</blockquote>
+        </div>)}
+      </section>}
+      <div className="ops-actions">
+        {Object.entries(job.inputs).map(([role, id]) => <Link key={role} href={assetUrl(id)} className="ops-button">原始文件</Link>)}
+        {Object.entries(job.outputs).map(([role, id]) => <Link key={role} href={assetUrl(id)} className="ops-button">{outputNames[role] ?? role}</Link>)}
+        {workspace.role !== 'viewer' && ['queued', 'running'].includes(job.status) && <button className="ops-button ops-danger"
+          type="button" disabled={cancel.isPending || job.cancel_requested} onClick={() => cancel.mutate()}>取消任务</button>}
+      </div>
+    </>}
+  </Panel>;
+}
+
+function jobUrl(workspace: string, job: string) {
+  return '/dashboard?' + new URLSearchParams({ view: 'jobs', workspace, job }).toString();
+}
