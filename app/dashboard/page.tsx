@@ -3,10 +3,11 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, Database, FolderOpen, LayoutDashboard, ListChecks, LogOut, Plus, ShieldCheck, SlidersHorizontal, Sparkles, Workflow } from 'lucide-react';
+import { ChartNoAxesColumn, Building2, Database, FolderOpen, LayoutDashboard, ListChecks, LogOut, Plus, ShieldCheck, SlidersHorizontal, Sparkles, Workflow } from 'lucide-react';
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
 import { api, ApiError, post, roleNames, type Tenant, tenantRoleNames, type Workspace } from '@/components/workspace/api';
 import { Brand, Busy, Empty, ErrorNotice } from '@/components/workspace/shared';
+import { Analysis } from '@/components/workspace/analysis';
 import { Agent } from '@/components/workspace/agent';
 import { Assets } from '@/components/workspace/assets';
 import { Jobs } from '@/components/workspace/jobs';
@@ -24,6 +25,7 @@ const sectionDetails = {
   workflows: { icon: Workflow, description: '' },
   operators: { icon: SlidersHorizontal, description: '' },
   datasets: { icon: Database, description: '查看已通过质检的数据集与历史版本。' },
+  analysis: { icon: ChartNoAxesColumn, description: '' },
   governance: { icon: ShieldCheck, description: '管理工作区成员，查阅操作记录。' },
 };
 
@@ -187,6 +189,7 @@ function DashboardContent({ route, tenants, username, logoutError, asset, job, o
           {section === 'operators' && <Operators workspace={workspace} operatorId={operator} />}
           {section === 'workflows' && <Workflows workspace={workspace} runId={run} />}
           {section === 'datasets' && <Datasets workspace={workspace} />}
+          {section === 'analysis' && <Analysis workspace={workspace} />}
           {section === 'governance' && <Governance workspace={workspace} username={username} tenantAdmin={canManageTenant} />}
         </div>
       </>}
