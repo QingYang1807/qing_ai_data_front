@@ -1,5 +1,7 @@
 'use client';
 
+import { FieldSelect } from './select';
+
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Database, FolderOpen, ListChecks, UploadCloud } from 'lucide-react';
@@ -139,9 +141,8 @@ export function Governance({ workspace, username, tenantAdmin }: { workspace: Wo
       <form key={formVersion} className="ops-form ops-invite" onSubmit={addMember} hidden={!!adding}>
         <label>账号<input name="username" disabled={busy}
           required minLength={3} maxLength={64} placeholder={tenantAdmin ? '输入已创建的账号' : '输入本租户的账号'} /></label>
-        <label>角色<select name="role" defaultValue="viewer" disabled={busy}>
-          {Object.entries(roleNames).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-        </select></label>
+        <FieldSelect label="角色" name="role" defaultValue="viewer" disabled={busy}
+          options={Object.entries(roleNames).map(([id, label]) => ({ id, label }))} />
         <button className="ops-button ops-primary" type="submit" disabled={busy}>添加成员</button>
       </form>
       {adding && <div className="ops-compact-confirm ops-actions">
@@ -165,10 +166,10 @@ export function Governance({ workspace, username, tenantAdmin }: { workspace: Wo
             event.preventDefault();
             update.mutate({ username: item.username, role: new FormData(event.currentTarget).get('role') as Role });
           }}>
-            <label>工作区角色<select name="role" autoFocus defaultValue={item.tenant_role === 'viewer' ? 'viewer' : item.role} disabled={busy}>
-              {Object.entries(roleNames).filter(([id]) => item.tenant_role !== 'viewer' || id === 'viewer')
-                .map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-            </select></label>
+            <FieldSelect label="工作区角色" name="role" autoFocus
+              defaultValue={item.tenant_role === 'viewer' ? 'viewer' : item.role} disabled={busy}
+              options={Object.entries(roleNames).filter(([id]) => item.tenant_role !== 'viewer' || id === 'viewer')
+                .map(([id, label]) => ({ id, label }))} />
             <div className="ops-actions">
               <button type="submit" className="ops-button ops-primary" disabled={busy}>保存角色</button>
               <button type="button" className="ops-button" disabled={busy} onClick={() => { setEditing(''); update.reset(); }}>取消</button>

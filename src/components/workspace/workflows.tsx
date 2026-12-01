@@ -1,0 +1,236 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type FormEvent, useRef, useState } from 'react';
+import { api, ApiError, type Dataset, kindNames, outputNames, post, type State, type Workspace } from './api';
+import { useAssetChoices } from './asset-choices';
+import { dashboardLink } from './navigation';
+import { FieldSelect } from './select';
+import { Badge, Busy, Empty, ErrorNotice, Panel } from './shared';
+
+const runIdPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const example = JSON.stringify({
+  name: 'company-cleaning',
+  inputs: { source: { kind: 'table' } },
+  nodes: [
+    { id: 'profile', operator: 'table.profile@1.0.0', inputs: { table: '$inputs.source' } },
+    { id: 'clean', operator: 'table.clean@1.0.0', inputs: { table: '$inputs.source' }, params: { deduplicate: true } },
+  ],
+  outputs: { profile: '$nodes.profile.profile', dataset: '$nodes.clean.dataset' },
+}, null, 2);
+
+type Plan = {
+  inputs: Record<string, { kind: string }>;
+  nodes: Record<string, { operator: string; version: string; depends_on: string[]; requires_quality: boolean }>;
+  order: string[];
+  outputs: Record<string, { source: string; name: string; port: string | null; required: boolean }>;
+};
+type PipelineVersion = { id: string; name: string; version: number; plan: Plan };
+type RunIssue = { code: string; message?: string; node?: string };
+type Run = {
+  id: string; pipeline_version_id: string; status: State; error: RunIssue | null; publication?: { name: string } | null;
+  nodes: Record<string, { job_id: string | null; status: State | 'waiting'; attempt: number; outputs: Record<string, string>; error: RunIssue | null }>;
+};
+
+
+function eligibleOutputs(plan: Plan) {
+  return Object.entries(plan.outputs).filter(([, binding]) =>
+    binding.source === 'node' && binding.port === 'dataset' && plan.nodes[binding.name]?.requires_quality &&
+    !Object.values(plan.nodes).some(node => node.depends_on.includes(binding.name)) &&
+    !Object.values(plan.outputs).some(other => other.source === 'node' && other.name === binding.name &&
+      other.port !== 'dataset' && !other.required));
+}
+
+export function Workflows({ workspace, runId }: { workspace: Workspace; runId: string | null }) {
+  const router = useRouter();
+  const canRun = workspace.role !== 'viewer' && workspace.menus.includes('assets');
+  const base = '/workspaces/' + workspace.id;
+  const scope = { tenant: workspace.tenant_id, workspace: workspace.id, view: 'workflows' as const };
+  const [lookupError, setLookupError] = useState<Error | null>(null);
+
+  function openRun(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const id = String(new FormData(event.currentTarget).get('run')).trim();
+    if (!runIdPattern.test(id)) {
+      setLookupError(new Error('请输入完整的运行编号。'));
+      return;
+    }
+    setLookupError(null);
+    router.push(dashboardLink({ ...scope, run: id }));
+  }
+
+  return <div className="ops-stack">
+    {runId && (runIdPattern.test(runId) ?
+      <RunDetail key={runId} workspace={workspace} base={base} runId={runId} canRun={canRun} /> :
+      <Empty title="运行编号无效" />)}
+    {canRun && <WorkflowForm workspace={workspace} base={base} onRun={run => router.push(dashboardLink({ ...scope, run }))} />}
+    <Panel title="查看运行">
+      <form className="ops-form ops-workflow-lookup" onSubmit={openRun} key={runId ?? 'none'}>
+        <label>运行编号<input name="run" defaultValue={runId ?? ''} maxLength={36} required /></label>
+        <button type="submit" className="ops-button">查看运行</button>
+      </form>
+      <ErrorNotice error={lookupError} />
+    </Panel>
+  </div>;
+}
+
+function WorkflowForm({ workspace, base, onRun }: { workspace: Workspace; base: string; onRun: (id: string) => void }) {
+  const assets = useAssetChoices(workspace.id);
+  const [definition, setDefinition] = useState('');
+  const [version, setVersion] = useState<PipelineVersion>();
+  const [bindings, setBindings] = useState<Record<string, string>>({});
+  const [output, setOutput] = useState('');
+  const pending = useRef<{ signature: string; key: string; body: {
+    pipeline_version_id: string; inputs: Record<string, string>;
+    publication?: { output: string; name: string; expected_version: string | null };
+  } } | undefined>(undefined);
+  const save = useMutation({
+    mutationFn: async () => {
+      let source: unknown;
+      try { source = JSON.parse(definition); } catch {
+        throw new Error('工作流定义需要有效的 JSON。');
+      }
+      return api<PipelineVersion>(base + '/pipelines', post(source));
+    },
+    onSuccess: saved => {
+      setVersion(saved);
+      setBindings({});
+      pending.current = undefined;
+      setOutput(eligibleOutputs(saved.plan)[0]?.[0] ?? '');
+    },
+  });
+  const submit = useMutation({
+    mutationFn: async (datasetName: string) => {
+      if (!version) throw new Error('请先保存工作流版本。');
+      const intent = { pipeline_version_id: version.id, inputs: bindings, ...(datasetName && { datasetName, output }) };
+      const signature = JSON.stringify(intent);
+      if (pending.current?.signature !== signature) {
+        const existing = datasetName ? await api<Dataset>(base + '/datasets/' + encodeURIComponent(datasetName)).catch(error => {
+          if (error instanceof ApiError && error.status === 404) return null;
+          throw error;
+        }) : null;
+        pending.current = {
+          signature,
+          key: crypto.randomUUID(),
+          body: {
+            pipeline_version_id: version.id,
+            inputs: bindings,
+            ...(datasetName && { publication: { output, name: datasetName, expected_version: existing?.current_version_id ?? null } }),
+          },
+        };
+      }
+      const init = post(pending.current.body);
+      const headers = new Headers(init.headers);
+      headers.set('Idempotency-Key', pending.current.key);
+      return api<Run>(base + '/runs', { ...init, headers });
+    },
+  });
+
+  const publishOutputs = version ? eligibleOutputs(version.plan) : [];
+  const busy = save.isPending || submit.isPending;
+
+  function edit(next: string) {
+    setDefinition(next);
+    setVersion(undefined);
+    pending.current = undefined;
+    save.reset();
+    submit.reset();
+  }
+
+  return <Panel title="工作流定义" action={<button type="button" className="ops-button" disabled={busy}
+    onClick={() => edit(example)}>载入示例</button>}>
+    <form className="ops-form" onSubmit={event => { event.preventDefault(); save.mutate(); }}>
+      <label>定义 JSON<textarea className="ops-mono" rows={8} value={definition} required disabled={busy}
+        onChange={event => edit(event.target.value)} /></label>
+      <ErrorNotice error={save.error} />
+      <button className="ops-button ops-fit" type="submit" disabled={busy}>{save.isPending ? '正在保存' : '校验并保存版本'}</button>
+    </form>
+    {version && <form className="ops-form ops-workflow-run" onSubmit={event => {
+      event.preventDefault();
+      submit.mutate(String(new FormData(event.currentTarget).get('dataset') ?? '').trim(), {
+        onSuccess: run => {
+          pending.current = undefined;
+          onRun(run.id);
+        },
+      });
+    }}>
+      <h3 className="ops-subtitle">{version.name} · 版本 {version.version}</h3>
+      <ol className="ops-workflow-plan">{version.plan.order.map(id => {
+        const node = version.plan.nodes[id];
+        return <li key={id}><strong>{id}</strong> <code>{node.operator}@{node.version}</code>
+          {node.depends_on.length > 0 && <small>依赖 {node.depends_on.join('、')}</small>}</li>;
+      })}</ol>
+      {Object.entries(version.plan.inputs).map(([key, input]) =>
+        <FieldSelect key={key} label={key + ' · ' + (kindNames[input.kind] ?? input.kind)} searchable required
+          disabled={busy} value={bindings[key] ?? null} placeholder="选择输入资产" loading={assets.loading} onOpenChange={assets.setOpen}
+          options={(assets.items ?? []).filter(asset => asset.kind === input.kind).map(asset => ({ id: asset.id, label: asset.name }))}
+          onChange={value => setBindings(current => ({ ...current, [key]: value }))} />)}
+      {workspace.menus.includes('datasets') && publishOutputs.length > 0 && <div className="ops-form-grid">
+        {publishOutputs.length > 1 && <FieldSelect label="发布产物" value={output} disabled={busy}
+          options={publishOutputs.map(([id]) => ({ id, label: id }))} onChange={setOutput} />}
+        <label>通过质检后发布<input name="dataset" disabled={busy} pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,127}" />
+          <small>填写数据集名称以批准发布，留空只生成处理产物。</small></label>
+      </div>}
+      <ErrorNotice error={assets.error ?? submit.error} />
+      <button className="ops-button ops-primary ops-fit" type="submit"
+        disabled={busy || Object.keys(version.plan.inputs).some(input => !bindings[input])}>
+        {submit.isPending ? '正在提交' : '运行工作流'}
+      </button>
+    </form>}
+  </Panel>;
+}
+
+function RunDetail({ workspace, base, runId, canRun }: { workspace: Workspace; base: string; runId: string; canRun: boolean }) {
+  const client = useQueryClient();
+  const target = base + '/runs/' + encodeURIComponent(runId);
+  const queryKey = [workspace.id, 'workflow-run', runId];
+  const query = useQuery({
+    queryKey, queryFn: () => api<Run>(target),
+    refetchInterval: query => query.state.data && (
+      query.state.data.status === 'queued' || query.state.data.status === 'running' ||
+      Object.values(query.state.data.nodes).some(node => node.status === 'running')
+    ) ? 1500 : false,
+  });
+  const action = useMutation({
+    mutationFn: (path: string) => api<Run>(target + path, post()),
+    onSuccess: run => {
+      client.setQueryData(queryKey, run);
+      void client.invalidateQueries({ queryKey });
+    },
+  });
+  const run = query.data;
+  return <Panel title="运行详情" action={run && <Badge status={run.status} />}>
+    {query.isPending && <Busy label="正在读取运行详情" />}
+    <ErrorNotice error={query.error} retry={() => void query.refetch()} />
+    {run && <>
+      <dl className="ops-detail-meta">
+        <div><dt>运行编号</dt><dd className="ops-mono">{run.id}</dd></div>
+        <div><dt>工作流版本</dt><dd className="ops-mono">{run.pipeline_version_id}</dd></div>
+      </dl>
+      {run.error && <div role="alert" className="ops-error">{run.error.message ??
+        (run.error.code === 'pipeline_quality_failed' ? '质量检查未通过' : '节点运行失败')}{run.error.node && ' · ' + run.error.node}</div>}
+      <div className="ops-table-wrap"><table className="ops-table ops-workflow-nodes">
+        <thead><tr><th>节点</th><th>状态</th><th>尝试</th><th>详情</th></tr></thead>
+        <tbody>{Object.entries(run.nodes).map(([name, node]) => <tr key={name}>
+          <td><strong>{name}</strong>{node.error && <span className="ops-row-note">{node.error.message ?? node.error.code}</span>}</td>
+          <td>{node.status === 'waiting' ? <span className="ops-badge">待调度</span> : <Badge status={node.status} />}</td>
+          <td>{node.attempt}</td>
+          <td><div className="ops-actions">
+            {node.job_id && <Link className="ops-link" href={dashboardLink({ tenant: workspace.tenant_id, workspace: workspace.id, view: 'jobs', job: node.job_id })}>作业详情</Link>}
+            {workspace.menus.includes('assets') && Object.entries(node.outputs).map(([role, asset]) =>
+              <Link className="ops-link" key={role} href={dashboardLink({ tenant: workspace.tenant_id, workspace: workspace.id, view: 'assets', asset })}>{outputNames[role] ?? role}</Link>)}
+            {canRun && (!run.publication || workspace.menus.includes('datasets')) && run.status === 'failed' && node.status === 'failed' &&
+              <button type="button" className="ops-button" disabled={action.isPending}
+                onClick={() => action.mutate('/nodes/' + encodeURIComponent(name) + '/retry')}>重试</button>}
+          </div></td>
+        </tr>)}</tbody>
+      </table></div>
+      <ErrorNotice error={action.error} />
+      {workspace.role !== 'viewer' && (run.status === 'queued' || run.status === 'running') &&
+        <button type="button" className="ops-button ops-danger ops-workflow-cancel" disabled={action.isPending}
+          onClick={() => action.mutate('/cancel')}>取消运行</button>}
+    </>}
+  </Panel>;
+}

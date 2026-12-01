@@ -1,17 +1,17 @@
 import type { MenuKey, Tenant, Workspace } from './api';
 
 export const consoleViews = ['overview', 'assets', 'jobs', 'datasets', 'governance'] as const satisfies MenuKey[];
-export const consoleSections = ['overview', 'assets', 'jobs', 'operators', 'datasets', 'governance'] as const;
+export const consoleSections = ['overview', 'assets', 'jobs', 'operators', 'workflows', 'datasets', 'governance'] as const;
 export type ConsoleView = (typeof consoleSections)[number];
 export type View = ConsoleView | 'agent' | 'tenant';
 
 export const menuNames: Record<Exclude<View, 'tenant'>, string> = {
-  agent: 'Agent', overview: '概览', assets: '资产库', jobs: '处理任务', operators: '算子市场',
+  agent: 'Agent', overview: '概览', assets: '资产库', jobs: '处理任务', operators: '算子市场', workflows: '工作流',
   datasets: '数据集', governance: '工作区权限与审计',
 };
 
 export function canOpenView(workspace: Workspace | undefined, view: Exclude<View, 'tenant'>) {
-  return workspace?.menus.includes(view === 'operators' ? 'jobs' : view) ?? false;
+  return workspace?.menus.includes((view === 'operators' || view === 'workflows') ? 'jobs' : view) ?? false;
 }
 
 export function resolveDashboard(params: Pick<URLSearchParams, 'get'>, tenants: Tenant[], workspaces: Workspace[]) {
@@ -39,7 +39,7 @@ export function resolveDashboard(params: Pick<URLSearchParams, 'get'>, tenants: 
   return { tenant, tenantWorkspaces, workspace, view, consoleView, notice: request && !view ? 'view' as const : undefined };
 }
 
-export function dashboardLink(scope: { tenant?: string; workspace?: string; view?: View; console?: ConsoleView; asset?: string; job?: string; operator?: string }) {
+export function dashboardLink(scope: { tenant?: string; workspace?: string; view?: View; console?: ConsoleView; asset?: string; job?: string; operator?: string; run?: string }) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(scope)) {
     if (value) params.set(key, value);

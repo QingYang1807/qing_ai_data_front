@@ -1,6 +1,7 @@
 'use client';
 
 import { Plus, Trash2 } from 'lucide-react';
+import { FieldNameInput, FieldSelect } from './select';
 
 type Mapping = { id: string; from: string; to: string };
 export type FieldRule = {
@@ -25,16 +26,14 @@ export function FieldRules({ rules, columns, onChange }: {
   }
 
   return <div className="ops-field-rules">
-    <datalist id="dataops-field-names">{columns.map(column => <option key={column} value={column} />)}</datalist>
     {rules.map((rule, index) => <fieldset key={rule.id} className="ops-fieldset">
       <legend>字段 {index + 1}</legend>
       <div className="ops-form-grid">
-        <label>字段名称<input value={rule.column} list="dataops-field-names" required
-          onChange={event => update(rule.id, { column: event.target.value })} /></label>
-        <label>大小写<select value={rule.casing}
-          onChange={event => update(rule.id, { casing: event.target.value as FieldRule['casing'] })}>
-          <option value="">保留原样</option><option value="lower">转为小写</option><option value="upper">转为大写</option>
-        </select></label>
+        <FieldNameInput label="字段名称" value={rule.column} options={columns}
+          onChange={value => update(rule.id, { column: value })} />
+        <FieldSelect label="大小写" value={rule.casing || 'none'}
+          onChange={next => update(rule.id, { casing: next === 'none' ? '' : next as FieldRule['casing'] })}
+          options={[{ id: 'none', label: '保留原样' }, { id: 'lower', label: '转为小写' }, { id: 'upper', label: '转为大写' }]} />
       </div>
       <div className="ops-actions">
         <label className="ops-checkbox"><input type="checkbox" checked={rule.trim} onChange={event => update(rule.id, { trim: event.target.checked })} />去除首尾空格</label>

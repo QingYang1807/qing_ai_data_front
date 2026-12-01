@@ -1,0 +1,33 @@
+# 工作台交互与 V1.2.1 候选
+
+## 候选基线
+
+前端从 V1.1 提交 5e87e3f 继续开发。候选后端为 pipeline-core 的 4dc9698，Git 祖先包含 V1.1 的 6ce0f66。候选前后端配对使用本地注释标签 dataops-v1.2.1-rc.1。生产所用 API 和 Worker 镜像一致，镜像中 20 个 Python 模块的 SHA-256 均与 4f6f8c8 匹配。
+
+## 控件规范
+
+| 控件 | 使用方式 |
+| --- | --- |
+| 固定选项 | 复用 FieldSelect，包含表单原有的 name、必填、默认值和禁用状态。适用于角色、菜单继承、状态筛选、处理方式、大小写和 OCR 语言。 |
+| 可搜索选择 | 使用 FieldSelect 的搜索面板。租户和工作区在选项超过七个时开启。资产可查找分页中的文件，打开面板才继续读取后续页。 |
+| 字段建议 | 使用同一列表样式的 FieldNameInput，显示表格列建议并保留手工输入。 |
+| 多选与确认 | 保留现有复选框、内联确认和按钮。复用原状态、权限和请求。 |
+| 状态 | 复用原有加载、空结果和 ErrorNotice。搜索结果为空或资产列表加载下一页时才出现相应提示。 |
+
+输入和选择器共用控件边框、38px 高度和 8px 圆角。长名称在触发器内带省略号，完整名称在选项中换行。下拉面板用现有白色背景、蓝色选中态和焦点色，支持键盘、滚动和屏幕边缘定位。触屏选项行高至少 44px。选择器通过 React Aria 的 Select、Autocomplete 和 ComboBox 实现。
+
+参考 Linear 的键盘搜索和 Vercel 的上下文切换，两处均沿用清扬现有视觉 Token。 [Linear 搜索](https://linear.app/docs/search) · [Vercel 工作台导航](https://vercel.com/changelog/dashboard-navigation-redesign-rollout) · [React Aria Select](https://react-aria.adobe.com/Select)
+
+## 工作流入口
+
+业务控制台的工作流沿用 jobs 菜单。编辑者还需 assets 才能保存和运行，发布继续要求 datasets。页面支持校验并保存 JSON 定义、预览编译结果、绑定资产、提交运行、按运行编号查看详情、打开节点作业及产物、重试和取消。工作流的 YAML 入口沿用 CLI。
+
+浏览器反复提交同一失败请求时沿用冻结的请求体和幂等键。发布候选依据后端编译结果中的终点、产物端口与质检要求生成。API 继续执行权限、幂等与质量校验。
+
+## 验收入口
+
+在候选工作树运行 npm run check 和生产构建。工作区外的 .acceptance/ui-polish/audit.py 负责启动本机 API 和独立 Worker，使用合成账号运行桌面与移动端 Chrome。工作区的截图目录保存改造前后和展开状态。候选使用 PostgreSQL 17.12 复跑工作流与 CLI。运行脚本的 before 读取 frontend-operators 构建，after 读取 frontend-polish 构建。
+
+最终候选通过前端类型、ESLint、生产构建和 47 项后端测试。1440px 和 390px Chrome 覆盖登录、欢迎页、Agent、概览、资产、处理任务、算子、数据集、工作区治理、租户和工作流。登录及欢迎页前后逐像素一致。展开菜单的截图用当前视口保存。键盘选中、Escape 焦点返回、跨页资产搜索、字段手工输入、成员表单、状态筛选均通过。真实浏览器提交字段转换和 DAG，在 PostgreSQL 17.12 上由独立 Worker 执行，CLI 复查同一 Run。已验证只读账号的运行查看、撤销 jobs 后的深链接拒绝，以及断线重试只发布一个版本。
+
+S1 基准使用单个 4 列合成 CSV 和 table.workflow，实测 10,000 行。Worker 从第 1 次中断恢复到第 2 次执行，剔除 556 条缺失和 944 条重复，输出 8,500 行，下载后的 Parquet 主键集合与预期完全一致。该次本机恢复加执行耗时 0.44 秒，子进程峰值 RSS 约 111 MiB。工作区 .acceptance/ui-polish/benchmark-s1.json 附执行环境、文件字节数、CPU 时间和复现脚本。此记录覆盖单文件 S1。

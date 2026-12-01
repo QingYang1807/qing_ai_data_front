@@ -4,8 +4,10 @@ import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDownToLine, ArrowRight, ArrowUp, FileText, Paperclip, Play, RotateCcw, Sparkles } from 'lucide-react';
 import { type FormEvent, useRef, useState } from 'react';
-import { api, apiRoot, type Asset, type Job, type JobRequest, kindNames, operations, outputNames, type Page, post, submitJob, uploadAsset, type Workspace } from './api';
+import { api, apiRoot, type Asset, type Job, type JobRequest, kindNames, operations, outputNames, post, submitJob, uploadAsset, type Workspace } from './api';
 import { consoleViews, dashboardLink } from './navigation';
+import { FieldSelect } from './select';
+import { useAssetChoices } from './asset-choices';
 import { Badge, Busy, ErrorNotice } from './shared';
 
 type Message = { role: 'user' | 'assistant'; content: string };
@@ -33,11 +35,8 @@ export function Agent({ workspace, initialAsset, active }: { workspace: Workspac
   const consoleView = consoleViews.find(item => workspace.menus.includes(item));
   const assetId = canAssets ? (selection.source === initialAsset ? selection.id : initialAsset ?? '') : '';
   const base = '/workspaces/' + workspace.id;
-  const assets = useQuery({
-    queryKey: [workspace.id, 'assets', 0], enabled: active && canAssets,
-    queryFn: () => api<Page<Asset>>(base + '/assets?offset=0'),
-  });
-  const listed = assets.data?.items.find(item => item.id === assetId);
+  const assets = useAssetChoices(workspace.id, active && canAssets);
+  const listed = assets.items?.find(item => item.id === assetId);
   const asset = useQuery({
     queryKey: [workspace.id, 'asset', assetId], enabled: active && !!assetId && !listed,
     queryFn: () => api<Asset>(base + '/assets/' + encodeURIComponent(assetId)),
@@ -135,12 +134,15 @@ export function Agent({ workspace, initialAsset, active }: { workspace: Workspac
 
     {canAssets && <aside className="agent-context" aria-labelledby="agent-context-title">
       <h2 id="agent-context-title">文件上下文</h2>
-      <label htmlFor="agent-asset">引用工作区文件</label>
-      <select id="agent-asset" disabled={waiting} value={assetId} onChange={event => setSelection({ source: initialAsset, id: event.target.value })}>
-        <option value="">不引用文件</option>
-        {assetId && !listed && <option value={assetId}>{asset.data?.name ?? '正在查找文件'}</option>}
-        {assets.data?.items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select>
+      <span className="agent-context-label">引用工作区文件</span>
+      <FieldSelect label="引用工作区文件" hideLabel searchable disabled={waiting} value={assetId || 'none'}
+        loading={assets.loading} onOpenChange={assets.setOpen}
+        onChange={next => setSelection({ source: initialAsset, id: next === 'none' ? '' : next })}
+        options={[
+          { id: 'none', label: '不引用文件' },
+          ...(assetId && !listed ? [{ id: assetId, label: asset.data?.name ?? '正在查找文件' }] : []),
+          ...(assets.items ?? []).map(item => ({ id: item.id, label: item.name })),
+        ]} />
       <ErrorNotice error={assets.error ?? asset.error} />
       {selectedAsset && <Link className="agent-context-file" href={detailLink(workspace.id, 'assets', 'asset', selectedAsset.id)}>
         <FileText size={17} aria-hidden="true" /><span>{selectedAsset.name}<small>{kindNames[selectedAsset.kind] ?? selectedAsset.kind}</small></span>

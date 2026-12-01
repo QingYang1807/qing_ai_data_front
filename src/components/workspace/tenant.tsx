@@ -5,6 +5,7 @@ import { Plus, UserPlus } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { api, formatDate, jsonRequest, type MenuKey, type Page, post, type Tenant, type TenantMember, type TenantRole, tenantRoleNames } from './api';
 import { consoleViews, menuNames } from './navigation';
+import { FieldSelect } from './select';
 import { Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
 
 const menuOptions = ['agent', ...consoleViews] as const;
@@ -162,14 +163,13 @@ function MemberEditor({ editing, tenant, saving, error, onSave, onClose }: {
           pattern="[a-zA-Z0-9][a-zA-Z0-9_.\-]{2,63}" autoFocus autoComplete="off" disabled={saving} />
           {editing.kind === 'create' && <small>3–64 位字母、数字、点、下划线或连字符，以字母或数字开头。</small>}
         </label>}
-        <label>租户角色<select name="role" defaultValue={member?.role ?? 'viewer'} autoFocus={!!member} disabled={saving}>
-          {Object.entries(tenantRoleNames).map(([key, text]) => <option value={key} key={key}>{text}</option>)}
-        </select></label>
+        <FieldSelect label="租户角色" name="role" defaultValue={member?.role ?? 'viewer'} autoFocus={!!member}
+          disabled={saving} options={Object.entries(tenantRoleNames).map(([id, label]) => ({ id, label }))} />
         {editing.kind === 'create' && <label>初始密码<input type="password" name="password" minLength={12} maxLength={256}
           required autoComplete="new-password" disabled={saving} /><small>至少 12 个字符。</small></label>}
-        <label>用户菜单<select value={custom ? 'custom' : 'inherit'} onChange={event => setCustom(event.target.value === 'custom')} disabled={saving}>
-          <option value="inherit">跟随租户菜单</option><option value="custom">指定菜单</option>
-        </select></label>
+        <FieldSelect label="用户菜单" value={custom ? 'custom' : 'inherit'} disabled={saving}
+          onChange={next => setCustom(next === 'custom')}
+          options={[{ id: 'inherit', label: '跟随租户菜单' }, { id: 'custom', label: '指定菜单' }]} />
       </div>
       {custom && <MenuChecks label="为该账号开放的菜单" menus={menus} available={tenant.enabled_menus} onChange={setMenus} disabled={saving} />}
       {member && <ErrorNotice error={error} />}

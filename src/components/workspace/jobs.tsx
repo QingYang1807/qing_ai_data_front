@@ -7,6 +7,8 @@ import { ArrowUpRight, Play } from 'lucide-react';
 import { FormEvent, useRef, useState } from 'react';
 import { api, ApiError, Asset, AssetPreview, Capability, Dataset, formatDate, Job, kindNames, operations, outputNames, Page, post, State, statusNames, submitJob, Workspace } from './api';
 import { Badge, Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
+import { FieldSelect } from './select';
+import { useAssetChoices } from './asset-choices';
 import { FieldRule, FieldRules, newFieldRule } from './fields';
 
 export function Jobs({ workspace, initialAsset, jobId }: { workspace: Workspace; initialAsset: string | null; jobId: string | null }) {
@@ -22,12 +24,10 @@ export function Jobs({ workspace, initialAsset, jobId }: { workspace: Workspace;
   return <div className="ops-stack">
     {jobId && <JobDetail key={jobId} workspace={workspace} jobId={jobId} />}
     {workspace.role !== 'viewer' && workspace.menus.includes('assets') && <JobForm key={initialAsset ?? 'new'} workspace={workspace} initialAsset={initialAsset} />}
-    <Panel title="任务记录" action={<select className="ops-filter" aria-label="筛选任务状态" value={status} onChange={event => {
-      setOffset(0); setStatus(event.target.value as State | '');
-    }}>
-      <option value="">全部状态</option>
-      {Object.entries(statusNames).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-    </select>}>
+    <Panel title="任务记录" action={<FieldSelect label="筛选任务状态" hideLabel className="ops-select-filter"
+      value={status || 'all'} options={[{ id: 'all', label: '全部状态' },
+        ...Object.entries(statusNames).map(([id, label]) => ({ id, label }))]}
+      onChange={next => { setOffset(0); setStatus(next === 'all' ? '' : next as State); }} />}>
       {query.isPending && <Busy />}
       <ErrorNotice error={query.error} retry={() => void query.refetch()} />
       {query.data?.items.length === 0 && <Empty title="暂无符合条件的任务" />}
@@ -56,7 +56,7 @@ function JobForm({ workspace, initialAsset }: { workspace: Workspace; initialAss
   const [rules, setRules] = useState<FieldRule[]>([]);
   const [localError, setLocalError] = useState<Error | null>(null);
   const key = useRef({ payload: '', value: '' });
-  const assets = useQuery({ queryKey: [workspace.id, 'assets', 0], queryFn: () => api<Page<Asset>>(base + '/assets?offset=0') });
+  const assets = useAssetChoices(workspace.id);
   const source = useQuery({
     queryKey: [workspace.id, 'asset', asset], enabled: !!asset,
     queryFn: () => api<Asset>(base + '/assets/' + encodeURIComponent(asset)),
@@ -70,7 +70,7 @@ function JobForm({ workspace, initialAsset }: { workspace: Workspace; initialAss
   });
   const isCleaning = selectedOperation === 'table.clean' || selectedOperation === 'table.workflow';
   const hasRules = isCleaning || selectedOperation === 'table.transform';
-  const haveSelectedAsset = assets.data?.items.some(item => item.id === asset);
+  const haveSelectedAsset = assets.items?.some(item => item.id === asset);
   const submit = useMutation({
     mutationFn: async (values: Record<string, unknown>) => {
       if (typeof values.dataset_name === 'string') {
@@ -129,21 +129,22 @@ function JobForm({ workspace, initialAsset }: { workspace: Workspace; initialAss
   return <Panel title="新建处理任务">
     <form className="ops-form" onSubmit={send}>
       <div className="ops-form-grid">
-        <label>输入文件<select required value={asset} onChange={event => { setAsset(event.target.value); setOperation(''); }}>
-          <option value="">选择资产</option>
-          {asset && !haveSelectedAsset && <option value={asset}>{source.data?.name ?? '已选资产'}</option>}
-          {assets.data?.items.map(item => <option key={item.id} value={item.id}>{item.name} · {kindNames[item.kind] ?? item.kind}</option>)}
-        </select></label>
-        <label>处理方式<select required value={selectedOperation} onChange={event => {
-          setOperation(event.target.value);
-          if (event.target.value === 'table.transform' && !rules.length) setRules([newFieldRule()]);
-        }} disabled={!source.data}>
-          <option value="">选择处理方式</option>
-          {options.map(item => <option key={item.id} value={item.id} disabled={!item.available}>{item.title}{!item.available ? '（服务端未配置）' : ''}</option>)}
-        </select></label>
+        <FieldSelect label="输入文件" required searchable value={asset || null} placeholder="选择资产"
+          loading={assets.loading} onOpenChange={assets.setOpen} onChange={next => { setAsset(next); setOperation(''); }}
+          options={[
+            ...(asset && !haveSelectedAsset ? [{ id: asset, label: source.data?.name ?? '已选资产' }] : []),
+            ...(assets.items ?? []).map(item => ({ id: item.id, label: item.name, detail: kindNames[item.kind] ?? item.kind })),
+          ]} />
+        <FieldSelect label="处理方式" required value={selectedOperation || null} placeholder="选择处理方式"
+          disabled={!source.data} options={options.map(item => ({
+            id: item.id, label: item.title, disabled: !item.available, detail: item.available ? undefined : '服务端未配置',
+          }))} onChange={next => {
+            setOperation(next);
+            if (next === 'table.transform' && !rules.length) setRules([newFieldRule()]);
+          }} />
       </div>
       <ErrorNotice error={assets.error ?? source.error ?? capabilities.error} />
-      {assets.data?.items.length === 0 && !asset && <Link href={'/dashboard?view=assets&workspace=' + workspace.id} className="ops-link">前往资产库上传文件</Link>}
+      {assets.items?.length === 0 && !asset && <Link href={'/dashboard?view=assets&workspace=' + workspace.id} className="ops-link">前往资产库上传文件</Link>}
       {source.data && capabilities.data && !options.length && <p className="ops-muted">此文件类型暂时没有可用的处理方式。</p>}
       {selectedOperation === 'table.workflow' && <p className="ops-muted">先生成原始表格画像，再执行清洗和质检。</p>}
       {hasRules && <fieldset className="ops-fieldset" key={selectedOperation}>
@@ -164,9 +165,8 @@ function JobForm({ workspace, initialAsset }: { workspace: Workspace; initialAss
         <label className="ops-checkbox"><input type="checkbox" name="deduplicate" defaultChecked />剔除完全重复的行</label>
       </fieldset>}
       {selectedOperation === 'text.classify' && <label>分类标签<input name="labels" required maxLength={480} placeholder="例如 产品反馈, 售后问题, 其他" /></label>}
-      {selectedOperation === 'image.ocr' && <label>识别语言<select name="language">
-        <option value="auto">中英文</option><option value="zh">简体中文</option><option value="en">英文</option>
-      </select></label>}
+      {selectedOperation === 'image.ocr' && <FieldSelect label="识别语言" name="language" defaultValue="auto"
+        options={[{ id: 'auto', label: '中英文' }, { id: 'zh', label: '简体中文' }, { id: 'en', label: '英文' }]} />}
       {selectedOperation.startsWith('text.') && <p className="ops-muted">文本将发送到此部署配置的模型服务。仅提交经授权的数据。</p>}
       <ErrorNotice error={localError ?? submit.error} />
       <button type="submit" className="ops-button ops-primary ops-fit" disabled={!selectedOperation || submit.isPending}>

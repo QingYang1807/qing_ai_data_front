@@ -3,13 +3,15 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, Database, FolderOpen, LayoutDashboard, ListChecks, LogOut, Plus, ShieldCheck, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { Building2, Database, FolderOpen, LayoutDashboard, ListChecks, LogOut, Plus, ShieldCheck, SlidersHorizontal, Sparkles, Workflow } from 'lucide-react';
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
 import { api, ApiError, post, roleNames, type Tenant, tenantRoleNames, type Workspace } from '@/components/workspace/api';
 import { Brand, Busy, Empty, ErrorNotice } from '@/components/workspace/shared';
 import { Agent } from '@/components/workspace/agent';
 import { Assets } from '@/components/workspace/assets';
 import { Jobs } from '@/components/workspace/jobs';
+import { FieldSelect } from '@/components/workspace/select';
+import { Workflows } from '@/components/workspace/workflows';
 import { Operators } from '@/components/workspace/operators';
 import { Datasets, Governance, Overview } from '@/components/workspace/sections';
 import { canOpenView, consoleSections, dashboardLink, menuNames, resolveDashboard, type ConsoleView } from '@/components/workspace/navigation';
@@ -19,6 +21,7 @@ const sectionDetails = {
   overview: { icon: LayoutDashboard, description: '查看当前工作区的运行状态。' },
   assets: { icon: FolderOpen, description: '上传、预览与追溯原始文件和处理产物。' },
   jobs: { icon: ListChecks, description: '查看处理任务的执行状态和产物记录。' },
+  workflows: { icon: Workflow, description: '' },
   operators: { icon: SlidersHorizontal, description: '' },
   datasets: { icon: Database, description: '查看已通过质检的数据集与历史版本。' },
   governance: { icon: ShieldCheck, description: '管理工作区成员，查阅操作记录。' },
@@ -76,7 +79,8 @@ function Workbench() {
   const asset = route?.workspace?.menus.includes('assets') ? params.get('asset') : null;
   const job = route?.workspace?.menus.includes('jobs') ? params.get('job') : null;
   const operator = canOpenView(route?.workspace, 'operators') ? params.get('operator') : null;
-  const focus = { ...scope, asset: asset ?? undefined, job: job ?? undefined, operator: operator ?? undefined };
+  const run = canOpenView(route?.workspace, 'workflows') ? params.get('run') : null;
+  const focus = { ...scope, asset: asset ?? undefined, job: job ?? undefined, operator: operator ?? undefined, run: run ?? undefined };
 
   return <div className="ops-shell">
     <a href="#workspace-content" className="ops-skip">跳到工作台内容</a>
@@ -96,7 +100,7 @@ function Workbench() {
       </div>
     </header>
     {route && tenants.data ? <DashboardContent route={route} tenants={tenants.data.items} username={account.data.username}
-      logoutError={logout.error} asset={asset} job={job} operator={operator} section={isConsole} /> : <main id="workspace-content" className="ops-page">
+      logoutError={logout.error} asset={asset} job={job} operator={operator} run={run} section={isConsole} /> : <main id="workspace-content" className="ops-page">
       <ErrorNotice error={logout.error} />
       {(tenants.isPending || workspaces.isPending) && <Busy label="正在加载租户和工作区" />}
       <ErrorNotice error={tenants.error} retry={() => void tenants.refetch()} />
@@ -105,9 +109,9 @@ function Workbench() {
   </div>;
 }
 
-function DashboardContent({ route, tenants, username, logoutError, asset, job, operator, section }: {
+function DashboardContent({ route, tenants, username, logoutError, asset, job, operator, run, section }: {
   route: ReturnType<typeof resolveDashboard>; tenants: Tenant[]; username: string; logoutError: Error | null;
-  asset: string | null; job: string | null; operator: string | null; section: ConsoleView | undefined;
+  asset: string | null; job: string | null; operator: string | null; run: string | null; section: ConsoleView | undefined;
 }) {
   const router = useRouter();
   const [creating, setCreating] = useState<{ kind: 'tenant' } | { kind: 'workspace'; tenant: string }>();
@@ -181,6 +185,7 @@ function DashboardContent({ route, tenants, username, logoutError, asset, job, o
           {section === 'assets' && <Assets workspace={workspace} assetId={asset} />}
           {section === 'jobs' && <Jobs workspace={workspace} initialAsset={asset} jobId={job} />}
           {section === 'operators' && <Operators workspace={workspace} operatorId={operator} />}
+          {section === 'workflows' && <Workflows workspace={workspace} runId={run} />}
           {section === 'datasets' && <Datasets workspace={workspace} />}
           {section === 'governance' && <Governance workspace={workspace} username={username} tenantAdmin={canManageTenant} />}
         </div>
@@ -196,14 +201,13 @@ function ScopePicker({ id, label, items, selected, role, onChange, onAdd }: {
 }) {
   return <div className="ops-workspace-select">
     <div className="ops-scope-label">
-      <label htmlFor={id}>{label}</label>
+      <span id={id}>{label}</span>
       {role && <span>{role}</span>}
     </div>
     <div className="ops-scope-controls">
-      <select id={id} value={selected ?? ''} disabled={!items.length} onChange={event => onChange(event.target.value)}>
-        {!selected && <option value="" disabled>{items.length ? '请选择' + label : '暂无' + label}</option>}
-        {items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select>
+      <FieldSelect label={label} hideLabel searchable={items.length > 7} value={selected ?? null}
+        disabled={!items.length} placeholder={items.length ? '请选择' + label : '暂无' + label}
+        options={items.map(item => ({ id: item.id, label: item.name }))} onChange={onChange} />
       {onAdd && <button className="ops-button ops-icon" type="button" title={'新建' + label} aria-label={'新建' + label} onClick={onAdd}>
         <Plus size={17} aria-hidden="true" />
       </button>}
