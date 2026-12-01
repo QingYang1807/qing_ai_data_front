@@ -19,3 +19,9 @@ DATAOPS_BACKEND_URL=http://127.0.0.1:9200 npm run build
 ```
 
 Next.js 从仓库根目录的 `app/` 加载上线页面。历史设计和示例位于 `src/app/`，完整旧版依赖及启动方式可从 `snapshot-2026-12-01` 恢复。
+
+## Vercel 前端与 VPS 后端
+
+`data.qingyang.ai` 继续绑定原 Vercel 项目。Vercel 的 `/api/dataops/` 路由转发至 `https://api.qingyang.ai/api/dataops/`，并从仅限生产环境的 `DATAOPS_ORIGIN_SECRET` 添加内部请求头。变量值与 VPS 生产实例一致。Vercel 配置完成后重新部署，使路由读取该变量。生产访客的会话 Cookie 仍由 `data.qingyang.ai` 接收，API 响应不缓存。
+
+本机预览和 VPS 验收镜像继续通过 `DATAOPS_BACKEND_URL` 使用内部地址。Vercel 项目由 `vercel.json` 处理外部 API 转发。

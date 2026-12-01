@@ -1,0 +1,22 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    {
+      "src": "^/api/dataops/([A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*)$",
+      "dest": "https://api.qingyang.ai/api/dataops/$1",
+      "transforms": [
+        {
+          "type": "request.headers",
+          "op": "set",
+          "target": { "key": "x-dataops-origin-secret" },
+          "args": "$DATAOPS_ORIGIN_SECRET",
+          "env": ["DATAOPS_ORIGIN_SECRET"]
+        }
+      ],
+      "headers": {
+        "Cache-Control": "no-store",
+        "x-vercel-enable-rewrite-caching": "0"
+      }
+    }
+  ]
+}
