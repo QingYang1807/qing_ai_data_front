@@ -5,8 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpRight, Play } from 'lucide-react';
 import { FormEvent, useRef, useState } from 'react';
-import { api, ApiError, Asset, AssetPreview, Capability, Dataset, formatDate, Job, JobRequest, kindNames, operations, outputNames, Page, post, State, statusNames, submitJob, Workspace } from './api';
+import { api, ApiError, Asset, AssetPreview, Dataset, formatDate, Job, JobRequest, kindNames, operations, outputNames, Page, post, State, statusNames, submitJob, Workspace } from './api';
 import { Badge, Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
+import type { Operator } from './operators';
 import { FieldSelect } from './select';
 import { useAssetChoices } from './asset-choices';
 import { FieldRule, FieldRules, newFieldRule } from './fields';
@@ -47,6 +48,10 @@ export function JobTable({ rows, workspace }: { rows: Job[]; workspace: Workspac
   </tr>)}</tbody></table></div>;
 }
 
+function hasKey(value: object, key: string) {
+  return Object.prototype.hasOwnProperty.call(value, key);
+}
+
 function JobForm({ workspace, initialAsset }: { workspace: Workspace; initialAsset: string | null }) {
   const router = useRouter();
   const client = useQueryClient();
@@ -61,15 +66,22 @@ function JobForm({ workspace, initialAsset }: { workspace: Workspace; initialAss
     queryKey: [workspace.id, 'asset', asset], enabled: !!asset,
     queryFn: () => api<Asset>(base + '/assets/' + encodeURIComponent(asset)),
   });
-  const capabilities = useQuery({ queryKey: ['capabilities'], queryFn: () => api<{ items: Capability[] }>('/capabilities') });
-  const options = capabilities.data?.items.filter(item => source.data && item.kinds.includes(source.data.kind)) ?? [];
-  const selectedOperation = options.some(item => item.available && item.id === operation) ? operation : '';
+  const catalog = useQuery({
+    queryKey: [workspace.id, 'job-operators', asset, workspace.role, workspace.menus],
+    enabled: !!asset,
+    queryFn: ({ signal }) => api<{ items: Operator[] }>(base + '/operators?asset_id=' + encodeURIComponent(asset), { signal }),
+  });
+  const options = catalog.data?.items ?? [];
+  const selected = options.find(item => item.id === operation && item.can_execute);
+  const selectedOperation = selected?.id ?? '';
   const fieldPreview = useQuery({
     queryKey: [workspace.id, 'preview', asset], enabled: selectedOperation === 'table.transform',
     queryFn: () => api<AssetPreview>(base + '/assets/' + encodeURIComponent(asset) + '/preview'),
   });
   const isCleaning = selectedOperation === 'table.clean' || selectedOperation === 'table.workflow';
   const hasRules = isCleaning || selectedOperation === 'table.transform';
+  const jsonEditor = selected && !hasRules && selectedOperation !== 'text.classify' && selectedOperation !== 'image.ocr'
+    && Object.keys(selected.params_schema.properties).length > 0;
   const haveSelectedAsset = assets.items?.some(item => item.id === asset);
   const submit = useMutation({
     mutationFn: async (values: Record<string, unknown>) => {
@@ -77,11 +89,12 @@ function JobForm({ workspace, initialAsset }: { workspace: Workspace; initialAss
       const signature = JSON.stringify([workspace.id, intent]);
       if (pending.current?.signature !== signature) {
         const name = values.dataset_name;
-        const existing = typeof name === 'string' ? await api<Dataset>(base + '/datasets/' + encodeURIComponent(name)).catch(error => {
+        const freezePointer = typeof name === 'string' && !hasKey(values, 'expected_version');
+        const existing = freezePointer ? await api<Dataset>(base + '/datasets/' + encodeURIComponent(name)).catch(error => {
           if (error instanceof ApiError && error.status === 404) return null;
           throw error;
         }) : null;
-        const body = typeof name === 'string'
+        const body = freezePointer
           ? { ...intent, params: { ...values, expected_version: existing?.current_version_id ?? null } }
           : intent;
         pending.current = { signature, body, key: crypto.randomUUID() };
@@ -100,6 +113,34 @@ function JobForm({ workspace, initialAsset }: { workspace: Workspace; initialAss
     event.preventDefault();
     setLocalError(null);
     const form = new FormData(event.currentTarget);
+    if (!selected || submit.isPending) return;
+    if (jsonEditor) {
+      let parameters: unknown;
+      try {
+        parameters = JSON.parse(String(form.get('parameters')));
+      } catch {
+        setLocalError(new Error('参数 JSON 格式有误。'));
+        return;
+      }
+      if (!parameters || typeof parameters !== 'object' || Array.isArray(parameters)) {
+        setLocalError(new Error('请填写一个 JSON 对象。'));
+        return;
+      }
+      const values = parameters as Record<string, unknown>;
+      const schema = selected.params_schema;
+      const missing = schema.required?.filter(key => !hasKey(values, key));
+      if (missing?.length) {
+        setLocalError(new Error('缺少必填参数：' + missing.join('、')));
+        return;
+      }
+      const unknown = Object.keys(values).filter(key => !hasKey(schema.properties, key));
+      if (schema.additionalProperties === false && unknown.length) {
+        setLocalError(new Error('当前算子未提供这些参数：' + unknown.join('、')));
+        return;
+      }
+      submit.mutate(values);
+      return;
+    }
     const list = (name: string) => String(form.get(name) ?? '').split(/[,，]/).map(item => item.trim()).filter(Boolean);
     const values: Record<string, unknown> = {};
     if (hasRules) {
@@ -133,22 +174,24 @@ function JobForm({ workspace, initialAsset }: { workspace: Workspace; initialAss
     <form className="ops-form" onSubmit={send}>
       <div className="ops-form-grid">
         <FieldSelect label="输入文件" required searchable value={asset || null} placeholder="选择资产"
-          loading={assets.loading} onOpenChange={assets.setOpen} onChange={next => { setAsset(next); setOperation(''); }}
+          disabled={submit.isPending} loading={assets.loading} onOpenChange={assets.setOpen} onChange={next => { setAsset(next); setOperation(''); setLocalError(null); submit.reset(); }}
           options={[
             ...(asset && !haveSelectedAsset ? [{ id: asset, label: source.data?.name ?? '已选资产' }] : []),
             ...(assets.items ?? []).map(item => ({ id: item.id, label: item.name, detail: kindNames[item.kind] ?? item.kind })),
           ]} />
         <FieldSelect label="处理方式" required value={selectedOperation || null} placeholder="选择处理方式"
-          disabled={!source.data} options={options.map(item => ({
-            id: item.id, label: item.title, disabled: !item.available, detail: item.available ? undefined : '服务端未配置',
+          disabled={!catalog.data || submit.isPending} options={options.map(item => ({
+            id: item.id, label: item.title, disabled: !item.can_execute, detail: item.can_execute ? undefined : (item.availability_message ?? '仅可查看'),
           }))} onChange={next => {
             setOperation(next);
+            setLocalError(null);
+            submit.reset();
             if (next === 'table.transform' && !rules.length) setRules([newFieldRule()]);
           }} />
       </div>
-      <ErrorNotice error={assets.error ?? source.error ?? capabilities.error} />
+      <ErrorNotice error={assets.error ?? source.error ?? catalog.error} />
       {assets.items?.length === 0 && !asset && <Link href={'/dashboard?view=assets&workspace=' + workspace.id} className="ops-link">前往资产库上传文件</Link>}
-      {source.data && capabilities.data && !options.length && <p className="ops-muted">此文件类型暂时没有可用的处理方式。</p>}
+      {source.data && catalog.data && !options.length && <p className="ops-muted">此文件类型暂时没有可用的处理方式。</p>}
       {selectedOperation === 'table.workflow' && <p className="ops-muted">先生成原始表格画像，再执行清洗和质检。</p>}
       {hasRules && <fieldset className="ops-fieldset" key={selectedOperation}>
         <legend>处理规则</legend>
@@ -166,6 +209,13 @@ function JobForm({ workspace, initialAsset }: { workspace: Workspace; initialAss
           <FieldRules rules={rules} columns={fieldPreview.data?.data.columns ?? []} onChange={setRules} />
         </>}
         <label className="ops-checkbox"><input type="checkbox" name="deduplicate" defaultChecked />剔除完全重复的行</label>
+      </fieldset>}
+      {selected && jsonEditor && <fieldset className="ops-fieldset" key={selected.id + asset}>
+        <legend>算子参数</legend>
+        <label>参数 JSON<textarea className="ops-mono" name="parameters" rows={5} required disabled={submit.isPending} onChange={() => setLocalError(null)}
+          defaultValue={JSON.stringify(Object.fromEntries(Object.entries(selected.example).filter(([key]) =>
+            hasKey(selected.params_schema.properties, key))), null, 2)} /></label>
+        <details><summary>参数 JSON Schema</summary><pre className="ops-text-preview">{JSON.stringify(selected.params_schema, null, 2)}</pre></details>
       </fieldset>}
       {selectedOperation === 'text.classify' && <label>分类标签<input name="labels" required maxLength={480} placeholder="例如 产品反馈, 售后问题, 其他" /></label>}
       {selectedOperation === 'image.ocr' && <FieldSelect label="识别语言" name="language" defaultValue="auto"

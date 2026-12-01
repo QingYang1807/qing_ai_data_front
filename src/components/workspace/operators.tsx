@@ -7,7 +7,7 @@ import { api, kindNames, type Workspace } from './api';
 import { dashboardLink } from './navigation';
 import { Busy, Empty, ErrorNotice } from './shared';
 
-type Operator = {
+export type Operator = {
   id: string;
   version: string;
   title: string;
@@ -15,7 +15,7 @@ type Operator = {
   category: string;
   inputs: Record<string, { kinds: string[]; required: boolean }>;
   outputs: Record<string, { kind: string; required: boolean }>;
-  params_schema: Record<string, unknown>;
+  params_schema: { properties: Record<string, unknown>; required?: string[]; additionalProperties?: boolean };
   example: Record<string, unknown>;
   execution: { engines: string[]; strategy: 'batch' | 'global'; timeout_seconds: number };
   resources: { memory_bytes: number; scratch_bytes: number };
