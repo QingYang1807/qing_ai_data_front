@@ -6,15 +6,23 @@ import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Database, FolderOpen, ListChecks, UploadCloud } from 'lucide-react';
 import { FormEvent, useState } from 'react';
-import { api, Dataset, formatDate, Job, jsonRequest, Page, post, Role, roleNames, State, type TenantRole, Version, Workspace } from './api';
+import { api, Dataset, formatDate, Job, jsonRequest, Page, post, Role, roleNames, sizeLabel, State, type TenantRole, Version, Workspace } from './api';
 import { JobTable } from './jobs';
 import { dashboardLink } from './navigation';
 import { Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
 
+type WorkspaceOverview = {
+  assets?: number; datasets?: number; worker_ready?: boolean; jobs?: Partial<Record<State, number>>; recent_jobs?: Job[];
+  asset_logical_bytes?: number | null;
+  compute_reservations?: { workers_with_running_attempts: number; reserved_memory_bytes: number; reserved_scratch_bytes: number } | null;
+  inference_today?: { period_utc: string; dispatched_or_reserved: number; limit: number;
+    priced_requests: number; unpriced_requests: number; estimated_nanousd: string | null } | null;
+};
+
 export function Overview({ workspace }: { workspace: Workspace }) {
   const summary = useQuery({
     queryKey: [workspace.id, 'overview'],
-    queryFn: () => api<{ assets?: number; datasets?: number; worker_ready?: boolean; jobs?: Partial<Record<State, number>>; recent_jobs?: Job[] }>(
+    queryFn: () => api<WorkspaceOverview>(
       '/workspaces/' + workspace.id + '/overview',
     ),
     refetchInterval: 8000,
@@ -30,6 +38,8 @@ export function Overview({ workspace }: { workspace: Workspace }) {
   ] as const).filter(item => workspace.menus.includes(item.view));
   const canJobs = workspace.menus.includes('jobs');
   const canAssets = workspace.menus.includes('assets');
+  const compute = data.compute_reservations;
+  const usage = data.inference_today;
   return <div className="ops-stack">
     <ErrorNotice error={summary.error} retry={() => void summary.refetch()} />
     {canJobs && data.worker_ready === false && <div className="ops-status-notice" role="status">执行器暂时离线，提交的任务会保留在队列中。</div>}
@@ -38,6 +48,19 @@ export function Overview({ workspace }: { workspace: Workspace }) {
       <span className="ops-stat-icon"><item.icon size={19} aria-hidden="true" /></span>
       <span>{item.label}</span><strong>{(item.value ?? 0).toLocaleString('zh-CN')}</strong>
     </Link>)}</div> : <Empty title="暂无可查看的统计" />}
+    {(compute || usage) && <Panel title="工作区用量"><dl className="ops-detail-meta">
+      {canAssets && data.asset_logical_bytes != null && <div><dt>资产逻辑大小</dt><dd>{sizeLabel(data.asset_logical_bytes)}</dd></div>}
+      {compute && <>
+        <div><dt>执行中 Worker</dt><dd>{compute.workers_with_running_attempts}</dd></div>
+        <div><dt>任务预留内存 / 暂存</dt><dd>{sizeLabel(compute.reserved_memory_bytes)} / {sizeLabel(compute.reserved_scratch_bytes)}</dd></div>
+      </>}
+      {usage && <>
+        <div><dt>文本推理请求 · {usage.period_utc} UTC</dt><dd>{usage.dispatched_or_reserved} / {usage.limit}</dd></div>
+        {usage.estimated_nanousd !== null && <div><dt>已计价的 {usage.priced_requests} 次请求</dt>
+          <dd>约 {(Number(usage.estimated_nanousd) / 1e9).toLocaleString('zh-CN', { maximumFractionDigits: 9 })} USD</dd></div>}
+        {!!usage.unpriced_requests && <div><dt>待计价请求</dt><dd>{usage.unpriced_requests}</dd></div>}
+      </>}
+    </dl></Panel>}
     {canJobs && <Panel title="最近的处理任务" action={canAssets && workspace.role !== 'viewer' && <Link className="ops-button ops-primary"
       href={'/dashboard?view=assets&workspace=' + workspace.id}><UploadCloud size={16} aria-hidden="true" />导入文件</Link>}>
       {data.recent_jobs?.length ? <JobTable rows={data.recent_jobs} workspace={workspace} /> :

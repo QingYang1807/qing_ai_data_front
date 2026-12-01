@@ -14,6 +14,8 @@ from pathlib import Path
 import httpx
 from playwright.sync_api import expect, sync_playwright
 
+from workbench_job_forms import check_parameter_jobs
+
 from dataops.platform_api import create_app
 from dataops.platform_auth import create_account
 from dataops.platform_tenants import initialize_tenants
@@ -95,6 +97,9 @@ def audit(page, width, scope, asset, job, operator):
     for view, heading, extra in views:
         page.goto(ORIGIN + "/dashboard?" + urlencode(scope | {"view": view} | extra))
         expect(page.get_by_role("heading", name=heading, exact=True)).to_be_visible()
+        if view == "overview":
+            expect(page.get_by_role("heading", name="工作区用量")).to_be_visible()
+            expect(page.get_by_text("资产逻辑大小", exact=True)).to_be_visible()
         if view == "assets":
             expect(page.get_by_text("数据血缘", exact=True)).to_be_visible()
         if view == "datasets":
@@ -322,6 +327,11 @@ def production_plan(page, width, scope, asset, api):
     expect(view.get_by_role("button",name="确认运行并发布")).to_be_enabled()
     expect(page).to_have_url(re.compile("[?&]plan="))
     assert api.get(base + "/datasets/" + name).status_code == 404
+    view.get_by_role("button", name="试跑前 1,000 行").click()
+    expect(view.get_by_role("link", name="样本质量报告")).to_be_visible(timeout=20000)
+    assert api.get(base + "/datasets/" + name).status_code == 404
+    page.reload()
+    expect(view.get_by_role("link", name="试跑详情")).to_be_visible()
     capture(page, f"{width}-agent-plan")
     page.reload()
     expect(view.get_by_role("button",name="确认运行并发布")).to_be_enabled()
@@ -406,6 +416,7 @@ with tempfile.TemporaryDirectory(prefix="dataops-polish-") as state, ExitStack()
             page.on("pageerror", lambda error: errors.append(str(error)))
             audit(page, width, scope, asset, job, "table.transform")
             controls(page, width, scope, asset, api)
+            check_parameter_jobs(page, width, scope, asset, api, ORIGIN, capture, completed)
             production_plan(page, width, scope, asset, api)
             run = workflow(page, width, scope, api)
             cli_status(state, scope, run)
