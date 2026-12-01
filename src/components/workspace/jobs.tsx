@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpRight, Play } from 'lucide-react';
 import { FormEvent, useRef, useState } from 'react';
-import { api, ApiError, Asset, AssetPreview, Capability, Dataset, formatDate, Job, kindNames, operations, outputNames, Page, post, State, statusNames, submitJob, Workspace } from './api';
+import { api, ApiError, Asset, AssetPreview, Capability, Dataset, formatDate, Job, JobRequest, kindNames, operations, outputNames, Page, post, State, statusNames, submitJob, Workspace } from './api';
 import { Badge, Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
 import { FieldSelect } from './select';
 import { useAssetChoices } from './asset-choices';
@@ -55,7 +55,7 @@ function JobForm({ workspace, initialAsset }: { workspace: Workspace; initialAss
   const [operation, setOperation] = useState('');
   const [rules, setRules] = useState<FieldRule[]>([]);
   const [localError, setLocalError] = useState<Error | null>(null);
-  const key = useRef({ payload: '', value: '' });
+  const pending = useRef<{ signature: string; body: JobRequest; key: string } | undefined>(undefined);
   const assets = useAssetChoices(workspace.id);
   const source = useQuery({
     queryKey: [workspace.id, 'asset', asset], enabled: !!asset,
@@ -73,20 +73,23 @@ function JobForm({ workspace, initialAsset }: { workspace: Workspace; initialAss
   const haveSelectedAsset = assets.items?.some(item => item.id === asset);
   const submit = useMutation({
     mutationFn: async (values: Record<string, unknown>) => {
-      if (typeof values.dataset_name === 'string') {
-        const existing = await api<Dataset>(base + '/datasets/' + encodeURIComponent(values.dataset_name)).catch(error => {
+      const intent = { capability: selectedOperation, asset_id: asset, params: values };
+      const signature = JSON.stringify([workspace.id, intent]);
+      if (pending.current?.signature !== signature) {
+        const name = values.dataset_name;
+        const existing = typeof name === 'string' ? await api<Dataset>(base + '/datasets/' + encodeURIComponent(name)).catch(error => {
           if (error instanceof ApiError && error.status === 404) return null;
           throw error;
-        });
-        values.expected_version = existing?.current_version_id ?? null;
+        }) : null;
+        const body = typeof name === 'string'
+          ? { ...intent, params: { ...values, expected_version: existing?.current_version_id ?? null } }
+          : intent;
+        pending.current = { signature, body, key: crypto.randomUUID() };
       }
-      const body = { capability: selectedOperation, asset_id: asset, params: values };
-      const serialized = JSON.stringify(body);
-      if (serialized !== key.current.payload) key.current = { payload: serialized, value: crypto.randomUUID() };
-      return submitJob(base + '/jobs', body, key.current.value);
+      return submitJob(base + '/jobs', pending.current.body, pending.current.key);
     },
     onSuccess: job => {
-      key.current = { payload: '', value: '' };
+      pending.current = undefined;
       void client.invalidateQueries({ queryKey: [workspace.id, 'jobs'] });
       void client.invalidateQueries({ queryKey: [workspace.id, 'overview'] });
       router.push(jobUrl(workspace.id, job.id));
