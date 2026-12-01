@@ -6,6 +6,7 @@ import { ArrowDownToLine, ArrowRight, ArrowUp, FileText, Paperclip, Play, Rotate
 import { type FormEvent, useRef, useState } from 'react';
 import { api, apiRoot, type Asset, type Job, type JobRequest, kindNames, operations, outputNames, post, submitJob, uploadAsset, type Workspace } from './api';
 import { consoleViews, dashboardLink } from './navigation';
+import { AgentProduction } from './agent-production';
 import { FieldSelect } from './select';
 import { useAssetChoices } from './asset-choices';
 import { Badge, Busy, ErrorNotice } from './shared';
@@ -91,7 +92,7 @@ export function Agent({ workspace, initialAsset, active }: { workspace: Workspac
 
       {status.isPending && <Busy label="正在检查模型连接" />}
       <ErrorNotice error={status.error} retry={() => void status.refetch()} />
-      {status.data && !available && <p className="ops-status-notice">尚未连接 Agent 模型。请联系部署管理员。
+      {status.data && !available && <p className="ops-status-notice">当前未连接问答模型。{canSubmit && '选择表格文件后可准备本地生产计划。'}
         {consoleView && <> 也可以打开<Link className="ops-link" href={dashboardLink({ workspace: workspace.id, view: consoleView })}>业务控制台</Link>。</>}
       </p>}
 
@@ -117,7 +118,7 @@ export function Agent({ workspace, initialAsset, active }: { workspace: Workspac
       <form className="agent-composer" onSubmit={send}>
         <label className="sr-only" htmlFor="agent-prompt">给 Agent 的消息</label>
         <textarea ref={editor} id="agent-prompt" rows={3} maxLength={2000} value={prompt} disabled={ask.isPending}
-          placeholder={canSubmit && canPublish ? '例如，把客户反馈表去重，剔除缺少城市的记录，再发布一版数据集。' : '描述你的数据问题。'}
+          placeholder={canSubmit && selectedAsset?.kind === 'table' ? '例如，去除重复行，删除 city 为空的行' : '描述你的数据问题。'}
           onChange={event => setPrompt(event.target.value)} />
         <div className="agent-composer-actions">
           {canAssets && (selectedAsset ? <span className="agent-asset-chip"><FileText size={15} aria-hidden="true" />{selectedAsset.name}</span>
@@ -129,6 +130,8 @@ export function Agent({ workspace, initialAsset, active }: { workspace: Workspac
         </div>
       </form>
       <ErrorNotice error={ask.error} />
+      {canSubmit && selectedAsset?.kind === 'table' && <AgentProduction key={workspace.id + selectedAsset.id}
+        workspace={workspace} asset={selectedAsset} goal={prompt} active={active} />}
       {available && <p className="agent-disclosure">对话内容{selectedAsset && '及所选文件的元数据'}将发送给 {status.data?.model}。</p>}
     </section>
 

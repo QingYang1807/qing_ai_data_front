@@ -39,7 +39,7 @@ export function resolveDashboard(params: Pick<URLSearchParams, 'get'>, tenants: 
   return { tenant, tenantWorkspaces, workspace, view, consoleView, notice: request && !view ? 'view' as const : undefined };
 }
 
-export function dashboardLink(scope: { tenant?: string; workspace?: string; view?: View; console?: ConsoleView; asset?: string; job?: string; operator?: string; run?: string }) {
+export function dashboardLink(scope: { tenant?: string; workspace?: string; view?: View; console?: ConsoleView; asset?: string; job?: string; operator?: string; run?: string; plan?: string }) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(scope)) {
     if (value) params.set(key, value);
