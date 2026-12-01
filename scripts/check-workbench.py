@@ -258,10 +258,75 @@ def controls(page, width, scope, asset, api):
     assert page.get_by_label("初始密码").input_value() == PASSWORD
     print(f"{width}px: keyboard, focus return, viewport placement, cross-page search, options, filter and form values verified.")
 
+def guided_workflow(page, width, scope, api):
+    from urllib.parse import parse_qs, urlencode, urlsplit
+
+    page.goto(ORIGIN + "/dashboard?" + urlencode(scope | {"view": "workflows"}))
+    expect(page.get_by_role("button", name="表单编排")).to_have_attribute("aria-pressed", "true")
+    expect(page.get_by_role("textbox", name="定义 JSON")).to_have_count(0)
+    page.get_by_role("button", name=re.compile("输入表格")).press("Enter")
+    page.get_by_role("searchbox").fill("长文件名.csv")
+    page.get_by_role("option", name=re.compile("长文件名.csv")).click()
+    page.get_by_role("button", name="使用表格清洗模板").click()
+    name = "guided-clean-" + str(width)
+    page.get_by_role("textbox", name=re.compile("工作流名称")).fill(name)
+    page.get_by_role("button", name="添加步骤").click()
+    expect(page.get_by_role("region", name="步骤 3")).to_be_visible()
+    page.get_by_role("button", name="移除步骤 3").click()
+    step = page.get_by_role("region", name="步骤 2")
+    step.get_by_role("button", name=re.compile("本步骤使用的数据")).click()
+    page.get_by_role("option", name=re.compile("表格画像的产物")).click()
+    for field in ("去除首尾空格的字段", "必填字段"):
+        step.get_by_role("button", name=re.compile(field)).click()
+        page.get_by_role("option", name="name", exact=True).click()
+    step.get_by_role("spinbutton", name=re.compile("最大缺失率")).fill("0")
+    expect(page.get_by_role("button", name="移除步骤 1")).to_be_disabled()
+    expect(page.get_by_role("button", name="校验并保存版本")).to_be_enabled()
+    page.evaluate("window.scrollTo(0, 0)")
+    capture(page, f"{width}-workflow-builder")
+    assert page.locator(".ops-workflow-builder").evaluate("node => node.scrollWidth <= node.clientWidth")
+    page.get_by_role("button", name="校验并保存版本").click()
+    version = page.get_by_role("heading", name=re.compile(name + ".*版本 1"))
+    expect(version).to_be_visible()
+    expect(page.get_by_role("button", name="运行工作流")).to_be_enabled()
+    dataset = name + "-output"
+    page.get_by_role("textbox", name=re.compile("通过质检后发布")).fill(dataset)
+    page.get_by_role("button", name="运行工作流").click()
+    expect(page).to_have_url(re.compile(r"[?&]run=[0-9a-f-]+"))
+    run_id = parse_qs(urlsplit(page.url).query)["run"][0]
+    base = "/workspaces/" + scope["workspace"]
+    result = completed(api, base + "/runs/" + run_id)
+    assert set(result["nodes"]) == {"profile", "clean"} and result["outputs"]["dataset"]
+    final_asset = result["outputs"]["dataset"]
+    assert len(api.get(base + "/datasets/" + dataset).raise_for_status().json()["versions"]) == 1
+    quality = api.get(base + "/assets/" + result["outputs"]["clean_quality"] + "/content").raise_for_status().json()
+    assert quality["quality_status"] == "passed" and quality["output_rows"] == 2
+    import duckdb
+    with tempfile.TemporaryDirectory() as temp, duckdb.connect() as sql:
+        path = Path(temp) / "result.parquet"
+        path.write_bytes(api.get(base + "/assets/" + final_asset + "/content").raise_for_status().content)
+        assert sql.read_parquet(str(path)).order("id").fetchall() == [("1", "Alpha"), ("3", "Beta")]
+
+    page.goto(ORIGIN + "/dashboard?" + urlencode(scope | {"view": "workflows"}))
+    page.get_by_text("已保存的工作流版本", exact=True).click()
+    page.get_by_role("button", name=re.compile("打开版本")).click()
+    page.get_by_role("searchbox").fill(name)
+    page.get_by_role("option", name=re.compile(name)).first.click()
+    expect(version).to_be_visible()
+    expect(page.get_by_role("textbox", name="去除首尾空格的字段")).to_have_value("name")
+    page.get_by_role("button", name="高级 JSON").click()
+    previous = json.loads(page.get_by_role("textbox", name="定义 JSON").input_value())
+    assert previous["nodes"][1]["inputs"]["table"] == "$nodes.profile.dataset"
+    page.get_by_role("button", name="表单编排").click()
+    expect(version).to_be_visible()
+    print(f"{width}px: no-code workflow, actual DAG, published rows, and reopening without JSON verified.")
+
+
 def workflow(page, width, scope, api):
     from urllib.parse import urlencode, urlsplit, parse_qs
     page.goto(ORIGIN + "/dashboard?" + urlencode(scope | {"view": "workflows"}))
-    page.get_by_role("button", name="载入示例").click()
+    page.get_by_role("button", name="高级 JSON").click()
+    page.get_by_role("button", name="载入 JSON 示例").click()
     definition = page.get_by_role("textbox", name="定义 JSON")
     draft = json.loads(definition.input_value())
     draft["outputs"] = {"raw": "$nodes.profile.dataset", **draft["outputs"]}
@@ -274,6 +339,8 @@ def workflow(page, width, scope, api):
     page.get_by_role("searchbox").fill("company-cleaning")
     page.get_by_role("option", name=re.compile("company-cleaning")).first.click()
     expect(page.get_by_role("heading", name=re.compile("company-cleaning.*版本"))).to_be_visible()
+    expect(definition).to_have_count(0)
+    page.get_by_role("button", name="高级 JSON").click()
     assert json.loads(definition.input_value())["outputs"] == draft["outputs"]
     page.locator(".ops-workflow-run .ops-select-trigger").click()
     page.get_by_role("searchbox").fill("长文件名.csv")
@@ -418,6 +485,7 @@ with tempfile.TemporaryDirectory(prefix="dataops-polish-") as state, ExitStack()
             controls(page, width, scope, asset, api)
             check_parameter_jobs(page, width, scope, asset, api, ORIGIN, capture, completed)
             production_plan(page, width, scope, asset, api)
+            guided_workflow(page, width, scope, api)
             run = workflow(page, width, scope, api)
             cli_status(state, scope, run)
             assert not errors, errors
@@ -431,7 +499,7 @@ with tempfile.TemporaryDirectory(prefix="dataops-polish-") as state, ExitStack()
         expect(viewer).to_have_url(re.compile(r"/dashboard"))
         viewer.goto(ORIGIN + "/dashboard?" + urlencode(scope | {"view": "workflows", "run": run}))
         expect(viewer.get_by_role("heading", name="运行详情")).to_be_visible()
-        expect(viewer.get_by_role("heading", name="工作流定义")).to_have_count(0)
+        expect(viewer.get_by_role("heading", name="工作流编排")).to_have_count(0)
         api.put("/tenants/" + scope["tenant"] + "/members/ui-viewer",
                 json={"role": "viewer", "menus": ["overview", "assets"]}).raise_for_status()
         viewer.reload()

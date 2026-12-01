@@ -4,11 +4,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useRef, useState } from 'react';
-import { api, ApiError, type Dataset, kindNames, outputNames, post, type State, type Workspace } from './api';
+import { api, ApiError, type AssetPreview, type Dataset, kindNames, outputNames, post, type State, type Workspace } from './api';
 import { useAssetChoices } from './asset-choices';
 import { dashboardLink } from './navigation';
 import { FieldSelect } from './select';
 import { Badge, Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
+import { type Operator } from './operators';
+import { emptyWorkflow, guidedOperator, operatorRef, readWorkflowDraft, WorkflowBuilder, workflowDefinition, type WorkflowDraft } from './workflow-builder';
 
 const runIdPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const example = JSON.stringify({
@@ -88,6 +90,31 @@ function WorkflowForm({ workspace, base, onRun }: { workspace: Workspace; base: 
       base + '/pipelines?offset=' + offset),
   });
   const [definition, setDefinition] = useState('');
+  const [mode, setMode] = useState<'form' | 'json' | 'saved'>('form');
+  const [draft, setDraft] = useState<WorkflowDraft>(emptyWorkflow);
+  const [draftAsset, setDraftAsset] = useState('');
+  const [editorRevision, setEditorRevision] = useState(0);
+  const [modeError, setModeError] = useState<Error | null>(null);
+  const operators = useQuery({
+    queryKey: ['operators', workspace.id, workspace.role, workspace.menus],
+    queryFn: () => api<{ items: Operator[] }>(base + '/operators'),
+  });
+  const matching = useQuery({
+    queryKey: ['workflow-source-operators', workspace.id, draftAsset, workspace.role, workspace.menus],
+    enabled: mode === 'form' && !!draftAsset,
+    queryFn: ({ signal }) => api<{ items: Operator[] }>(
+      base + '/operators?asset_id=' + encodeURIComponent(draftAsset), { signal }),
+  });
+  const preview = useQuery({
+    queryKey: [workspace.id, 'preview', draftAsset],
+    enabled: mode === 'form' && !!draftAsset,
+    queryFn: ({ signal }) => api<AssetPreview>(base + '/assets/' + encodeURIComponent(draftAsset) + '/preview', { signal }),
+  });
+  const supported = (operators.data?.items ?? []).filter(guidedOperator);
+  const sourceOperators = matching.data?.items.filter(guidedOperator);
+  const invalidSource = draft.steps.some(step =>
+    !(step.input === '$inputs.source' ? sourceOperators ?? supported : supported)
+      .some(operator => operatorRef(operator) === step.operator));
   const [version, setVersion] = useState<PipelineVersion>();
   const [bindings, setBindings] = useState<Record<string, string>>({});
   const [output, setOutput] = useState('');
@@ -98,7 +125,13 @@ function WorkflowForm({ workspace, base, onRun }: { workspace: Workspace; base: 
   const loadVersion = useMutation({
     mutationFn: (id: string) => api<PipelineVersion & { definition: unknown }>(base + '/pipelines/' + encodeURIComponent(id)),
     onSuccess: stored => {
+      const guided = readWorkflowDraft(stored.definition, supported);
       setDefinition(JSON.stringify(stored.definition, null, 2));
+      setMode(guided ? 'form' : 'saved');
+      setEditorRevision(current => current + 1);
+      setDraft(guided ?? emptyWorkflow);
+      setDraftAsset('');
+      setModeError(null);
       setVersion(stored);
       setBindings({});
       setOutput(eligibleOutputs(stored.plan)[0]?.[0] ?? '');
@@ -109,6 +142,11 @@ function WorkflowForm({ workspace, base, onRun }: { workspace: Workspace; base: 
   });
   const save = useMutation({
     mutationFn: async () => {
+      if (mode === 'form') {
+        if (!draft.steps.length) throw new Error('请添加至少一个处理步骤。');
+        if (invalidSource) throw new Error('请为当前文件选择兼容的处理步骤。');
+        return api<PipelineVersion>(base + '/pipelines', post(workflowDefinition(draft, supported)));
+      }
       let source: unknown;
       try { source = JSON.parse(definition); } catch {
         throw new Error('工作流定义需要有效的 JSON。');
@@ -118,7 +156,7 @@ function WorkflowForm({ workspace, base, onRun }: { workspace: Workspace; base: 
     onSuccess: saved => {
       void client.invalidateQueries({ queryKey: catalogKey });
       setVersion(saved);
-      setBindings({});
+      setBindings(draftAsset && saved.plan.inputs.source?.kind === 'table' ? { source: draftAsset } : {});
       pending.current = undefined;
       setOutput(eligibleOutputs(saved.plan)[0]?.[0] ?? '');
     },
@@ -153,16 +191,44 @@ function WorkflowForm({ workspace, base, onRun }: { workspace: Workspace; base: 
   const publishOutputs = version ? eligibleOutputs(version.plan) : [];
   const busy = save.isPending || submit.isPending || loadVersion.isPending;
 
-  function edit(next: string) {
-    setDefinition(next);
+  function clearSaved() {
     setVersion(undefined);
     pending.current = undefined;
     save.reset();
     submit.reset();
   }
 
-  return <Panel title="工作流定义" action={<button type="button" className="ops-button" disabled={busy}
-    onClick={() => edit(example)}>载入示例</button>}>
+  function changeMode(next: 'form' | 'json') {
+    if (next === mode) return;
+    setModeError(null);
+    if (next === 'json') {
+      if (mode === 'form') setDefinition(draft.steps.length ? JSON.stringify(workflowDefinition(draft, supported), null, 2) : '');
+      setMode('json');
+      return;
+    }
+    if (!definition.trim()) {
+      setMode('form');
+      return;
+    }
+    let source: unknown;
+    try { source = JSON.parse(definition); } catch {
+      setModeError(new Error('请修正 JSON，或新建表单工作流。'));
+      return;
+    }
+    const guided = readWorkflowDraft(source, supported);
+    if (!guided) {
+      setModeError(new Error('此定义包含表单暂不支持的步骤、关联或配置。可继续在 JSON 中编辑和运行。'));
+      return;
+    }
+    setDraft(guided);
+    setMode('form');
+  }
+
+  return <Panel title="工作流编排" action={mode !== 'form' ?
+    <button type="button" className="ops-button" disabled={busy}
+      onClick={() => { setDraft(emptyWorkflow); setDraftAsset(''); setDefinition(''); setMode('form'); setModeError(null); clearSaved(); }}>
+      新建表单工作流
+    </button> : undefined}>
     <details open={libraryOpen} onToggle={event => setLibraryOpen(event.currentTarget.open)}>
       <summary className="ops-link">已保存的工作流版本</summary>
       {libraryOpen && <div className="ops-form">
@@ -177,13 +243,45 @@ function WorkflowForm({ workspace, base, onRun }: { workspace: Workspace; base: 
       </div>}
     </details>
     <ErrorNotice error={loadVersion.error} />
-    <form className="ops-form" onSubmit={event => { event.preventDefault(); save.mutate(); }}>
-      <label>定义 JSON<textarea className="ops-mono" rows={8} value={definition} required disabled={busy}
-        onChange={event => edit(event.target.value)} /></label>
+    <div className="ops-workflow-modes" role="group" aria-label="工作流编辑方式">
+      {mode === 'saved' ? <span className="ops-badge">已保存版本</span> :
+        <button type="button" className="ops-button" aria-pressed={mode === 'form'} disabled={busy}
+          onClick={() => changeMode('form')}>表单编排</button>}
+      <button type="button" className="ops-button" aria-pressed={mode === 'json'} disabled={busy}
+        onClick={() => changeMode('json')}>高级 JSON</button>
+    </div>
+    <ErrorNotice error={modeError} />
+    {mode !== 'saved' && <form className="ops-form" onSubmit={event => { event.preventDefault(); save.mutate(); }}>
+      {mode === 'form' && <>
+        <FieldSelect label="输入表格" searchable disabled={busy} value={draftAsset || null}
+          placeholder="选择已有表格，可在运行时更换" loading={assets.loading} onOpenChange={assets.setOpen}
+          options={(assets.items ?? []).filter(asset => asset.kind === 'table').map(asset => ({ id: asset.id, label: asset.name }))}
+          onChange={id => {
+            setDraftAsset(id);
+            if (version) setBindings(current => ({ ...current, source: id }));
+            pending.current = undefined;
+            submit.reset();
+          }} />
+        {operators.isPending && <Busy label="正在读取工作区算子" />}
+        <ErrorNotice error={operators.error ?? matching.error ?? assets.error}
+          retry={operators.error ? () => void operators.refetch() : matching.error ? () => void matching.refetch() : undefined} />
+        {operators.data && <WorkflowBuilder key={editorRevision} draft={draft} operators={supported} sourceOperators={sourceOperators}
+          columns={preview.data?.data.columns ?? []} disabled={busy}
+          onChange={next => { setDraft(next); clearSaved(); }} />}
+      </>}
+      {mode === 'json' && <>
+        <button className="ops-button ops-fit" type="button" disabled={busy}
+          onClick={() => { setDefinition(example); setModeError(null); clearSaved(); }}>载入 JSON 示例</button>
+        <label>定义 JSON<textarea className="ops-mono" rows={8} value={definition} required disabled={busy}
+          onChange={event => { setDefinition(event.target.value); setModeError(null); clearSaved(); }} /></label>
+      </>}
       <ErrorNotice error={save.error} />
-      <button className="ops-button ops-fit" type="submit" disabled={busy}>{save.isPending ? '正在保存' : '校验并保存版本'}</button>
-    </form>
-    {version && <form className="ops-form ops-workflow-run" onSubmit={event => {
+      <button className="ops-button ops-fit" type="submit"
+        disabled={busy || (mode === 'form' && (!draft.steps.length || !!invalidSource || (!!draftAsset && !sourceOperators)))}>
+        {save.isPending ? '正在保存' : '校验并保存版本'}
+      </button>
+    </form>}
+    {version && <form className="ops-form ops-workflow-run" key={version.id} onSubmit={event => {
       event.preventDefault();
       submit.mutate(String(new FormData(event.currentTarget).get('dataset') ?? '').trim(), {
         onSuccess: run => {
@@ -195,12 +293,13 @@ function WorkflowForm({ workspace, base, onRun }: { workspace: Workspace; base: 
       <h3 className="ops-subtitle">{version.name} · 版本 {version.version}</h3>
       <ol className="ops-workflow-plan">{version.plan.order.map(id => {
         const node = version.plan.nodes[id];
-        return <li key={id}><strong>{id}</strong> <code>{node.operator}@{node.version}</code>
+        const title = operators.data?.items.find(item => item.id === node.operator)?.title ?? node.operator;
+        return <li key={id}><strong>{title}</strong> {mode === 'json' && <code>{id} · {node.operator}@{node.version}</code>}
           {node.enabled === false && <small>条件未满足，将跳过</small>}
-          {node.depends_on.length > 0 && <small>依赖 {node.depends_on.join('、')}</small>}</li>;
+          {node.depends_on.length > 0 && <small>使用 {node.depends_on.map(parent => '步骤 ' + (version.plan.order.indexOf(parent) + 1)).join('、')}的产物</small>}</li>;
       })}</ol>
       {Object.entries(version.plan.inputs).map(([key, input]) =>
-        <FieldSelect key={key} label={key + ' · ' + (kindNames[input.kind] ?? input.kind)} searchable required
+        <FieldSelect key={key} label={mode === 'form' ? '运行使用的表格' : key + ' · ' + (kindNames[input.kind] ?? input.kind)} searchable required
           disabled={busy} value={bindings[key] ?? null} placeholder="选择输入资产" loading={assets.loading} onOpenChange={assets.setOpen}
           options={(assets.items ?? []).filter(asset => asset.kind === input.kind).map(asset => ({ id: asset.id, label: asset.name }))}
           onChange={value => setBindings(current => ({ ...current, [key]: value }))} />)}

@@ -55,3 +55,9 @@ PYTHONPATH="$BACKEND/platform/src" "$BACKEND/platform/.venv/bin/python" scripts/
 完整浏览器验收同时覆盖普通任务与工作流响应丢失后的重试、参数填写与拒绝、真实 Parquet 胜出记录、质量契约、计划刷新及权限收回。测试使用合成资产，未向外部模型传送数据。
 
 实测快照使用临时账号与合成数据。1440 px 桌面保存了[展开的选择器](releases/scale-rc/after-1440-operation-open.png)及[试跑后的生产计划](releases/scale-rc/after-1440-agent-plan.png)。手机任务表可查看[旧版 390 px](releases/scale-rc/before-390-jobs.png)、[候选 390 px](releases/scale-rc/after-390-job-table.png)及[候选 320 px](releases/scale-rc/after-320-job-table.png)。两种手机宽度实测表格均保持四列，详情入口可通过键盘访问。
+
+## 表单编排
+
+在业务控制台进入工作流，选择已有表格，再用表格清洗模板或逐步添加处理方式。每一步可以选择原始表格或上游步骤的表格产物。选中输入后，清洗字段从预览列中选择。保存版本后使用原来的运行与发布审批。清洗、表格画像、质量流水线、快照及按键去重由现有工作区算子目录提供。
+
+已有复杂版本打开后可查看步骤并直接运行。高级 JSON 可继续编辑多输入、条件、缓存等高级配置。新表单可往返查看 JSON，只有可以无损打开的定义会进入表单。实际 Chrome 验收覆盖 1440 px 和 390 px，表单发布结果用 DuckDB 逐行核对。

@@ -375,3 +375,21 @@ html.ops-document, .ops-document body {
 .ops-field-choice-button[data-hovered] { background: var(--ops-bg); color: var(--ops-blue); }
 
 .ops-workflow-nodes td:first-child strong { white-space: nowrap; }
+
+.ops-workflow-modes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.ops-workflow-modes [aria-pressed="true"] { color: var(--ops-blue); background: var(--ops-tint); border-color: var(--ops-line); }
+.ops-workflow-builder { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: 12px; }
+.ops-workflow-start { color: var(--ops-muted); display: grid; justify-items: start; gap: 8px; }
+.ops-workflow-start p { margin: 0; }
+.ops-workflow-steps { display: grid; gap: 6px; list-style: none; padding: 0; margin: 0; }
+.ops-workflow-steps:empty { display: none; }
+.ops-workflow-step { display: grid; min-width: 0; gap: 10px; padding: 12px; border: 1px solid var(--ops-line); border-radius: 10px; }
+.ops-workflow-step-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ops-workflow-step-heading h3 { font-size: 14px; margin: 0; overflow-wrap: anywhere; }
+.ops-workflow-arrow { display: block; color: var(--ops-muted); margin: 0 auto 6px; }
+
+.ops-workflow-columns { display: grid; gap: 5px; min-width: 0; }
+.ops-workflow-columns small { color: var(--ops-muted); }
+.ops-workflow-columns ul { list-style: none; display: flex; flex-wrap: wrap; gap: 5px; padding: 0; margin: 0; }
+.ops-workflow-columns li { max-width: 100%; }
+.ops-workflow-columns button span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
