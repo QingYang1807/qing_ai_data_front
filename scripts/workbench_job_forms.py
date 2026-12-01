@@ -117,6 +117,43 @@ def check_parameter_jobs(page, width, scope, asset, api, origin, capture, comple
             .json()
         )
         assert quality["quality_status"] == "passed"
+    monitor = page.viewport_size
+    page.goto(origin + "/dashboard?" + urlencode(scope | {"view": "jobs"}))
+    table = page.locator("table.ops-job-table")
+    row = (
+        table.get_by_role("row")
+        .filter(has=page.locator('strong[title="table.deduplicate"]'))
+        .first
+    )
+    link = row.get_by_role("link", name="查看详情", exact=True)
+    expect(table.get_by_role("columnheader")).to_have_count(4)
+    for size in [390, 320] if width == 390 else [width]:
+        page.set_viewport_size({"width": size, "height": monitor["height"]})
+        expect(link).to_be_visible()
+        expect(link).to_have_attribute("href", re.compile("job="))
+        if size <= 520:
+            expect(row.locator("strong")).to_have_css("white-space", "nowrap")
+            expect(link.locator(".ops-job-action-prefix")).to_be_hidden()
+            assert page.evaluate(
+                "document.documentElement.scrollWidth === window.innerWidth"
+            )
+            assert table.evaluate(
+                "el => el.parentElement.scrollWidth === el.parentElement.clientWidth"
+            )
+            assert link.evaluate("""el => {
+                const range = new Range()
+                range.selectNode(el.querySelector("span").lastChild)
+                const lines = [...range.getClientRects()].filter(rect => rect.width && rect.height)
+                const cell = el.closest("td").getBoundingClientRect()
+                return lines.length === 1 && lines[0].left >= cell.left && lines[0].right <= cell.right && el.clientHeight >= 32
+            }""")
+        else:
+            expect(link.locator(".ops-job-action-prefix")).to_be_visible()
+            expect(link.locator("svg")).to_be_visible()
+        capture(page, f"{size}-job-table")
+    link.click()
+    expect(page).to_have_url(re.compile("job="))
+    page.set_viewport_size(monitor)
     print(
         f"{width}px: scoped discovery, required keys, published dedup winners and independent data contract verified."
     )

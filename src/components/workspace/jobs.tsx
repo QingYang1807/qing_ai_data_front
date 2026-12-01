@@ -39,12 +39,14 @@ export function Jobs({ workspace, initialAsset, jobId }: { workspace: Workspace;
 }
 
 export function JobTable({ rows, workspace }: { rows: Job[]; workspace: Workspace }) {
-  return <div className="ops-table-wrap"><table className="ops-table"><thead>
-    <tr><th>任务</th><th>状态</th><th>提交时间</th><th><span className="sr-only">查看</span></th></tr>
+  return <div className="ops-table-wrap"><table className="ops-table ops-job-table"><thead>
+    <tr><th scope="col">任务</th><th scope="col">状态</th><th scope="col">提交时间</th><th scope="col"><span className="sr-only">查看</span></th></tr>
   </thead><tbody>{rows.map(job => <tr key={job.id}>
-    <td><strong>{operations[job.capability] ?? job.capability}</strong><span className="ops-row-note">{job.id.slice(0, 8)}</span></td>
-    <td><Badge status={job.status} cancelling={job.cancel_requested} /></td><td>{formatDate(job.created_at)}</td>
-    <td><Link className="ops-link" href={jobUrl(workspace.id, job.id)}>查看详情<ArrowUpRight size={14} aria-hidden="true" /></Link></td>
+    <td><strong className="ops-job-name" title={job.capability}>{operations[job.capability] ?? job.capability}</strong><span className="ops-row-note">{job.id.slice(0, 8)}</span></td>
+    <td><Badge status={job.status} cancelling={job.cancel_requested} /></td><td><time dateTime={job.created_at}>{formatDate(job.created_at)}</time></td>
+    <td><Link className="ops-link ops-job-action" aria-label="查看详情" href={jobUrl(workspace.id, job.id)}>
+      <span><span className="ops-job-action-prefix">查看</span>详情</span><ArrowUpRight size={14} aria-hidden="true" />
+    </Link></td>
   </tr>)}</tbody></table></div>;
 }
 

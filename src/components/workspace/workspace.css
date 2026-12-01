@@ -279,6 +279,19 @@ html.ops-document, .ops-document body {
   .ops-login-intro ul { display: none; }
   .ops-login-intro p { margin-bottom: 0; }
 }
+@media (max-width: 520px) {
+  .ops-job-table { table-layout: fixed; }
+  .ops-job-table th, .ops-job-table td { padding: 7px 4px; }
+  .ops-job-table th:first-child, .ops-job-table td:first-child { padding-left: 8px; }
+  .ops-job-table th:nth-child(2) { width: 68px; }
+  .ops-job-table th:nth-child(3) { width: 60px; }
+  .ops-job-table th:last-child { width: 43px; }
+  .ops-job-table .ops-job-name { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .ops-job-table .ops-badge { padding-inline: 5px; }
+  .ops-job-table time { overflow-wrap: normal; }
+  .ops-job-action { min-height: 36px; width: 100%; justify-content: center; white-space: nowrap; }
+  .ops-job-action-prefix, .ops-job-action svg { display: none; }
+}
 @media (max-width: 440px) {
   .ops-form-grid, .ops-lineage, .ops-invite { grid-template-columns: minmax(0, 1fr); }
   .ops-menu-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
