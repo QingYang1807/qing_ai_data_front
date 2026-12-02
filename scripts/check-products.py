@@ -81,9 +81,32 @@ def choose(page, label, option):
     )
     button.focus()
     button.press("Space")
-    item = page.get_by_role("option", name=option)
+    item = page.get_by_role("option", name=option, exact=True)
     expect(item).to_be_visible()
     item.click()
+
+
+def verify_row_credentials(page, out):
+    page.get_by_role("button", name="签发读取凭证").click()
+    page.get_by_role("checkbox", name="name", exact=True).check()
+    page.get_by_label("可读取的前几行").fill("1")
+    choose(page, "凭证有效期", "5 分钟")
+    capture(page, out / "mobile-row-settings.png")
+    page.get_by_role("button", name="确认签发").click()
+    masked = page.get_by_label("一次性读取凭证")
+    expect(masked).to_have_attribute("type", "password")
+    page.get_by_role("button", name="试读一行").click()
+    expect(
+        page.get_by_role("status").filter(has_text="试读成功，返回 1 行")
+    ).to_be_visible()
+    page.get_by_role("button", name="关闭凭证").click()
+    expect(masked).to_have_count(0)
+    page.get_by_role("button", name="撤销凭证", exact=True).click()
+    page.get_by_role("button", name="确认撤销凭证", exact=True).click()
+    expect(
+        page.get_by_role("row").filter(has_text="前 1 行").get_by_text("已撤销")
+    ).to_be_visible()
+    capture(page, out / "mobile-row-revoked.png")
 
 
 def main():
@@ -93,6 +116,11 @@ def main():
         "--frontend", type=Path, default=Path(__file__).resolve().parents[1]
     )
     args.add_argument("--port", type=int, default=19594)
+    args.add_argument(
+        "--row-credentials",
+        action="store_true",
+        help="Also exercise approved row delivery",
+    )
     options = args.parse_args()
     out = options.evidence.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -289,6 +317,8 @@ def main():
                 ).status
                 == 404
             )
+            if options.row_credentials:
+                verify_row_credentials(reader, out)
             with reader.expect_download() as downloaded:
                 reader.get_by_role("link", name="下载数据文件").click()
             local = root / "delivery.parquet"
@@ -330,6 +360,7 @@ def main():
                         "verified_row": ["1", "Acme"],
                         "revoked_download_status": 403,
                         "direct_source_asset_status": 404,
+                        "row_credential_issued_read_revoked": options.row_credentials,
                         "widths": [390, 1366],
                         "real_model_calls": 0,
                     },
