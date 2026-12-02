@@ -19,9 +19,11 @@ type Source = {
   max_runs: number;
   run_count: number;
   last_asset_id: string | null;
+  mode?: 'snapshot' | 'incremental';
+  has_more?: boolean;
 };
-type Connector = { id: string; name: string; format: 'json' | 'rss'; max_bytes: number };
-type Ingestion = { id: string; asset_id: string; changed: boolean; created_at: string };
+type Connector = { id: string; name: string; format: 'json' | 'rss'; max_bytes: number; mode?: 'snapshot' | 'incremental' };
+type Ingestion = { id: string; asset_id: string | null; changed: boolean; created_at: string; has_more?: boolean; cursor_advanced?: boolean };
 type Registration = {
   name: string;
   max_runs: number;
@@ -71,7 +73,7 @@ function SourceWorkspace({ workspace }: { workspace: Workspace }) {
             <td>{source.kind === 'http' ? connectors.find(item => item.id === source.connector_id)?.name ?? source.connector_id : '工作区表格'}</td>
             <td>{source.run_count} / {source.max_runs}</td>
             <td>{source.last_asset_id ? <Link className="ops-link" href={assetLink(workspace, source.last_asset_id)}
-              aria-label={'查看 ' + source.name + ' 的最新快照'}>查看快照</Link> : '—'}</td>
+              aria-label={'查看 ' + source.name + ' 的最新快照'}>查看导入资产</Link> : '—'}</td>
           </tr>)}</tbody>
         </table>
       </div>}
@@ -200,13 +202,17 @@ function SourceHistory({ workspace, path, id, close }: {
       <ErrorNotice error={source.error} retry={() => void source.refetch()} />
       {current && <div className="ops-actions">
         {canIngest && <button type="button" className="ops-button ops-primary" disabled={ingest.isPending}
-          onClick={() => ingest.mutate()}>{ingest.isPending ? '正在导入' : pendingKey ? '重试导入' : '手动导入'}</button>}
+          onClick={() => ingest.mutate()}>{ingest.isPending ? '正在导入' : pendingKey ? '重试导入' : current.has_more ? '继续导入下一页' : '手动导入'}</button>}
         {current.asset_id && <Link className="ops-link" href={assetLink(workspace, current.asset_id)}>查看原始文件</Link>}
         {exhausted && <span className="ops-muted">导入次数已用完</span>}
       </div>}
+      {current?.mode === 'incremental' && <p className="ops-muted">源端增量，每次导入一页。{current.has_more && '还有后续数据页。'}</p>}
       <ErrorNotice error={ingest.error} />
-      {ingest.data && <p role="status">{ingest.data.changed ? '已生成快照。' : '内容相同，已复用快照。'}
-        {' '}<Link className="ops-link" href={assetLink(workspace, ingest.data.asset_id)}>查看导入资产</Link></p>}
+      {ingest.data && <p role="status">
+        {current?.mode === 'incremental'
+          ? ingest.data.changed ? '已保存本页增量。' : '本次没有新增记录。'
+          : ingest.data.changed ? '已生成快照。' : '内容相同，已复用快照。'}
+        {' '}{ingest.data.asset_id && <Link className="ops-link" href={assetLink(workspace, ingest.data.asset_id)}>查看导入资产</Link>}</p>}
       <h3 className="ops-subtitle">导入历史</h3>
       {history.isPending && <Busy />}
       <ErrorNotice error={history.error} retry={() => void history.refetch()} />
@@ -214,8 +220,8 @@ function SourceHistory({ workspace, path, id, close }: {
       {!!history.data?.items.length && <div className="ops-table-wrap">
         <table className="ops-table"><thead><tr><th>导入时间</th><th>结果</th><th>资产</th></tr></thead>
           <tbody>{history.data.items.map(item => <tr key={item.id}>
-            <td>{formatDate(item.created_at)}</td><td>{item.changed ? '生成快照' : '复用快照'}</td>
-            <td><Link className="ops-link" href={assetLink(workspace, item.asset_id)}>查看快照</Link></td>
+            <td>{formatDate(item.created_at)}</td><td>{current?.mode === 'incremental' ? item.changed ? '保存增量' : '无新增行' : item.changed ? '生成快照' : '复用快照'}</td>
+            <td>{item.asset_id ? <Link className="ops-link" href={assetLink(workspace, item.asset_id)}>查看导入资产</Link> : <span className="ops-muted">无资产</span>}</td>
           </tr>)}</tbody>
         </table>
       </div>}

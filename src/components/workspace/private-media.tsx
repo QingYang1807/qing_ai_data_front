@@ -6,7 +6,7 @@ import { api, formatDate, type Page, post, type Workspace } from './api';
 import { FieldSelect } from './select';
 import { Badge, Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
 
-const operations = { 'media.to_audio': '提取音轨', 'media.extract_subtitles': '提取内嵌字幕', 'speech.transcribe': 'Whisper 转写', 'image.ocr': 'Apple Vision OCR' };
+const operations = { 'media.to_audio': '提取音轨', 'media.extract_subtitles': '提取内嵌字幕', 'speech.transcribe': 'Whisper 转写', 'meeting.analyze': '本地会议纪要', 'image.ocr': 'Apple Vision OCR' };
 type Operation = keyof typeof operations;
 type Handle = { handle: string; operations: Operation[] };
 type Device = { id: string; name: string; handles: Handle[]; last_seen_at: string | null; revoked_at: string | null };

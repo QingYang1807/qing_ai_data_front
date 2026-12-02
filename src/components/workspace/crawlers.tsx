@@ -12,7 +12,7 @@ type Recipe = { id: string; name: string; host: string; fields: string[]; limit:
 type CrawlRun = { id: string; recipe_id: string; pipeline_run_id?: string | null; pipeline_error_code?: string | null; status: string; asset_id: string | null; error_code: string | null; created_at: string };
 const states: Record<string, string> = {
   dispatching: '正在派发', dispatch_unknown: '派发结果未确认', queued: '排队中', running: '执行中',
-  completed: '已完成', partial: '部分完成', failed: '失败', cancelled: '已取消', rejected: '派发被拒绝',
+  completed: '已完成', partial: '部分完成', failed: '失败', cancelled: 'Factory 已取消', sync_stopped: '已停止同步', timed_out: '等待结果超时', rejected: '派发被拒绝',
 };
 
 export function Crawlers({ workspace }: { workspace: Workspace }) {
@@ -34,6 +34,7 @@ export function Crawlers({ workspace }: { workspace: Workspace }) {
   const runs = useQuery({
     queryKey: [workspace.id, 'crawler-runs', offset],
     queryFn: () => api<Page<CrawlRun>>(base + '/crawler-runs?offset=' + offset),
+    refetchInterval: query => query.state.data?.items.some(item => ['queued', 'running', 'dispatching'].includes(item.status)) ? 3500 : false,
   });
   const refresh = () => { void cache.invalidateQueries({ queryKey: [workspace.id, 'crawler-runs'] }); };
   const run = useMutation({
@@ -51,6 +52,10 @@ export function Crawlers({ workspace }: { workspace: Workspace }) {
   });
   const sync = useMutation({
     mutationFn: (id: string) => api<CrawlRun>(base + '/crawler-runs/' + id + '/sync', post()),
+    onSuccess: refresh,
+  });
+  const stopSync = useMutation({
+    mutationFn: (id: string) => api<CrawlRun>(base + '/crawler-runs/' + id + '/stop-sync', post()),
     onSuccess: refresh,
   });
   const recipe = recipes.data?.items.find(item => item.id === recipeId);
@@ -75,7 +80,7 @@ export function Crawlers({ workspace }: { workspace: Workspace }) {
     </Panel>
     <Panel title="爬取任务">
       {runs.isPending && <Busy />}
-      <ErrorNotice error={runs.error ?? sync.error} />
+      <ErrorNotice error={runs.error ?? sync.error ?? stopSync.error} />
       {runs.data?.items.length === 0 && <Empty title="暂无爬取任务" />}
       {!!runs.data?.items.length && <div className="ops-table-wrap"><table className="ops-table">
         <thead><tr><th>爬虫</th><th>状态</th><th>操作</th></tr></thead>
@@ -87,7 +92,10 @@ export function Crawlers({ workspace }: { workspace: Workspace }) {
             {item.pipeline_error_code && <span className="ops-row-note">工作流未入队，请检查绑定版本。</span>}
             {item.asset_id && <Link className="ops-link" href={dashboardLink({ workspace: workspace.id, view: 'assets', asset: item.asset_id })}>查看采集资产</Link>}
             {write && !item.asset_id && ['queued', 'running', 'completed', 'partial'].includes(item.status) &&
-              <button type="button" className="ops-button" disabled={sync.isPending} onClick={() => sync.mutate(item.id)}>同步状态与结果</button>}</td>
+              <button type="button" className="ops-button" disabled={sync.isPending} onClick={() => sync.mutate(item.id)}>同步状态与结果</button>}
+            {write && ['queued', 'running'].includes(item.status) &&
+              <button type="button" className="ops-button" title="暂停平台结果采集，Factory 任务仍可继续执行"
+                disabled={stopSync.isPending} onClick={() => stopSync.mutate(item.id)}>停止本地同步</button>}</td>
         </tr>)}</tbody>
       </table></div>}
       {runs.data && <Pager offset={offset} next={runs.data.next_offset} setOffset={setOffset} />}

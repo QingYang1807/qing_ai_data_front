@@ -13,12 +13,19 @@ import { Badge, Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
 
 type QueryRequest = { asset_id: string; right_asset_id?: string; sql: string; limit: number };
 
+type Bookmark = { id: string; kind: 'query' | 'chart'; title: string; job_id: string };
+type ResultPage = AssetPreview & { next_offset: number | null };
+
 export function SqlWorkbench({ workspace }: { workspace: Workspace }) {
   const base = '/workspaces/' + workspace.id;
   const [first, setFirst] = useState('');
   const [second, setSecond] = useState('');
   const [jobId, setJobId] = useState('');
   const [offset, setOffset] = useState(0);
+  const [resultOffset, setResultOffset] = useState(0);
+  const [savedOffset, setSavedOffset] = useState(0);
+  const [openCharts, setOpenCharts] = useState<string[]>([]);
+  const bookmarkIntent = useRef<{ signature: string; id: string } | null>(null);
   const pending = useRef<{ signature: string; key: string } | null>(null);
   const cache = useQueryClient();
   const edit = workspace.role !== 'viewer';
@@ -29,16 +36,33 @@ export function SqlWorkbench({ workspace }: { workspace: Workspace }) {
     queryFn: () => api<Page<Job>>(base + '/queries?offset=' + offset),
     refetchInterval: query => query.state.data?.items.some(item => ['queued', 'running'].includes(item.status)) ? 2000 : false,
   });
+  const saved = useQuery({
+    queryKey: [workspace.id, 'saved-analysis', savedOffset],
+    queryFn: () => api<Page<Bookmark>>(base + '/queries/saved?offset=' + savedOffset),
+  });
+  const bookmark = useMutation({
+    mutationFn: (body: { job_id: string; title: string; kind: Bookmark['kind'] }) => {
+      const signature = JSON.stringify(body);
+      if (bookmarkIntent.current?.signature !== signature) bookmarkIntent.current = { signature, id: crypto.randomUUID() };
+      return api<Bookmark>(base + '/queries/saved', post({ ...body, id: bookmarkIntent.current.id }));
+    },
+    onSuccess: () => {
+      bookmarkIntent.current = null;
+      setSavedOffset(0);
+      void cache.invalidateQueries({ queryKey: [workspace.id, 'saved-analysis'] });
+    },
+  });
   const run = useMutation({
-    mutationFn: (body: QueryRequest) => {
+    mutationFn: (body: QueryRequest | { saved_id: string }) => {
       const signature = JSON.stringify(body);
       if (pending.current?.signature !== signature) pending.current = { signature, key: crypto.randomUUID() };
       const request = post(body);
       const headers = new Headers(request.headers);
       headers.set('Idempotency-Key', pending.current.key);
-      return api<Job>(base + '/queries', { ...request, headers });
+      const url = 'saved_id' in body ? base + '/queries/saved/' + body.saved_id + '/run' : base + '/queries';
+      return api<Job>(url, { ...request, headers });
     },
-    onMutate: () => setJobId(''),
+    onMutate: () => { setJobId(''); setResultOffset(0); },
     onSuccess: job => {
       pending.current = null;
       setJobId(job.id);
@@ -58,8 +82,8 @@ export function SqlWorkbench({ workspace }: { workspace: Workspace }) {
   });
   const output = job.data?.outputs.dataset;
   const result = useQuery({
-    queryKey: [workspace.id, 'sql-preview', output],
-    queryFn: () => api<AssetPreview>(base + '/assets/' + output + '/preview'),
+    queryKey: [workspace.id, 'sql-page', jobId, resultOffset],
+    queryFn: () => api<ResultPage>(base + '/queries/' + jobId + '/rows?offset=' + resultOffset),
     enabled: !!output,
   });
   const summaryId = job.data?.outputs.summary;
@@ -98,12 +122,51 @@ export function SqlWorkbench({ workspace }: { workspace: Workspace }) {
       {edit && job.data && ['queued', 'running'].includes(job.data.status) &&
         <button type="button" className="ops-button" disabled={cancel.isPending || job.data.cancel_requested} onClick={() => cancel.mutate()}>取消查询</button>}
       {summary.data?.truncated && <p role="status">结果文件只保留前 {summary.data.limit.toLocaleString('zh-CN')} 行。</p>}
-      {result.data && <><QueryChart data={result.data} /><Preview data={result.data} /></>}
+      {result.data && <>
+        <QueryChart data={result.data} />
+        <Preview data={result.data} offset={resultOffset} />
+        <Pager offset={resultOffset} next={result.data.next_offset} setOffset={setResultOffset} />
+      </>}
       {output && <div className="ops-actions">
         <a className="ops-button" href={apiRoot + base + '/assets/' + output + '/content'} download>下载 Parquet</a>
         <Link className="ops-link" href={dashboardLink({ workspace: workspace.id, view: 'jobs', asset: output })}>用于加工或质检发布</Link>
       </div>}
+      {edit && output && <form className="ops-form" onSubmit={event => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        if (!bookmark.isPending) bookmark.mutate({
+          job_id: jobId, title: String(data.get('title')), kind: data.get('kind') as Bookmark['kind'],
+        });
+      }}>
+        <label>保存名称<input name="title" maxLength={120} required /></label>
+        <FieldSelect label="保存为" name="kind" required defaultValue="query" options={[
+          { id: 'query', label: '可复用查询' }, { id: 'chart', label: '冻结结果图表' },
+        ]} />
+        <ErrorNotice error={bookmark.error} />
+        {bookmark.isSuccess && <p role="status">已保存到工作区。</p>}
+        <div className="ops-actions"><button type="submit" className="ops-button" disabled={bookmark.isPending}>保存分析</button></div>
+      </form>}
     </Panel>}
+    <Panel title="工作区收藏与图表">
+      {saved.isPending && <Busy />}
+      <ErrorNotice error={saved.error} retry={saved.error ? () => void saved.refetch() : undefined} />
+      {saved.data?.items.length === 0 && <Empty title="还没有保存的分析" />}
+      <ul className="ops-stack">{saved.data?.items.map(item => <li key={item.id}>
+        <div className="ops-actions">
+          <strong>{item.title}</strong>
+          {item.kind === 'chart'
+            ? <button type="button" className="ops-button" aria-expanded={openCharts.includes(item.id)}
+                disabled={!openCharts.includes(item.id) && openCharts.length >= 4}
+                onClick={() => setOpenCharts(ids => ids.includes(item.id) ? ids.filter(id => id !== item.id) : [...ids, item.id])}>
+                {openCharts.includes(item.id) ? '收起图表' : '查看图表'}</button>
+            : edit && <button type="button" className="ops-button" disabled={run.isPending}
+                onClick={() => run.mutate({ saved_id: item.id })}>重新执行</button>}
+        </div>
+        {openCharts.includes(item.id) && <SavedChart base={base} item={item} />}
+      </li>)}</ul>
+      {openCharts.length >= 4 && <p className="ops-muted">一次可以展开四张图表。收起一张后可继续查看。</p>}
+      {saved.data && <Pager offset={savedOffset} next={saved.data.next_offset} setOffset={next => { setOpenCharts([]); setSavedOffset(next); }} />}
+    </Panel>
     <Panel title="查询历史">
       {history.isPending && <Busy />}
       <ErrorNotice error={history.error} retry={() => void history.refetch()} />
@@ -112,6 +175,17 @@ export function SqlWorkbench({ workspace }: { workspace: Workspace }) {
       {history.data && <Pager offset={offset} next={history.data.next_offset} setOffset={setOffset} />}
     </Panel>
   </div>;
+}
+
+function SavedChart({ base, item }: { base: string; item: Bookmark }) {
+  const query = useQuery({
+    queryKey: [base, 'saved-chart', item.job_id],
+    queryFn: () => api<ResultPage>(base + '/queries/' + item.job_id + '/rows?limit=12'),
+  });
+  return <>{query.isPending && <Busy />}
+    <ErrorNotice error={query.error} />
+    {query.data && <><QueryChart data={query.data} /><Preview data={query.data} offset={0} /></>}
+  </>;
 }
 
 function QuerySchema({ workspace, asset, alias }: { workspace: Workspace; asset: string; alias: string }) {

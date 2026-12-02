@@ -114,10 +114,12 @@ function Detail({ workspace, path, id, link, onClose }: {
   </Panel>;
 }
 
-export function Preview({ data }: { data: AssetPreview }) {
+export function Preview({ data, offset }: { data: AssetPreview; offset?: number }) {
   if (data.data.columns && data.data.rows) {
     return <>
-      <p className="ops-muted ops-preview-caption">共 {data.data.row_count} 行{data.truncated && '，展示前 100 行'}</p>
+      <p className="ops-muted ops-preview-caption">共 {data.data.row_count} 行{offset !== undefined && data.data.rows.length > 0
+        ? `，当前第 ${offset + 1} 至 ${offset + data.data.rows.length} 行`
+        : data.truncated && '，展示前 100 行'}</p>
       <div className="ops-table-wrap ops-preview-table"><table className="ops-table">
         <thead><tr>{data.data.columns.map((name, index) => <th key={index}>{name}</th>)}</tr></thead>
         <tbody>{data.data.rows.map((row, index) => <tr key={index}>{row.map((cell, column) =>
