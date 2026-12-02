@@ -152,7 +152,7 @@ def controls(page, width, scope, asset, api):
     expect(scope_button).to_contain_text("工作区 07")
 
     go("agent")
-    page.locator(".agent-context .ops-select-trigger").click()
+    page.locator('.agent-context button[aria-label="引用工作区文件"]').click()
     search = page.get_by_role("searchbox", name="搜索引用工作区文件")
     search.fill("archive-companies-00")
     older_asset = page.get_by_role("option", name="archive-companies-00.txt")
