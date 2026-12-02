@@ -77,7 +77,7 @@ export const tenantRoleNames: Record<TenantRole, string> = { admin: '管理员',
 export const statusNames: Record<State, string> = { queued: '排队中', running: '处理中', succeeded: '已完成', failed: '失败', cancelled: '已取消' };
 export const operations: Record<string, string> = {
   'table.profile': '表格画像', 'table.clean': '清洗与质检', 'table.transform': '字段转换',
-  'table.workflow': '表格质量流水线', 'table.training_export': '训练数据切分', 'table.query': '只读 SQL 分析', 'table.aggregate': '表格分组统计', 'data.synthesize': '企业数据合成',
+  'table.workflow': '表格质量流水线', 'table.training_export': '训练数据切分', 'table.preference_export': '偏好训练数据切分', 'table.query': '只读 SQL 分析', 'table.aggregate': '表格分组统计', 'data.synthesize': '企业数据合成',
   'document.extract': '提取文字', 'image.ocr': '图片 OCR', 'text.summarize': 'AI 摘要', 'text.classify': 'AI 分类',
 };
 export const outputNames: Record<string, string> = {

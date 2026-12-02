@@ -66,14 +66,14 @@ function SourceWorkspace({ workspace }: { workspace: Workspace }) {
       <ErrorNotice error={listing.error} retry={() => void listing.refetch()} />
       {listing.data?.items.length === 0 && <Empty title="还没有登记数据源" />}
       {!!listing.data?.items.length && <div className="ops-table-wrap">
-        <table className="ops-table"><thead><tr><th>数据源</th><th>输入</th><th>导入次数</th><th>最新快照</th></tr></thead>
+        <table className="ops-table"><thead><tr><th>数据源</th><th>输入</th><th>导入次数</th><th>最新导入</th></tr></thead>
           <tbody>{listing.data.items.map(source => <tr key={source.id} className={source.id === selected ? 'ops-active-row' : undefined}>
             <td><button type="button" className="ops-link" aria-pressed={source.id === selected}
               onClick={() => setSelected(source.id)}>{source.name}</button></td>
             <td>{source.kind === 'http' ? connectors.find(item => item.id === source.connector_id)?.name ?? source.connector_id : '工作区表格'}</td>
             <td>{source.run_count} / {source.max_runs}</td>
             <td>{source.last_asset_id ? <Link className="ops-link" href={assetLink(workspace, source.last_asset_id)}
-              aria-label={'查看 ' + source.name + ' 的最新快照'}>查看导入资产</Link> : '—'}</td>
+              aria-label={'查看 ' + source.name + ' 的最新导入'}>查看导入资产</Link> : '—'}</td>
           </tr>)}</tbody>
         </table>
       </div>}
@@ -210,7 +210,7 @@ function SourceHistory({ workspace, path, id, close }: {
       <ErrorNotice error={ingest.error} />
       {ingest.data && <p role="status">
         {current?.mode === 'incremental'
-          ? ingest.data.changed ? '已保存本页增量。' : '本次没有新增记录。'
+          ? ingest.data.changed ? '已保存本页增量。' : '本次未返回变更记录。'
           : ingest.data.changed ? '已生成快照。' : '内容相同，已复用快照。'}
         {' '}{ingest.data.asset_id && <Link className="ops-link" href={assetLink(workspace, ingest.data.asset_id)}>查看导入资产</Link>}</p>}
       <h3 className="ops-subtitle">导入历史</h3>
@@ -220,7 +220,7 @@ function SourceHistory({ workspace, path, id, close }: {
       {!!history.data?.items.length && <div className="ops-table-wrap">
         <table className="ops-table"><thead><tr><th>导入时间</th><th>结果</th><th>资产</th></tr></thead>
           <tbody>{history.data.items.map(item => <tr key={item.id}>
-            <td>{formatDate(item.created_at)}</td><td>{current?.mode === 'incremental' ? item.changed ? '保存增量' : '无新增行' : item.changed ? '生成快照' : '复用快照'}</td>
+            <td>{formatDate(item.created_at)}</td><td>{current?.mode === 'incremental' ? item.changed ? '保存增量' : '无变更记录' : item.changed ? '生成快照' : '复用快照'}</td>
             <td>{item.asset_id ? <Link className="ops-link" href={assetLink(workspace, item.asset_id)}>查看导入资产</Link> : <span className="ops-muted">无资产</span>}</td>
           </tr>)}</tbody>
         </table>

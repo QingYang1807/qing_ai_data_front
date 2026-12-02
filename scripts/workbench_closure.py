@@ -50,6 +50,15 @@ def closure(page, width, scope, api, origin, capture, completed):
     expect(page.get_by_role("meter", name="Vietnam")).to_be_visible()
     expect(page.get_by_role("link", name="下载 Parquet")).to_be_visible()
     capture(page, f"{width}-sql-join")
+    page.get_by_label("保存名称", exact=True).fill(f"各国企业表现 {width}")
+    choose(page, "保存为", "冻结结果图表")
+    page.get_by_role("button", name="保存分析").click()
+    expect(page.get_by_role("status").filter(has_text="已保存到工作区")).to_be_visible()
+    page.reload()
+    chart = page.get_by_role("listitem").filter(has_text=f"各国企业表现 {width}")
+    chart.get_by_role("button", name="查看图表").click()
+    expect(chart.get_by_role("meter", name="Vietnam")).to_be_visible()
+    capture(page, f"{width}-saved-chart")
 
     source_name = f"计划测试数据 {width}"
     api.post(base + "/sources", json={
@@ -66,12 +75,18 @@ def closure(page, width, scope, api, origin, capture, completed):
     if width == 1440:
         go("agent")
         choose(page, "引用数据源快照", source_name)
+        page.get_by_text("生产会话与样本比较", exact=True).click()
+        page.get_by_label("新会话名称").fill("企业快照样本比较")
+        page.get_by_role("button", name="创建生产会话").click()
+        expect(page.get_by_text("0/8 个候选", exact=False)).to_be_visible()
         page.get_by_label("给 Agent 的消息").fill("去除重复行，质检通过后发布为browser-source-plan")
         choose(page, "清洗后按字段汇总", "company")
         page.get_by_role("button", name="准备生产计划").click()
         expect(page.get_by_text("固定快照", exact=False)).to_be_visible()
         page.get_by_role("button", name="试跑前 1,000 行").click()
         expect(page.get_by_role("link", name="样本质量报告")).to_be_visible(timeout=30_000)
+        expect(page.get_by_text("样本产出 2 行 · 质检通过", exact=True)).to_be_visible(timeout=30_000)
+        capture(page, f"{width}-agent-comparison")
         assert api.get(base + "/datasets/browser-source-plan").status_code == 404
         page.get_by_role("button", name="确认运行并发布").click()
         expect(page.get_by_role("link", name="查看运行与产物")).to_be_visible(timeout=30_000)
@@ -95,6 +110,22 @@ def closure(page, width, scope, api, origin, capture, completed):
     expect(page.get_by_role("link", name="验证 JSONL")).to_be_visible()
     expect(page.get_by_role("link", name="测试 JSONL")).to_be_visible()
     capture(page, f"{width}-training-export")
+    if width == 1440:
+        preference = "preferences.csv"
+        cases = ["prompt,chosen,rejected"] + [f"问题 {n},优选 {n},劣选 {n}" for n in range(80)]
+        upload(preference, ("\n".join(cases) + "\n").encode())
+        page.reload()
+        choose(page, "训练格式", "偏好（DPO）")
+        choose(page, "训练源表", preference)
+        choose(page, "提示字段", "prompt")
+        choose(page, "优选答案字段", "chosen")
+        choose(page, "劣选答案字段", "rejected")
+        page.get_by_role("button", name="生成训练文件").click()
+        train = page.get_by_role("link", name="训练 JSONL")
+        expect(train).to_be_visible(timeout=25_000)
+        content = api.get(train.get_attribute("href").removeprefix("/api/dataops")).raise_for_status().content
+        assert set(json.loads(content.splitlines()[0])) == {"prompt", "chosen", "rejected"}
+        capture(page, f"{width}-preference-export")
 
     if sys.platform == "darwin" and shutil.which("ffmpeg") and shutil.which("ffprobe"):
         handle = str(uuid4())

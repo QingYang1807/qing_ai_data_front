@@ -12,7 +12,7 @@ type Schedule = { id: string; source_id: string; pipeline_version_id: string | n
   max_runs: number; run_count: number; enabled: boolean; next_run_at: string | null };
 type Occurrence = { id: string; sequence: number; scheduled_at: string; status: string; attempts: number;
   asset_id: string | null; changed: boolean | null; pipeline_run_id: string | null; error_code: string | null };
-type SourceChoice = { id: string; name: string };
+type SourceChoice = { id: string; name: string; mode?: 'snapshot' | 'incremental' };
 type WorkflowChoice = { id: string; name: string; version: number };
 
 export function Schedules({ workspace }: { workspace: Workspace }) {
@@ -55,7 +55,7 @@ export function Schedules({ workspace }: { workspace: Workspace }) {
     mutationFn: (item: Schedule) => api<Schedule>(base + '/source-schedules/' + item.id + (item.enabled ? '/pause' : '/resume'), post()),
     onSuccess: () => { void cache.invalidateQueries({ queryKey: [workspace.id, 'schedules'] }); },
   });
-  const names = new Map((sources.data?.items ?? []).map(item => [item.id, item.name]));
+  const sourcesById = new Map(sources.data?.items.map(item => [item.id, item]));
   return <div className="ops-stack">
     {editable && <Panel title="定时导入数据源">
       <form className="ops-form" onSubmit={event => {
@@ -67,11 +67,11 @@ export function Schedules({ workspace }: { workspace: Workspace }) {
         <FieldSelect label="数据源" options={(sources.data?.items ?? []).map(item => ({ id: item.id, label: item.name }))}
           value={source || null} onChange={setSource} searchable required />
         {workspace.menus.includes('jobs') && <FieldSelect label="变更后运行的工作流" value={pipeline} onChange={setPipeline}
-          options={[{ id: 'none', label: '仅导入快照' }, ...(workflows.data?.items ?? []).map(item => ({ id: item.id, label: item.name + ' · v' + item.version }))]}
+          options={[{ id: 'none', label: '仅导入数据' }, ...(workflows.data?.items ?? []).map(item => ({ id: item.id, label: item.name + ' · v' + item.version }))]}
           searchable />}
         <label>间隔（秒）<input name="interval" type="number" min="5" max="86400" defaultValue="3600" required /></label>
         <label>最多运行次数<input name="runs" type="number" min="1" max="1000" defaultValue="20" required /></label>
-        <p className="ops-muted">按 UTC 时间间隔运行。完整快照内容变化后才触发工作流。</p>
+        <p className="ops-muted">按 UTC 时间间隔运行。快照内容变化或收到非空增量页后，触发所选工作流。</p>
         <ErrorNotice error={sources.error ?? workflows.error ?? create.error} />
         <button type="submit" className="ops-button ops-primary" disabled={!source || create.isPending}>创建计划</button>
       </form>
@@ -83,18 +83,19 @@ export function Schedules({ workspace }: { workspace: Workspace }) {
       {!!list.data?.items.length && <div className="ops-table-wrap"><table className="ops-table">
         <thead><tr><th>数据源</th><th>进度</th><th>下次运行</th><th>操作</th></tr></thead>
         <tbody>{list.data.items.map(item => <tr key={item.id}>
-          <td><button type="button" className="ops-link" onClick={() => setSelected(item.id)}>{names.get(item.source_id) ?? item.source_id.slice(0, 8)}</button></td>
+          <td><button type="button" className="ops-link" onClick={() => setSelected(item.id)}>{sourcesById.get(item.source_id)?.name ?? item.source_id.slice(0, 8)}</button></td>
           <td>{item.run_count} / {item.max_runs}</td><td>{item.enabled && item.next_run_at ? formatDate(item.next_run_at) : '已停止'}</td>
           <td>{editable && item.run_count < item.max_runs && <button type="button" className="ops-button" onClick={() => toggle.mutate(item)} disabled={toggle.isPending}>{item.enabled ? '暂停' : '恢复'}</button>}</td>
         </tr>)}</tbody>
       </table></div>}
       {list.data && <Pager offset={offset} next={list.data.next_offset} setOffset={setOffset} />}
     </Panel>
-    {selected && <ScheduleHistory key={selected} workspace={workspace} schedule={selected} />}
+    {selected && <ScheduleHistory key={selected} workspace={workspace} schedule={selected}
+      incremental={sourcesById.get(list.data?.items.find(item => item.id === selected)?.source_id ?? '')?.mode === 'incremental'} />}
   </div>;
 }
 
-function ScheduleHistory({ workspace, schedule }: { workspace: Workspace; schedule: string }) {
+function ScheduleHistory({ workspace, schedule, incremental }: { workspace: Workspace; schedule: string; incremental: boolean }) {
   const [offset, setOffset] = useState(0);
   const query = useQuery({
     queryKey: [workspace.id, 'schedule-history', schedule, offset],
@@ -110,7 +111,7 @@ function ScheduleHistory({ workspace, schedule }: { workspace: Workspace; schedu
       <thead><tr><th>运行时间</th><th>状态</th><th>结果</th></tr></thead>
       <tbody>{query.data.items.map(item => <tr key={item.id}>
         <td>{formatDate(item.scheduled_at)}</td><td>{labels[item.status] ?? item.status}{item.error_code && <span className="ops-row-note">{item.error_code}</span>}</td>
-        <td>{item.asset_id && <Link className="ops-link" href={dashboardLink({ workspace: workspace.id, view: 'assets', asset: item.asset_id })}>{item.changed ? '新快照' : '复用快照'}</Link>}
+        <td>{item.asset_id && <Link className="ops-link" href={dashboardLink({ workspace: workspace.id, view: 'assets', asset: item.asset_id })}>{incremental ? '查看增量批次' : item.changed ? '新快照' : '复用快照'}</Link>}
           {item.pipeline_run_id && workspace.menus.includes('jobs') && <Link className="ops-link"
             href={dashboardLink({ workspace: workspace.id, view: 'workflows', run: item.pipeline_run_id })}>工作流</Link>}</td>
       </tr>)}</tbody>

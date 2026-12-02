@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, operations, post, type Asset, type State, type Workspace } from './api';
+import { api, operations, post, type Asset, type Page, type State, type Workspace } from './api';
 import { dashboardLink } from './navigation';
 import { Badge, Busy, ErrorNotice } from './shared';
 import { FieldSelect } from './select';
@@ -17,6 +17,11 @@ type ProductionPlan = {
   definition: { nodes: { id: string; operator: string; params: Record<string, unknown> }[] };
 };
 
+type Session = { id: string; title: string; asset_id: string; candidate_budget: number };
+type Comparison = Session & { plans: (Pick<ProductionPlan, 'id' | 'goal' | 'trial' | 'status'> & {
+  quality: { input_rows?: number; output_rows?: number; quality_status?: string } | null;
+})[] };
+
 export function AgentProduction({ workspace, asset, goal, active, sourceId }: {
   workspace: Workspace; asset: Asset; goal: string; active: boolean; sourceId?: string;
 }) {
@@ -24,7 +29,36 @@ export function AgentProduction({ workspace, asset, goal, active, sourceId }: {
   const search = useSearchParams();
   const id = search.get('asset') === asset.id ? search.get('plan') : null;
   const base = '/workspaces/' + workspace.id + '/agent/plans';
+  const sessionBase = '/workspaces/' + workspace.id + '/agent/sessions';
   const cache = useQueryClient();
+  const [selectedSession, selectSession] = useState('');
+  const newSession = useRef<{ title: string; id: string } | null>(null);
+  const sessionsKey = [workspace.id, 'agent-sessions'];
+  const sessions = useQuery({
+    queryKey: sessionsKey, enabled: active,
+    queryFn: () => api<Page<Session>>(sessionBase),
+  });
+  const matching = sessions.data?.items.filter(item => item.asset_id === asset.id) ?? [];
+  const sessionId = matching.some(item => item.id === selectedSession) ? selectedSession : '';
+  const comparisonKey = [workspace.id, 'agent-comparison', sessionId];
+  const comparison = useQuery({
+    queryKey: comparisonKey, enabled: active && !!sessionId,
+    queryFn: () => api<Comparison>(sessionBase + '/' + sessionId),
+    refetchInterval: query => query.state.data?.plans.some(candidate =>
+      candidate.trial?.status === 'queued' || candidate.trial?.status === 'running' || candidate.trial?.status === 'preparing',
+    ) ? 1500 : false,
+  });
+  const createSession = useMutation({
+    mutationFn: (title: string) => {
+      if (newSession.current?.title !== title) newSession.current = { title, id: crypto.randomUUID() };
+      return api<Session>(sessionBase, post({ ...newSession.current, asset_id: asset.id }));
+    },
+    onSuccess: async session => {
+      newSession.current = null;
+      await cache.invalidateQueries({ queryKey: sessionsKey });
+      selectSession(session.id);
+    },
+  });
   const attempt = useRef<{ signature: string; key: string } | null>(null);
   const [aggregation, setAggregation] = useState('none');
   const fields = useQuery({
@@ -43,6 +77,7 @@ export function AgentProduction({ workspace, asset, goal, active, sourceId }: {
   const prepare = useMutation({
     mutationFn: (goal: string) => {
       const body = { goal, ...(sourceId ? { source_id: sourceId } : { asset_id: asset.id }),
+        ...(sessionId && { session_id: sessionId }),
         ...(aggregation !== 'none' && { aggregation: { group_by: [aggregation] } }) };
       const signature = JSON.stringify(body);
       if (attempt.current?.signature !== signature) attempt.current = { signature, key: crypto.randomUUID() };
@@ -51,6 +86,7 @@ export function AgentProduction({ workspace, asset, goal, active, sourceId }: {
       headers.set('Idempotency-Key', attempt.current.key);
       return api<ProductionPlan>(base, { ...init, headers });
     },
+    onSuccess: () => cache.invalidateQueries({ queryKey: comparisonKey }),
   });
   const approve = useMutation({
     mutationFn: (plan: ProductionPlan) => api<{ id: string; status: State }>(
@@ -60,13 +96,43 @@ export function AgentProduction({ workspace, asset, goal, active, sourceId }: {
   });
   const trial = useMutation({
     mutationFn: (planId: string) => api<{ id: string }>(base + '/' + encodeURIComponent(planId) + '/trial', post()),
-    onSettled: () => cache.invalidateQueries({ queryKey: planKey }),
+    onSettled: async () => {
+      await Promise.all([cache.invalidateQueries({ queryKey: planKey }), cache.invalidateQueries({ queryKey: comparisonKey })]);
+    },
   });
   const plan = saved.data?.asset_id === asset.id ? saved.data : undefined;
   const prompt = goal.trim();
   const busy = prepare.isPending || approve.isPending || trial.isPending;
   return <section aria-label="本地表格生产" className="agent-plan">
     <header><h2>表格生产计划</h2>{plan && plan.status !== 'awaiting_confirmation' && <Badge status={plan.status} />}</header>
+    <details className="ops-stack">
+      <summary>生产会话与样本比较</summary>
+      <form className="ops-form" onSubmit={event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const title = String(new FormData(form).get('title')).trim();
+        if (title) createSession.mutate(title, { onSuccess: () => form.reset() });
+      }}>
+        <label>新会话名称<input name="title" maxLength={120} required /></label>
+        <button className="ops-button ops-fit" type="submit" disabled={createSession.isPending}>创建生产会话</button>
+      </form>
+      {matching.length > 0 && <FieldSelect label="当前生产会话" value={sessionId || 'none'} onChange={selectSession}
+        options={[{ id: 'none', label: '单独准备计划' }, ...matching.map(item => ({ id: item.id, label: item.title }))]}
+        searchable />}
+      <ErrorNotice error={sessions.error ?? createSession.error ?? comparison.error} />
+      {sessionId && comparison.isPending && <Busy label="读取候选方案" />}
+      {comparison.data && <>
+        <p className="agent-hint">同一数据资产 · {comparison.data.plans.length}/{comparison.data.candidate_budget} 个候选</p>
+        <ul className="ops-workflow-plan">{comparison.data.plans.map(candidate => <li key={candidate.id}>
+          <Link className="ops-link" href={dashboardLink({ tenant: workspace.tenant_id, workspace: workspace.id,
+            view: 'agent', asset: asset.id, plan: candidate.id })}>{candidate.goal}</Link>
+          {candidate.trial && candidate.trial.status !== 'preparing' && <Badge status={candidate.trial.status} />}
+          {candidate.quality?.output_rows !== undefined && <span className="agent-hint">
+            样本产出 {candidate.quality.output_rows} 行 · {candidate.quality.quality_status === 'passed' ? '质检通过' : '未通过质检'}
+          </span>}
+        </li>)}</ul>
+      </>}
+    </details>
     {(!plan || (prompt && prompt !== plan.goal)) && <>
       <p className="agent-hint">在上方描述整行去重、字段清洗或发布要求。计划在本地生成。</p>
       {!!fields.data?.columns.length && <FieldSelect label="清洗后按字段汇总" value={aggregation} onChange={setAggregation}

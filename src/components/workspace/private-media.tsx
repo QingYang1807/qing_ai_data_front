@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { api, formatDate, type Page, post, type Workspace } from './api';
+import { api, formatDate, type Page, type State, post, type Workspace } from './api';
 import { FieldSelect } from './select';
 import { Badge, Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
 
@@ -10,7 +10,7 @@ const operations = { 'media.to_audio': '提取音轨', 'media.extract_subtitles'
 type Operation = keyof typeof operations;
 type Handle = { handle: string; operations: Operation[] };
 type Device = { id: string; name: string; handles: Handle[]; last_seen_at: string | null; revoked_at: string | null };
-type MediaTask = { id: string; device_id: string; handle: string; operation: Operation; status: 'queued' | 'running' | 'succeeded' | 'failed';
+type MediaTask = { id: string; device_id: string; handle: string; operation: Operation; status: State | 'cancelling';
   error: string | null; attempt: number; created_at: string };
 
 export function PrivateMedia({ workspace }: { workspace: Workspace }) {
@@ -48,6 +48,10 @@ export function PrivateMedia({ workspace }: { workspace: Workspace }) {
       setOffset(0);
       void cache.invalidateQueries({ queryKey: [workspace.id, 'private-tasks'] });
     },
+  });
+  const cancel = useMutation({
+    mutationFn: (id: string) => api<MediaTask>(base + '/tasks/' + id + '/cancel', post()),
+    onSettled: () => cache.invalidateQueries({ queryKey: [workspace.id, 'private-tasks'] }),
   });
   const writable = workspace.role !== 'viewer';
   const enrollmentAllowed = workspace.role === 'admin' && workspace.menus.includes('governance');
@@ -94,14 +98,16 @@ export function PrivateMedia({ workspace }: { workspace: Workspace }) {
     </Panel>}
     <Panel title="Mac 任务记录">
       {tasks.isPending && <Busy />}
-      <ErrorNotice error={tasks.error} />
+      <ErrorNotice error={tasks.error ?? cancel.error} />
       {tasks.data?.items.length === 0 && <Empty title="暂无 Mac 任务" />}
       {!!tasks.data?.items.length && <div className="ops-table-wrap"><table className="ops-table">
-        <thead><tr><th>处理方式</th><th>状态</th><th>提交时间</th></tr></thead>
+        <thead><tr><th>处理方式</th><th>状态</th><th>提交时间</th>{writable && <th>操作</th>}</tr></thead>
         <tbody>{tasks.data.items.map(item => <tr key={item.id}>
           <td>{operations[item.operation]}<span className="ops-row-note">{item.id.slice(0, 8)}</span></td>
-          <td><Badge status={item.status} />{item.error && <span className="ops-row-note">{item.error}</span>}</td>
+          <td><Badge status={item.status === 'cancelling' ? 'running' : item.status} cancelling={item.status === 'cancelling'} />{item.error && <span className="ops-row-note">{item.error}</span>}</td>
           <td>{formatDate(item.created_at)}</td>
+          {writable && <td>{(item.status === 'queued' || item.status === 'running') &&
+            <button className="ops-link" type="button" disabled={cancel.isPending} onClick={() => cancel.mutate(item.id)}>取消 Mac 任务</button>}</td>}
         </tr>)}</tbody>
       </table></div>}
       {tasks.data && <Pager offset={offset} next={tasks.data.next_offset} setOffset={setOffset} />}

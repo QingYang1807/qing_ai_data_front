@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api, apiRoot, formatDate, post, sizeLabel, type Dataset, type Page, type Workspace } from './api';
 import { FieldSelect } from './select';
+import { RowCredentials } from './row-credentials';
 import { Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
 
 type Product = {
@@ -220,7 +221,7 @@ function ProductWorkspace({ workspace }: { workspace: Workspace }) {
         </Panel>
       )}
       {canRead && mine.data?.items.some((grant) => grant.id === delivery && grant.status === 'approved') && (
-        <ProductDelivery key={delivery} base={base + '/subscriptions/' + delivery} />
+        <ProductDelivery key={delivery} workspaceBase={base} subscriptionId={delivery} />
       )}
     </div>
   );
@@ -507,7 +508,8 @@ function ApprovalList({ path, base, refresh }: { path: string; base: string; ref
   );
 }
 
-function ProductDelivery({ base }: { base: string }) {
+function ProductDelivery({ workspaceBase, subscriptionId }: { workspaceBase: string; subscriptionId: string }) {
+  const base = workspaceBase + '/subscriptions/' + subscriptionId;
   const [after, setAfter] = useState(0);
   const data = useQuery({
     queryKey: ['products', base, 'delivery'],
@@ -565,6 +567,8 @@ function ProductDelivery({ base }: { base: string }) {
               </div>
             </>
           )}
+          <RowCredentials base={workspaceBase} subscriptionId={subscriptionId} />
+          <LocalRelay path={base + '/local-relay'} />
           <h3 className="ops-subtitle">版本更新</h3>
           {feed.isLoading && <Busy />}
           <ErrorNotice error={feed.error} retry={() => void feed.refetch()} />
@@ -616,4 +620,31 @@ function ProductDelivery({ base }: { base: string }) {
       )}
     </Panel>
   );
+}
+
+
+type RelayState = { available: boolean; status: 'disabled' | 'active' | 'failed' | 'suspended'; cursor: number; attempts: number };
+const relayStatus = { disabled: '已停用', active: '运行中', failed: '投递失败', suspended: '已暂停' };
+
+function LocalRelay({ path }: { path: string }) {
+  const status = useQuery({ queryKey: ['product-relay', path], queryFn: () => api<RelayState>(path),
+    refetchInterval: query => query.state.data?.available ? 15000 : false });
+  const change = useMutation({
+    mutationFn: (enabled: boolean) => api(path, post({ enabled })),
+    onSettled: () => status.refetch(),
+  });
+  if (!status.data?.available) return null;
+  const current = status.data;
+  return <div className="ops-stack">
+    <h3 className="ops-subtitle">本机版本通知</h3>
+    <p className="ops-muted">{relayStatus[current.status]} · 最新确认序号 {current.cursor}
+      {current.attempts > 0 && ' · 本轮已尝试 ' + current.attempts + ' 次'}</p>
+    <ErrorNotice error={status.error ?? change.error} />
+    <div className="ops-actions">
+      {current.status !== 'active' && <button type="button" className="ops-button" disabled={change.isPending}
+        onClick={() => change.mutate(true)}>{current.status === 'disabled' ? '启用本机通知' : '恢复本机通知'}</button>}
+      {current.status !== 'disabled' && <button type="button" className="ops-button" disabled={change.isPending}
+        onClick={() => change.mutate(false)}>停用本机通知</button>}
+    </div>
+  </div>;
 }
