@@ -16,6 +16,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from workbench_job_forms import check_parameter_jobs
 from workbench_lifecycle import check_analysis
+from workbench_closure import closure
 
 from dataops.platform_api import create_app
 from dataops.platform_auth import create_account
@@ -489,6 +490,7 @@ with tempfile.TemporaryDirectory(prefix="dataops-polish-") as state, ExitStack()
             guided_workflow(page, width, scope, api)
             run = workflow(page, width, scope, api)
             check_analysis(page, width, scope, asset, api, ORIGIN, capture)
+            closure(page, width, scope, api, ORIGIN, capture, completed)
             cli_status(state, scope, run)
             assert not errors, errors
             page.close()

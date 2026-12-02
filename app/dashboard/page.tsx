@@ -7,6 +7,12 @@ import { ChartNoAxesColumn, Building2, ClipboardCheck, Database, FolderOpen, Inb
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
 import { api, ApiError, post, roleNames, type Tenant, tenantRoleNames, type Workspace } from '@/components/workspace/api';
 import { Brand, Busy, Empty, ErrorNotice } from '@/components/workspace/shared';
+import { Products } from '@/components/workspace/products';
+import { Crawlers } from '@/components/workspace/crawlers';
+import { TrainingExport } from '@/components/workspace/training-export';
+import { PrivateMedia } from '@/components/workspace/private-media';
+import { Schedules } from '@/components/workspace/schedules';
+import { SqlWorkbench } from '@/components/workspace/sql-workbench';
 import { Sources } from '@/components/workspace/sources';
 import { Annotations } from '@/components/workspace/annotations';
 import { Analysis } from '@/components/workspace/analysis';
@@ -26,9 +32,14 @@ const sectionDetails = {
   jobs: { icon: ListChecks, description: '查看处理任务的执行状态和产物记录。' },
   workflows: { icon: Workflow, description: '' },
   operators: { icon: SlidersHorizontal, description: '' },
+  products: { icon: Database, description: '' },
   datasets: { icon: Database, description: '查看已通过质检的数据集与历史版本。' },
+  crawlers: { icon: Workflow, description: '' },
+  schedules: { icon: Inbox, description: '' },
+  'private-media': { icon: ListChecks, description: '' },
   sources: { icon: Inbox, description: '' },
   annotations: { icon: ClipboardCheck, description: '' },
+  sql: { icon: Database, description: '' },
   analysis: { icon: ChartNoAxesColumn, description: '' },
   governance: { icon: ShieldCheck, description: '管理工作区成员，查阅操作记录。' },
 };
@@ -192,10 +203,15 @@ function DashboardContent({ route, tenants, username, logoutError, asset, job, o
           {section === 'jobs' && <Jobs workspace={workspace} initialAsset={asset} jobId={job} />}
           {section === 'operators' && <Operators workspace={workspace} operatorId={operator} />}
           {section === 'workflows' && <Workflows workspace={workspace} runId={run} />}
+          {section === 'products' && <Products workspace={workspace} />}
           {section === 'datasets' && <Datasets workspace={workspace} />}
+          {section === 'crawlers' && <Crawlers workspace={workspace} />}
+          {section === 'schedules' && <Schedules workspace={workspace} />}
+          {section === 'private-media' && <PrivateMedia workspace={workspace} />}
           {section === 'sources' && <Sources workspace={workspace} />}
           {section === 'annotations' && <Annotations workspace={workspace} username={username} />}
-          {section === 'analysis' && <Analysis workspace={workspace} />}
+          {section === 'sql' && <SqlWorkbench workspace={workspace} />}
+          {section === 'analysis' && <div className="ops-stack"><Analysis workspace={workspace} />{workspace.role !== 'viewer' && <TrainingExport workspace={workspace} />}</div>}
           {section === 'governance' && <Governance workspace={workspace} username={username} tenantAdmin={canManageTenant} />}
         </div>
       </>}

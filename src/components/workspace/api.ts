@@ -77,12 +77,12 @@ export const tenantRoleNames: Record<TenantRole, string> = { admin: '管理员',
 export const statusNames: Record<State, string> = { queued: '排队中', running: '处理中', succeeded: '已完成', failed: '失败', cancelled: '已取消' };
 export const operations: Record<string, string> = {
   'table.profile': '表格画像', 'table.clean': '清洗与质检', 'table.transform': '字段转换',
-  'table.workflow': '表格质量流水线', 'table.aggregate': '表格分组统计', 'data.synthesize': '企业数据合成',
+  'table.workflow': '表格质量流水线', 'table.training_export': '训练数据切分', 'table.query': '只读 SQL 分析', 'table.aggregate': '表格分组统计', 'data.synthesize': '企业数据合成',
   'document.extract': '提取文字', 'image.ocr': '图片 OCR', 'text.summarize': 'AI 摘要', 'text.classify': 'AI 分类',
 };
 export const outputNames: Record<string, string> = {
   profile: '字段画像', dataset: 'Parquet 数据', quality: '质量报告', rejects: '剔除记录',
-  text: '提取文本', analysis: 'AI 分析结果', summary: '执行报告',
+  text: '提取文本', analysis: 'AI 分析结果', summary: '执行报告', train: '训练集', validation: '验证集', test: '测试集',
 };
 export const kindNames: Record<string, string> = { table: '表格', document: '文档', text: '文本', json: 'JSON', image: '图片' };
 export const formatDate = (value: string) => new Intl.DateTimeFormat('zh-CN', {

@@ -29,6 +29,7 @@ export function Agent({ workspace, initialAsset, active }: { workspace: Workspac
   const fileInput = useRef<HTMLInputElement>(null);
   const [selection, setSelection] = useState({ source: initialAsset, id: initialAsset ?? '' });
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
+  const [sourceSelection, setSourceSelection] = useState<{ id: string; asset: string }>();
   const [prompt, setPrompt] = useState('');
   const canAssets = workspace.menus.includes('assets');
   const canSubmit = canAssets && workspace.menus.includes('jobs') && workspace.role !== 'viewer';
@@ -41,6 +42,11 @@ export function Agent({ workspace, initialAsset, active }: { workspace: Workspac
   const asset = useQuery({
     queryKey: [workspace.id, 'asset', assetId], enabled: active && !!assetId && !listed,
     queryFn: () => api<Asset>(base + '/assets/' + encodeURIComponent(assetId)),
+  });
+  const sources = useQuery({
+    queryKey: [workspace.id, 'agent-sources'],
+    queryFn: () => api<{ items: { source_id: string; name: string; asset_id: string }[] }>(base + '/agent/sources'),
+    enabled: active && canSubmit,
   });
   const selectedAsset = canAssets ? listed ?? asset.data : undefined;
   const status = useQuery({ queryKey: ['agent-status'], queryFn: () => api<AgentStatus>('/agent'), enabled: active });
@@ -131,7 +137,8 @@ export function Agent({ workspace, initialAsset, active }: { workspace: Workspac
       </form>
       <ErrorNotice error={ask.error} />
       {canSubmit && selectedAsset?.kind === 'table' && <AgentProduction key={workspace.id + selectedAsset.id}
-        workspace={workspace} asset={selectedAsset} goal={prompt} active={active} />}
+        workspace={workspace} asset={selectedAsset} goal={prompt} active={active}
+        sourceId={sourceSelection?.asset === selectedAsset.id ? sourceSelection.id : undefined} />}
       {available && <p className="agent-disclosure">对话内容{selectedAsset && '及所选文件的元数据'}将发送给 {status.data?.model}。</p>}
     </section>
 
@@ -140,13 +147,24 @@ export function Agent({ workspace, initialAsset, active }: { workspace: Workspac
       <span className="agent-context-label">引用工作区文件</span>
       <FieldSelect label="引用工作区文件" hideLabel searchable disabled={waiting} value={assetId || 'none'}
         loading={assets.loading} onOpenChange={assets.setOpen}
-        onChange={next => setSelection({ source: initialAsset, id: next === 'none' ? '' : next })}
+        onChange={next => {
+          setSourceSelection(undefined);
+          setSelection({ source: initialAsset, id: next === 'none' ? '' : next });
+        }}
         options={[
           { id: 'none', label: '不引用文件' },
           ...(assetId && !listed ? [{ id: assetId, label: asset.data?.name ?? '正在查找文件' }] : []),
           ...(assets.items ?? []).map(item => ({ id: item.id, label: item.name })),
         ]} />
-      <ErrorNotice error={assets.error ?? asset.error} />
+      {!!sources.data?.items.length && <FieldSelect label="引用数据源快照" searchable disabled={waiting}
+        value={sourceSelection?.asset === assetId ? sourceSelection?.id ?? 'none' : 'none'}
+        onChange={id => {
+          const source = sources.data?.items.find(item => item.source_id === id);
+          setSourceSelection(source && { id: source.source_id, asset: source.asset_id });
+          if (source) setSelection({ source: initialAsset, id: source.asset_id });
+        }}
+        options={[{ id: 'none', label: '直接选择文件' }, ...sources.data.items.map(item => ({ id: item.source_id, label: item.name }))]} />}
+      <ErrorNotice error={assets.error ?? asset.error ?? sources.error} />
       {selectedAsset && <Link className="agent-context-file" href={detailLink(workspace.id, 'assets', 'asset', selectedAsset.id)}>
         <FileText size={17} aria-hidden="true" /><span>{selectedAsset.name}<small>{kindNames[selectedAsset.kind] ?? selectedAsset.kind}</small></span>
         <ArrowRight size={15} aria-hidden="true" />

@@ -410,3 +410,9 @@ html.ops-document, .ops-document body {
 .ops-count-bar meter {
   width: 100%;
 }
+
+.ops-sql-editor {
+  width: 100%;
+  resize: vertical;
+  font-family: ui-monospace, monospace;
+}

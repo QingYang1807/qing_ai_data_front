@@ -2,28 +2,36 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, operations, post, type Asset, type State, type Workspace } from './api';
 import { dashboardLink } from './navigation';
 import { Badge, Busy, ErrorNotice } from './shared';
+import { FieldSelect } from './select';
 
 type ProductionPlan = {
   id: string; asset_id: string; goal: string; run_id: string | null; status: State | 'awaiting_confirmation';
+  source_binding?: { name: string; ingestion_id: string; asset_id: string } | null;
   trial?: { run_id: string | null; status: State | 'preparing'; sample_rows: number | null; quality_asset_id: string | null } | null;
   publication: { name: string; expected_version: string | null } | null;
   definition: { nodes: { id: string; operator: string; params: Record<string, unknown> }[] };
 };
 
-export function AgentProduction({ workspace, asset, goal, active }: {
-  workspace: Workspace; asset: Asset; goal: string; active: boolean;
+export function AgentProduction({ workspace, asset, goal, active, sourceId }: {
+  workspace: Workspace; asset: Asset; goal: string; active: boolean; sourceId?: string;
 }) {
   const router = useRouter();
   const search = useSearchParams();
   const id = search.get('asset') === asset.id ? search.get('plan') : null;
   const base = '/workspaces/' + workspace.id + '/agent/plans';
   const cache = useQueryClient();
-  const attempt = useRef<{ goal: string; key: string } | null>(null);
+  const attempt = useRef<{ signature: string; key: string } | null>(null);
+  const [aggregation, setAggregation] = useState('none');
+  const fields = useQuery({
+    queryKey: [workspace.id, 'agent-production-fields', asset.id],
+    queryFn: () => api<{ columns: string[] }>('/workspaces/' + workspace.id + '/assets/' + asset.id + '/columns'),
+    enabled: active,
+  });
   const planKey = [workspace.id, 'production-plan', id];
   const originalQuery = search.toString();
   const saved = useQuery({
@@ -34,8 +42,11 @@ export function AgentProduction({ workspace, asset, goal, active }: {
   });
   const prepare = useMutation({
     mutationFn: (goal: string) => {
-      if (attempt.current?.goal !== goal) attempt.current = { goal, key: crypto.randomUUID() };
-      const init = post({ goal, asset_id: asset.id });
+      const body = { goal, ...(sourceId ? { source_id: sourceId } : { asset_id: asset.id }),
+        ...(aggregation !== 'none' && { aggregation: { group_by: [aggregation] } }) };
+      const signature = JSON.stringify(body);
+      if (attempt.current?.signature !== signature) attempt.current = { signature, key: crypto.randomUUID() };
+      const init = post(body);
       const headers = new Headers(init.headers);
       headers.set('Idempotency-Key', attempt.current.key);
       return api<ProductionPlan>(base, { ...init, headers });
@@ -58,11 +69,13 @@ export function AgentProduction({ workspace, asset, goal, active }: {
     <header><h2>表格生产计划</h2>{plan && plan.status !== 'awaiting_confirmation' && <Badge status={plan.status} />}</header>
     {(!plan || (prompt && prompt !== plan.goal)) && <>
       <p className="agent-hint">在上方描述整行去重、字段清洗或发布要求。计划在本地生成。</p>
+      {!!fields.data?.columns.length && <FieldSelect label="清洗后按字段汇总" value={aggregation} onChange={setAggregation}
+        options={[{ id: 'none', label: '不汇总' }, ...fields.data.columns.map(name => ({ id: name, label: name }))]} searchable />}
       <button className="ops-button" type="button" disabled={busy || !prompt || prompt.length > 640} onClick={() =>
         prepare.mutate(prompt, { onSuccess: value => {
           cache.setQueryData([workspace.id, 'production-plan', value.id], value);
           if (window.location.pathname !== '/dashboard' || new URLSearchParams(window.location.search).toString() !== originalQuery) return;
-          router.replace(dashboardLink({ tenant: workspace.tenant_id, workspace: workspace.id, view: 'agent', asset: asset.id, plan: value.id }), { scroll: false });
+          router.replace(dashboardLink({ tenant: workspace.tenant_id, workspace: workspace.id, view: 'agent', asset: value.asset_id, plan: value.id }), { scroll: false });
         } })}>准备生产计划</button>
       {prompt.length > 640 && <p className="agent-hint">生产需求最多 640 字。</p>}
     </>}
@@ -70,6 +83,7 @@ export function AgentProduction({ workspace, asset, goal, active }: {
     <ErrorNotice error={prepare.error ?? saved.error ?? approve.error ?? trial.error} />
     {plan && <>
       <p className="agent-plan-file">{plan.goal}</p>
+      {plan.source_binding && <p className="agent-hint">固定快照 · {plan.source_binding.name} · {plan.source_binding.ingestion_id.slice(0, 8)}</p>}
       <ol className="ops-workflow-plan">{plan.definition.nodes.map(node => <li key={node.id}>
         {operations[node.operator.split('@')[0]] ?? node.operator}
       </li>)}</ol>
