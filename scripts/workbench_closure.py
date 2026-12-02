@@ -19,15 +19,7 @@ def choose(page, label, item, *, exact=True):
     page.get_by_role("option", name=item, exact=exact).click()
 
 
-def closure(page, width, scope, api, origin, capture, completed):
-    base = "/workspaces/" + scope["workspace"]
-
-    def go(view):
-        page.goto(origin + "/dashboard?" + urlencode(scope | {"view": view}))
-
-    def upload(name, contents):
-        return api.post(base + "/assets", params={"name": name}, content=contents).raise_for_status().json()["id"]
-
+def check_sql(page, width, upload, go, capture):
     orders = f"orders-{width}.csv"
     geography = f"regions-{width}.csv"
     orders_id = upload(orders, b"company,amount\nA,2\nA,5\nB,3\n")
@@ -54,11 +46,38 @@ def closure(page, width, scope, api, origin, capture, completed):
     choose(page, "保存为", "冻结结果图表")
     page.get_by_role("button", name="保存分析").click()
     expect(page.get_by_role("status").filter(has_text="已保存到工作区")).to_be_visible()
+    second_chart = f"企业地区对照 {width}"
+    page.get_by_label("保存名称", exact=True).fill(second_chart)
+    page.get_by_role("button", name="保存分析").click()
+    expect(page.get_by_role("listitem").filter(has_text=second_chart)).to_be_visible()
     page.reload()
     chart = page.get_by_role("listitem").filter(has_text=f"各国企业表现 {width}")
     chart.get_by_role("button", name="查看图表").click()
     expect(chart.get_by_role("meter", name="Vietnam")).to_be_visible()
     capture(page, f"{width}-saved-chart")
+    page.get_by_role("button", name="新建仪表板").click()
+    page.get_by_label("仪表板名称").fill(f"持久仪表板 {width}")
+    page.get_by_role("checkbox", name=f"各国企业表现 {width}", exact=True).check()
+    page.get_by_role("checkbox", name=second_chart, exact=True).check()
+    page.get_by_role("button", name="保存仪表板").click()
+    expect(page.get_by_role("article", name=second_chart).get_by_role("meter", name="Vietnam")).to_be_visible()
+    page.reload()
+    expect(page.get_by_role("article", name=f"各国企业表现 {width}").get_by_role("meter", name="Malaysia")).to_be_visible()
+    expect(page.get_by_role("article", name=second_chart).get_by_role("meter", name="Vietnam")).to_be_visible()
+    capture(page, f"{width}-persisted-dashboard")
+    return orders_id
+
+
+def closure(page, width, scope, api, origin, capture, completed):
+    base = "/workspaces/" + scope["workspace"]
+
+    def go(view):
+        page.goto(origin + "/dashboard?" + urlencode(scope | {"view": view}))
+
+    def upload(name, contents):
+        return api.post(base + "/assets", params={"name": name}, content=contents).raise_for_status().json()["id"]
+
+    orders_id = check_sql(page, width, upload, go, capture)
 
     source_name = f"计划测试数据 {width}"
     api.post(base + "/sources", json={

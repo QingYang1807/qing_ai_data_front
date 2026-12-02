@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
+import { AnalysisDashboards } from './analysis-dashboards';
 import { api, apiRoot, type AssetPreview, type Job, type Page, post, type Workspace } from './api';
 import { useAssetChoices } from './asset-choices';
 import { Preview } from './assets';
@@ -167,6 +168,7 @@ export function SqlWorkbench({ workspace }: { workspace: Workspace }) {
       {openCharts.length >= 4 && <p className="ops-muted">一次可以展开四张图表。收起一张后可继续查看。</p>}
       {saved.data && <Pager offset={savedOffset} next={saved.data.next_offset} setOffset={next => { setOpenCharts([]); setSavedOffset(next); }} />}
     </Panel>
+    <AnalysisDashboards workspace={workspace} renderChart={chart => <SavedChart base={base} item={chart} />} />
     <Panel title="查询历史">
       {history.isPending && <Busy />}
       <ErrorNotice error={history.error} retry={() => void history.refetch()} />
