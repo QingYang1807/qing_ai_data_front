@@ -27,12 +27,17 @@ type FileInfo = { name: string; size_bytes: number; sha256: string; media_type: 
 type Delivery = FileInfo & { version_id: string; files: (FileInfo & { member_id: string })[] };
 type Update = {
   version_id: string;
-  kind: 'published' | 'approved' | 'rolled_back';
+  kind: 'published' | 'approved' | 'rolled_back' | 'reconciled';
   cursor: number;
   created_at: string;
 };
 const grantLabels = { pending: '待审批', approved: '已批准', revoked: '已撤销' };
-const eventLabels = { published: '发布新版本', approved: '订阅获批', rolled_back: '回滚当前版本' };
+const eventLabels = {
+  published: '发布新版本',
+  approved: '订阅获批',
+  rolled_back: '回滚当前版本',
+  reconciled: '核对当前版本',
+};
 const modeLabel = (grant: Grant) =>
   grant.mode === 'fixed' ? '固定版本 ' + grant.version_id?.slice(0, 8) : '跟随最新版';
 
