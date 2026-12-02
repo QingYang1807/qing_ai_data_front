@@ -64,7 +64,7 @@ function ProductWorkspace({ workspace }: { workspace: Workspace }) {
   const [selected, setSelected] = useState<Product>();
   const [showForm, setShowForm] = useState(false);
   const [delivery, setDelivery] = useState('');
-  const list = useProductPage<Product>(base + '/products', offset);
+  const list = useProductPage<Product>(base + '/products', offset, true, true);
   const mine = useProductPage<Grant>(base + '/subscriptions', subOffset, canRead, true);
   const refresh = () => {
     void client.invalidateQueries({ queryKey: ['products'] });
@@ -386,7 +386,7 @@ function ProductDetail({
             </button>
             {request.data && (
               <span className="ops-muted" role="status">
-                {grantLabels[request.data.status]} · 已加入我的订阅
+                申请已记录，可在「我的订阅」查看审批状态。
               </span>
             )}
           </div>
@@ -424,7 +424,12 @@ function ApprovalList({ path, base, refresh }: { path: string; base: string; ref
   });
   return (
     <div>
-      <h3 className="ops-subtitle">订阅审批</h3>
+      <div className="ops-panel-head">
+        <h3 className="ops-subtitle">订阅审批</h3>
+        <button type="button" className="ops-link" onClick={() => void grants.refetch()}>
+          刷新申请
+        </button>
+      </div>
       {grants.isLoading && <Busy />}
       <ErrorNotice error={grants.error} retry={() => void grants.refetch()} />
       {grants.data &&
