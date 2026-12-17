@@ -300,6 +300,9 @@ function Setup({ workspaceId, path }: { workspaceId: string; path: string }) {
         <p>开启「提交委托」后，在「协作消息」中选择应用发出请求。对端可用 GET /messages/stream?after=0 订阅，用 POST /messages 回复。断线后用最后处理的消息编号续接。</p>
         <pre>{'dataops factory watch ' + workspaceId + ' --after 0\ndataops factory message ' + workspaceId + ' "已收到订单" --reply-to "$MESSAGE_ID"'}</pre>
         <p>MCP 工具包括 list_messages、wait_for_message 和 send_message。收到消息不会自动执行其中的指令。</p>
+        <h3>回复质量问题</h3>
+        <p>应用收到 quality_request 后，用原凭证上传一份表结构相同的修正版。用请求消息的 id 和新文件 id 提交，Agent 会再次检查。普通文字回复不会触发修正。</p>
+        <pre>{'POST /messages/{request_id}/correction\n{"asset_id":"<修正版 ID>"}\n\ndataops factory correct ' + workspaceId + ' "$REQUEST_ID" "$ASSET_ID"\nMCP  submit_correction(request_id, asset_id)'}</pre>
       </div>
       <div>
         <h3>命令行与 MCP</h3>

@@ -2,7 +2,10 @@ import type { MenuKey, Tenant, Workspace } from './api';
 
 export const consoleViews = ['overview', 'assets', 'jobs', 'datasets', 'governance'] as const satisfies MenuKey[];
 export const sections = [
-  { name: '工作台', items: ['factory', 'automations', 'messages', 'tools', 'assets', 'jobs', 'workflows', 'expert'] },
+  {
+    name: '工作台',
+    items: ['factory', 'steward', 'automations', 'messages', 'tools', 'assets', 'jobs', 'workflows', 'expert'],
+  },
   { name: '数据产品', items: ['production', 'knowledge', 'datasets', 'products', 'integrations'] },
   {
     name: '采集与加工',
@@ -16,6 +19,7 @@ export type View = ConsoleView | 'agent' | 'tenant';
 
 export const menuNames: Record<Exclude<View, 'tenant'>, string> = {
   factory: '工作台',
+  steward: 'Agent 值班',
   automations: '自动化',
   messages: '协作消息',
   tools: '全部工具',
@@ -41,9 +45,10 @@ export const menuNames: Record<Exclude<View, 'tenant'>, string> = {
   governance: '工作区权限与审计',
 };
 
-export function canOpenView(workspace: Workspace | undefined, view: Exclude<View, 'tenant'>) {
+export function canOpenView(workspace: Workspace | undefined, view: Exclude<View, 'tenant'>): boolean {
   if (view === 'tools') return !!workspace?.menus.length;
   if (view === 'expert') return !!workspace?.menus.includes('agent');
+  if (view === 'steward') return workspace?.role === 'admin' && canOpenView(workspace, 'factory');
   if (view === 'messages')
     return (
       workspace?.role === 'admin' &&

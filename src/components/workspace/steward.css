@@ -1,0 +1,338 @@
+.studio .steward-heading > div {
+  max-width: 68%;
+}
+.steward-heading .studio-art {
+  width: 31%;
+}
+.steward-brief,
+.steward-brief > span:first-child,
+.steward-totals,
+.steward-times,
+.steward-subject,
+.steward-links,
+.steward-question,
+.steward-item summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.steward-brief {
+  line-height: 1.5;
+  margin-top: 9px;
+  font-size: 13px;
+  color: var(--ops-muted);
+}
+.steward-brief > span:first-child {
+  color: var(--ops-blue);
+  gap: 3px;
+}
+.steward-brief:hover > span:first-child,
+.steward-links a:hover,
+.steward-item summary:hover,
+.steward-question:hover strong {
+  text-decoration: underline;
+}
+.steward-totals > span,
+.steward-times > span {
+  white-space: nowrap;
+}
+.steward-totals b {
+  font-weight: 650;
+  color: var(--ops-text);
+  font-variant-numeric: tabular-nums;
+}
+.steward-totals .attention,
+.steward-totals .attention b {
+  color: #974409;
+  font-weight: 650;
+}
+.steward-decision {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  background: #fffaf1;
+  border: 1px solid #f2dfb8;
+  border-radius: 12px;
+  padding: 13px 16px;
+  margin-top: -6px;
+}
+.steward-question {
+  flex-wrap: nowrap;
+  gap: 8px;
+  font-size: 14px;
+  color: #392d20;
+}
+.steward-question strong {
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.steward-question b,
+.steward-question svg {
+  flex: none;
+  color: #964706;
+}
+.steward-decision p {
+  font-size: 13px;
+  margin: 4px 0 0;
+  color: #63513b;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.steward-decision .steward-feedback,
+.steward-decision .ops-error {
+  grid-column: 1/-1;
+}
+.steward-actions small {
+  font-size: 12px;
+  color: var(--ops-muted);
+}
+.steward-feedback {
+  color: #0a6551;
+  font-size: 14px;
+  padding: 12px;
+  background: #effaf6;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.studio .steward header > .steward-controls {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.steward-overview {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--ops-line);
+  background: #f8faff;
+}
+.steward-overview .steward-totals {
+  color: var(--ops-muted);
+  font-size: 14px;
+  gap: 8px 24px;
+}
+.steward-overview b {
+  font-size: 16px;
+  margin-left: 4px;
+}
+.steward-overview p {
+  margin: 0;
+}
+.steward-times,
+.steward-item time {
+  color: var(--ops-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.steward-list .desk-row {
+  scroll-margin-top: 78px;
+  padding-bottom: 12px;
+}
+.steward-list select {
+  min-height: 38px;
+  font-size: 13px;
+  color: var(--ops-text);
+  background: white;
+  padding: 6px 10px;
+  border: 1px solid var(--ops-control-line);
+  border-radius: 8px;
+}
+.steward-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  padding: 19px 0;
+  gap: 12px;
+  border-top: 1px solid var(--ops-line);
+  overflow-wrap: anywhere;
+}
+.steward-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--ops-blue);
+  border-radius: 10px;
+  background: #eef2ff;
+}
+.steward-subject {
+  gap: 6px 10px;
+}
+.steward-subject h3 {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.steward-subject time {
+  margin-left: auto;
+  font-size: 12px;
+}
+.steward-state {
+  display: inline-flex;
+  font-size: 12px;
+  background: #f2f4f8;
+  color: var(--ops-muted);
+  border-radius: 6px;
+  padding: 3px 7px;
+}
+.steward-state.done {
+  background: #e5f7f0;
+  color: #09674c;
+}
+.steward-state.decision {
+  background: #fff1d8;
+  color: #974409;
+}
+.steward-state.repairing,
+.steward-state.waiting {
+  background: #ebf1ff;
+  color: var(--ops-blue);
+}
+.steward-item p {
+  margin: 6px 0 0;
+}
+.steward-item .steward-actions {
+  margin-top: 10px;
+}
+.steward-links:not(:empty) {
+  margin-top: 9px;
+}
+.steward-links a,
+.steward-item summary {
+  font-size: 13px;
+  min-height: 26px;
+  line-height: 1.6;
+  display: inline-flex;
+  align-items: center;
+  color: var(--ops-blue);
+}
+.steward-item summary {
+  margin-top: 4px;
+  color: var(--ops-muted);
+  cursor: pointer;
+  gap: 5px;
+  list-style: none;
+}
+.steward-item summary::-webkit-details-marker {
+  display: none;
+}
+.steward-item summary:focus-visible {
+  outline: 2px solid var(--ops-focus);
+  outline-offset: 2px;
+}
+.steward-item details[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+.steward-item ol {
+  border-left: 2px solid #e4eaf7;
+  margin: 7px 0 0 6px;
+  padding-left: 14px;
+}
+.steward-item li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  margin: 6px 0;
+  font-size: 13px;
+  line-height: 1.65;
+}
+@media (max-width: 1080px) {
+  .steward-decision {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .studio .steward-heading > div {
+    max-width: 100%;
+    width: 100%;
+  }
+  .steward-heading .studio-art {
+    top: -4px;
+    height: 39px;
+    right: 1px;
+  }
+  .steward-brief {
+    font-size: 12px;
+    gap: 5px 10px;
+  }
+  .steward-totals {
+    gap: 4px 12px;
+  }
+  .steward-decision,
+  .steward-overview {
+    padding: 12px;
+  }
+  .steward-question {
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .steward-question strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .steward-subject h3 {
+    width: 100%;
+  }
+  .steward-overview .steward-totals {
+    font-size: 13px;
+    gap: 4px 14px;
+  }
+  .steward-item {
+    gap: 7px;
+    padding: 14px 0;
+  }
+  .steward-item li {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .steward-actions .ops-button {
+    padding: 6px 9px;
+  }
+  .steward-links a,
+  .steward-item summary {
+    min-height: 34px;
+  }
+}
+@media (max-width: 470px) {
+  .steward-icon {
+    display: none;
+  }
+  .steward-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .steward-overview .steward-totals,
+  .steward-times {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 12px;
+  }
+  .steward-times .desk-label {
+    justify-self: start;
+    grid-column: 1/-1;
+  }
+  .steward-times {
+    font-size: 12px;
+  }
+}
+@media (max-width: 370px) {
+  .steward-totals {
+    gap: 4px 7px;
+  }
+  .steward-brief .steward-totals > span {
+    font-size: 11px;
+  }
+  .steward-times {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 470px) {
+  .steward-brief .steward-totals {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 3px 16px;
+  }
+}

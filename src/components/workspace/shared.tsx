@@ -36,11 +36,11 @@ export function Panel({ title, action, children }: { title: string; action?: Rea
   return <section className="ops-panel"><header className="ops-panel-head"><h2>{title}</h2>{action}</header>{children}</section>;
 }
 
-export function Pager({ offset, next, setOffset }: { offset: number; next: number | null; setOffset: (value: number) => void }) {
+export function Pager({ offset, next, setOffset, size = 50 }: { size?: number; offset: number; next: number | null; setOffset: (value: number) => void }) {
   if (!offset && next === null) return null;
   return <div className="ops-pager">
-    <button className="ops-button" disabled={!offset} onClick={() => setOffset(Math.max(0, offset - 50))}>上一页</button>
-    <span>第 {Math.floor(offset / 50) + 1} 页</span>
+    <button className="ops-button" disabled={!offset} onClick={() => setOffset(Math.max(0, offset - size))}>上一页</button>
+    <span>第 {Math.floor(offset / size) + 1} 页</span>
     <button className="ops-button" disabled={next === null} onClick={() => next !== null && setOffset(next)}>下一页</button>
   </div>;
 }

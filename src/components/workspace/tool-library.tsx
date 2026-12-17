@@ -24,6 +24,7 @@ import {
   MessagesSquare,
   Mic,
   Monitor,
+  Radar,
   Repeat2,
   ScanText,
   Search,
@@ -146,6 +147,12 @@ const groups: { name: string; tools: Tool[] }[] = [
         aliases: '数据加工厂 自然语言 对话 智能体 提交委托 历史记录',
         next: 'assets',
         readOnly: '向 Agent 询问进度，查看历史委托和产物',
+      },
+      {
+        view: 'steward',
+        icon: Radar,
+        action: '查看自动巡检、异常修复与应用协作，只处理需要你决定的事项',
+        aliases: '值班记录 质量 质检 流水线修复 自动重试 申请修正版 决策 审批 暂停 恢复',
       },
       {
         view: 'automations',

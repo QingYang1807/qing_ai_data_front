@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ChevronDown,
+  Radar,
   PanelLeftClose,
   PanelLeftOpen,
   MessageSquareText,
@@ -42,6 +43,7 @@ import {
 import { ToolLibrary, ToolGuide } from '@/components/workspace/tool-library';
 import { Automations, Collaboration, WorkspacePulse } from '@/components/workspace/operations';
 import '@/components/workspace/studio.css';
+import { Steward, StewardPulse } from '@/components/workspace/steward';
 import { Factory } from '@/components/workspace/factory';
 import { Knowledge } from '@/components/workspace/knowledge';
 import { Integrations } from '@/components/workspace/integrations';
@@ -74,6 +76,7 @@ import {
 import { TenantSettings } from '@/components/workspace/tenant';
 
 const sectionDetails = {
+  steward: { icon: Radar, description: '' },
   automations: { icon: Zap, description: '' },
   messages: { icon: MessagesSquare, description: '' },
   tools: { icon: Blocks, description: '' },
@@ -231,9 +234,13 @@ function Workbench() {
           </div>
         )}
         <div className="ops-top-actions">
-          {route?.workspace && canOpenView(route.workspace, 'factory') && (
-            <WorkspacePulse workspace={route.workspace} />
-          )}
+          {route?.workspace &&
+            canOpenView(route.workspace, 'factory') &&
+            (canOpenView(route.workspace, 'steward') ? (
+              <StewardPulse workspace={route.workspace} />
+            ) : (
+              <WorkspacePulse workspace={route.workspace} />
+            ))}
           <span className="ops-account" title={account.data.username}>
             {account.data.username}
           </span>
@@ -383,7 +390,7 @@ function DashboardContent({
         {workspace && (
           <nav aria-label="工作区导航">
             {[
-              { title: '', views: ['factory', 'automations', 'messages', 'tools'] },
+              { title: '', views: ['factory', 'steward', 'automations', 'messages', 'tools'] },
               { title: '资料与成果', views: ['assets', 'knowledge', 'production', 'datasets'] },
               { title: '工作流', views: ['jobs', 'workflows', 'sources'] },
               { title: '设置', views: ['integrations', 'governance'] },
@@ -513,6 +520,7 @@ function DashboardContent({
               'integrations',
               'expert',
               'tools',
+              'steward',
               'automations',
               'messages',
             ].includes(section) && (
@@ -523,6 +531,7 @@ function DashboardContent({
             )}
             <div key={workspace.id + ':' + section}>
               {section === 'tools' && <ToolLibrary workspace={workspace} />}
+              {section === 'steward' && <Steward workspace={workspace} />}
               {section === 'automations' && (
                 <Automations workspace={workspace} ruleId={params.get('rule')} taskId={params.get('task')} />
               )}

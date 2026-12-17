@@ -73,7 +73,7 @@ type Message = {
   direction: 'inbound' | 'outbound';
   reply_to: number | null;
   created_at: string;
-  kind: 'message' | 'task' | 'automation';
+  kind: 'message' | 'task' | 'automation' | 'quality_request' | 'quality_reply' | 'quality_result';
   task_id: string | null;
   automation_id: string | null;
 };
@@ -201,6 +201,11 @@ export function Automations({
         />
       ))}
       <div className="desk-related">
+        {canOpenView(workspace, 'steward') && (
+          <Link href={dashboardLink({ workspace: workspace.id, view: 'steward' })}>
+            查看独立运行的巡检 <ChevronRight size={14} />
+          </Link>
+        )}
         <Link href={dashboardLink({ workspace: workspace.id, view: 'schedules' })}>
           定时采集外部数据 <ChevronRight size={14} />
         </Link>
@@ -683,6 +688,11 @@ function Conversation({ workspace, clientId, name }: { workspace: Workspace; cli
             )}
             <p>{item.message}</p>
             <div className="ops-actions">
+              {item.kind.startsWith('quality_') && canOpenView(workspace, 'steward') && (
+                <Link className="ops-link" href={dashboardLink({ workspace: workspace.id, view: 'steward' })}>
+                  查看巡检记录
+                </Link>
+              )}
               {item.task_id && (
                 <Link
                   className="ops-link"

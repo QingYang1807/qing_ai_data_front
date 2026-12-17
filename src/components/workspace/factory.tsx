@@ -48,6 +48,7 @@ import {
   uploadAsset,
   type Workspace,
 } from './api';
+import { StewardBrief, StewardDecision } from './steward';
 import { useWatch, useRules } from './operations';
 import { useAssetChoices } from './asset-choices';
 import { canOpenView, dashboardLink } from './navigation';
@@ -149,6 +150,7 @@ export function Factory({
     queryFn: () => api<Page<TrainingProject>>(trainingPath(workspace)),
     enabled: canOpenView(workspace, 'production'),
   });
+  const steward = canOpenView(workspace, 'steward');
   const writable = workspace.role !== 'viewer';
   const recent = (tasks.data?.items ?? []).filter(
     (task) => filter === 'all' || (filter === 'apps' ? task.client_id : task.status === filter),
@@ -213,40 +215,44 @@ export function Factory({
           </Link>
         </header>
       ) : (
-        <div className="studio-intro">
+        <div className={'studio-intro' + (steward ? ' steward-heading' : '')}>
           <div>
             <h1>数据工作台</h1>
-            <p>
-              {watch.error ? (
-                '暂时无法读取运行状态，请在工厂动态中重试。'
-              ) : !live ? (
-                '正在读取工厂状态…'
-              ) : !live.worker_ready ? (
-                '加工服务暂时离线，可先准备任务。'
-              ) : problems.length ? (
-                <Link href={href('automations')}>
-                  {problems.length} 条自动化因异常暂停，查看原因 <ArrowRight size={14} />
-                </Link>
-              ) : live.failures.length ? (
-                <Link href={dashboardLink({ workspace: workspace.id, view: 'jobs', job: live.failures[0].id })}>
-                  有加工任务失败，查看原因 <ArrowRight size={14} />
-                </Link>
-              ) : waiting.length ? (
-                <Link href={dashboardLink({ ...scope, task: waiting[0].id })}>
-                  确认处理步骤 · {waiting[0].asset_name || waiting[0].message} <ArrowRight size={14} />
-                </Link>
-              ) : review ? (
-                <Link href={reviewLink(review)}>
-                  {review.name} · {reviewLabel(review)} <ArrowRight size={14} />
-                </Link>
-              ) : work?.running ? (
-                '正在处理 ' + work.running + ' 个作业。'
-              ) : live.enabled_rules ? (
-                '正在监看 ' + live.enabled_rules + ' 条自动化规则。'
-              ) : (
-                '先处理一份文件，再让 Agent 自动处理下一份。'
-              )}
-            </p>
+            {steward ? (
+              <StewardBrief workspace={workspace} />
+            ) : (
+              <p>
+                {watch.error ? (
+                  '暂时无法读取运行状态，请在工厂动态中重试。'
+                ) : !live ? (
+                  '正在读取工厂状态…'
+                ) : !live.worker_ready ? (
+                  '加工服务暂时离线，可先准备任务。'
+                ) : problems.length ? (
+                  <Link href={href('automations')}>
+                    {problems.length} 条自动化因异常暂停，查看原因 <ArrowRight size={14} />
+                  </Link>
+                ) : live.failures.length ? (
+                  <Link href={dashboardLink({ workspace: workspace.id, view: 'jobs', job: live.failures[0].id })}>
+                    有加工任务失败，查看原因 <ArrowRight size={14} />
+                  </Link>
+                ) : waiting.length ? (
+                  <Link href={dashboardLink({ ...scope, task: waiting[0].id })}>
+                    确认处理步骤 · {waiting[0].asset_name || waiting[0].message} <ArrowRight size={14} />
+                  </Link>
+                ) : review ? (
+                  <Link href={reviewLink(review)}>
+                    {review.name} · {reviewLabel(review)} <ArrowRight size={14} />
+                  </Link>
+                ) : work?.running ? (
+                  '正在处理 ' + work.running + ' 个作业。'
+                ) : live.enabled_rules ? (
+                  '正在监看 ' + live.enabled_rules + ' 条自动化规则。'
+                ) : (
+                  '先处理一份文件，再让 Agent 自动处理下一份。'
+                )}
+              </p>
+            )}
           </div>
           <svg className="studio-art" aria-hidden="true" viewBox="0 0 470 115" preserveAspectRatio="none">
             <defs>
@@ -281,6 +287,7 @@ export function Factory({
           </svg>
         </div>
       )}
+      {steward && !taskId && !assetId && !recipe && !knowledge && <StewardDecision workspace={workspace} />}
       {taskId && detail.isPending && <Busy />}
       <ErrorNotice error={detail.error} retry={() => void detail.refetch()} />
       {task && <Result key={task.id} task={task} workspace={workspace} onChange={open} />}
@@ -526,7 +533,7 @@ export function Factory({
                 <p>
                   {last
                     ? '把「' + last.asset_name + '」的处理步骤保存下来。以后同类文件上传时，Agent 会自动处理。'
-                    : '先完成一次文件处理，再选择「设为自动化」。下次收到同类文件时，Agent 就能自动处理。'}
+                    : '需要重复加工时，可在成功的任务里选择「设为自动化」。'}
                 </p>
               )}
               {writable && (
