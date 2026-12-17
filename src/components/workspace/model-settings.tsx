@@ -252,6 +252,7 @@ function Connection({ workspace, path, current }: { workspace: Workspace; path: 
           </div>
           <strong>{current.available ? current.model : '尚未配置模型'}</strong>
           {current.available && <p>{current.base_url}</p>}
+          {custom && !current.key_set && <p role="alert">已保存的密钥不可用。请重新填写 API Key 并保存，或恢复系统默认配置。</p>}
           {canOpenView(workspace, 'factory') && (
             <Link className="ops-link" href={dashboardLink({ workspace: workspace.id, view: 'factory' })}>
               返回工作台 <ArrowUpRight size={15} aria-hidden="true" />
