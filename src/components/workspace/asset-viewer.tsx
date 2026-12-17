@@ -7,6 +7,8 @@ import {
   ChevronRight,
   ChevronUp,
   Copy,
+  FileText,
+  Folder,
   Maximize,
   Minimize,
   RotateCw,
@@ -15,8 +17,9 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { api, apiRoot, type Asset, type AssetPreview, type PreviewGrid, sizeLabel } from './api';
+import { api, apiRoot, type ArchiveEntry, type Asset, type AssetPreview, type PreviewGrid, sizeLabel } from './api';
 import { Busy, Empty, ErrorNotice } from './shared';
 import './asset-viewer.css';
 
@@ -24,16 +27,22 @@ export function AssetViewer({
   asset,
   path,
   onSheet,
+  archiveLink,
 }: {
   asset: Asset;
   path: string;
-  onSheet: (name: string) => void;
+  onSheet?: (name: string) => void;
+  archiveLink?: string;
 }) {
   const root = useRef<HTMLElement>(null);
   const [full, setFull] = useState(false);
   const [mode, setMode] = useState<'preview' | 'text' | 'hex'>('preview');
   const [sheet, setSheet] = useState(0);
   const pdf = asset.media_type === 'application/pdf';
+  // Files uploaded before Office support may still be classified as archives or binary files.
+  const format = asset.metadata.format ?? '';
+  const office = /^(docx?|pptx?|odt|odp)$/.test(format) || /\.(docx?|pptx?|odt|odp)$/i.test(asset.name);
+  const textMode = pdf || format === 'docx' || format === 'pptx';
   const inline = apiRoot + path + '/inline';
 
   useEffect(() => {
@@ -66,14 +75,14 @@ export function AssetViewer({
     <section className={'asset-viewer' + (full ? ' is-full' : '')} ref={root} aria-label="文件预览">
       <div className="av-bar av-modes">
         <button aria-pressed={mode === 'preview'} onClick={() => setMode('preview')}>
-          {pdf ? 'PDF 原件' : '预览'}
+          {pdf ? 'PDF 原件' : office ? '原版式' : asset.kind === 'archive' ? '压缩包目录' : '预览'}
         </button>
-        {pdf && (
+        {textMode && (
           <button aria-pressed={mode === 'text'} onClick={() => setMode('text')}>
             文本模式
           </button>
         )}
-        {asset.kind !== 'file' && (
+        {(asset.kind !== 'file' || office) && (
           <button aria-pressed={mode === 'hex'} onClick={() => setMode('hex')}>
             十六进制
           </button>
@@ -89,6 +98,8 @@ export function AssetViewer({
       </div>
       {mode === 'preview' && pdf ? (
         <iframe className="asset-pdf" title="PDF 预览" src={inline + '#view=FitH'} />
+      ) : mode === 'preview' && office ? (
+        <OfficeReader path={path} />
       ) : mode === 'preview' && asset.kind === 'image' ? (
         <ImageReader asset={asset} src={inline} />
       ) : mode === 'preview' && ['audio', 'video'].includes(asset.kind) ? (
@@ -98,16 +109,46 @@ export function AssetViewer({
           key={mode + sheet}
           asset={asset}
           path={path}
+          archiveLink={archiveLink}
           hex={mode === 'hex' || asset.kind === 'file'}
           sheet={sheet}
           select={(index, name) => {
             setSheet(index);
-            onSheet(name);
+            onSheet?.(name);
           }}
         />
       )}
     </section>
   );
+}
+
+function OfficeReader({ path }: { path: string }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const rendition = useQuery({
+    queryKey: ['office-preview', path],
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const response = await fetch(apiRoot + path + '/office.pdf', { signal, cache: 'no-store' });
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(body?.message ?? '原版式预览暂时不可用，请稍后重试。');
+      }
+      if (!response.headers.get('content-type')?.startsWith('application/pdf'))
+        throw new Error('预览服务没有返回有效的 PDF 文件。');
+      return response.blob();
+    },
+  });
+  useEffect(() => {
+    if (!rendition.data || !frame.current) return;
+    const preview = URL.createObjectURL(rendition.data);
+    frame.current.src = preview + '#view=FitH';
+    return () => URL.revokeObjectURL(preview);
+  }, [rendition.data]);
+  if (rendition.error) return <ErrorNotice error={rendition.error} retry={() => void rendition.refetch()} />;
+  if (!rendition.data) return <Busy label="正在渲染页面、图片和表格…" />;
+  return <iframe className="asset-pdf" title="原版式预览" ref={frame} />;
 }
 
 function Media({ asset, src }: { asset: Asset; src: string }) {
@@ -319,12 +360,14 @@ function asGrid(data: AssetPreview['data']): PreviewGrid | undefined {
 function PageReader({
   asset,
   path,
+  archiveLink,
   hex,
   sheet,
   select,
 }: {
   asset: Asset;
   path: string;
+  archiveLink?: string;
   hex: boolean;
   sheet: number;
   select: (index: number, name: string) => void;
@@ -387,6 +430,8 @@ function PageReader({
         <Contents
           key={offset + '-' + column}
           grid={grid}
+          entries={data.entries}
+          archiveLink={archiveLink}
           text={data.text ?? ''}
           search={search}
           setSearch={setSearch}
@@ -401,7 +446,13 @@ function PageReader({
       {grid?.cell_truncated && (
         <p className="av-warning">部分单元格只显示前 {grid.cell_character_limit} 个字符，复制时也只保留可见内容。</p>
       )}
-      {data.entries && <p className="av-warning">仅查看压缩包目录，未解压文件。</p>}
+      {data.entries && (
+        <p className="av-warning">
+          {archiveLink
+            ? '点击文件名直接预览。需要加工时，可将单个文件转存到工作区。'
+            : '这是嵌套压缩包，转存到工作区后可查看其中的文件。'}
+        </p>
+      )}
       {columns > 100 && (
         <div className="av-bar av-pages">
           <span>
@@ -444,6 +495,8 @@ function display(cell: unknown) {
 
 function Contents({
   grid,
+  entries,
+  archiveLink,
   text,
   search,
   setSearch,
@@ -451,6 +504,8 @@ function Contents({
   hex,
 }: {
   grid?: PreviewGrid;
+  entries?: ArchiveEntry[];
+  archiveLink?: string;
   text: string;
   search: string;
   setSearch: (value: string) => void;
@@ -507,7 +562,7 @@ function Contents({
             type="search"
             value={search}
             aria-label="查找本页"
-            placeholder={grid ? '查找本页的行' : '查找本页'}
+            placeholder={entries ? '查找本页文件' : grid ? '查找本页的行' : '查找本页'}
             onChange={(event) => {
               setSearch(event.target.value);
               setMatch(0);
@@ -539,7 +594,7 @@ function Contents({
       </div>
       <div ref={body} className={'av-content' + (grid ? ' ops-table-wrap' : '') + (hex ? ' is-hex' : '')}>
         {grid ? (
-          <table className="ops-table">
+          <table className={'ops-table' + (entries ? ' av-archive' : '')}>
             <thead>
               <tr>
                 <th scope="col">#</th>
@@ -556,7 +611,11 @@ function Contents({
                   <th scope="row">{row.index}</th>
                   {row.values.map((cell, index) => (
                     <td key={index} className={query && cell.toLowerCase().includes(query) ? 'av-hit' : ''}>
-                      {cell || <span className="ops-muted">空</span>}
+                      {entries && index === 0 ? (
+                        <MemberLink entry={entries[row.index - offset - 1]} archiveLink={archiveLink} />
+                      ) : (
+                        cell || <span className="ops-muted">空</span>
+                      )}
                     </td>
                   ))}
                 </tr>
@@ -577,6 +636,25 @@ function Contents({
           </pre>
         )}
       </div>
+    </>
+  );
+}
+
+function MemberLink({ entry, archiveLink }: { entry: ArchiveEntry; archiveLink?: string }) {
+  if (archiveLink && !entry.issue && !entry.is_directory && !entry.encrypted && entry.index !== undefined)
+    return (
+      <Link className="ops-link av-entry" href={archiveLink + '&member=' + entry.index}>
+        <FileText size={16} aria-hidden="true" />
+        <span>{entry.name}</span>
+      </Link>
+    );
+  return (
+    <>
+      <span className="av-entry">
+        {entry.is_directory ? <Folder size={16} aria-hidden="true" /> : <FileText size={16} aria-hidden="true" />}
+        <span>{entry.name}</span>
+      </span>
+      {entry.issue && <small className="ops-row-note">{entry.issue}</small>}
     </>
   );
 }

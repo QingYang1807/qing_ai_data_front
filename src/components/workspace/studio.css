@@ -1088,3 +1088,47 @@
     padding: 7px;
   }
 }
+
+.studio-settings-link, .fx-model-link, .fx-model-help {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ops-muted);
+  font-size: 13px;
+  text-decoration: none;
+}
+.studio-settings-link {
+  white-space: nowrap;
+  min-height: 36px;
+}
+.fx-model-link {
+  background: #f4f6fc;
+  border-radius: 6px;
+  padding: 4px 8px;
+  max-width: min(240px, 50%);
+}
+.fx-model-link span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.studio-settings-link:hover, .fx-model-link:hover {
+  color: #254dc8;
+}
+.fx-model-help {
+  gap: 18px;
+}
+.fx-model-help a, .fx-model-help button {
+  color: #254dc8;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+}
+@media (max-width: 970px) {
+  .studio-settings-link span { display: none; }
+  .studio-settings-link { justify-content: center; width: 30px; }
+}
+@media (max-width: 435px) {
+  .fx-model-link { font-size: 12px; max-width: 47%; }
+}

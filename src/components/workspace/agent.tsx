@@ -49,7 +49,7 @@ export function Agent({ workspace, initialAsset, active }: { workspace: Workspac
     enabled: active && canSubmit,
   });
   const selectedAsset = canAssets ? listed ?? asset.data : undefined;
-  const status = useQuery({ queryKey: ['agent-status'], queryFn: () => api<AgentStatus>('/agent'), enabled: active });
+  const status = useQuery({ queryKey: [workspace.id, 'agent-status'], queryFn: () => api<AgentStatus>(base + '/agent'), enabled: active });
   const ask = useMutation({
     mutationFn: (request: { messages: Message[]; asset_id: string | null }) => api<Answer>(base + '/agent', post(request)),
     onSuccess: (answer, request) => {

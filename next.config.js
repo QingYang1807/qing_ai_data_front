@@ -23,10 +23,10 @@ const nextConfig = {
         { key: 'X-Frame-Options', value: 'DENY' },
         { key: 'Referrer-Policy', value: 'same-origin' },
       ],
-    }, {
-      source: '/api/dataops/workspaces/:workspace/assets/:asset/inline',
+    }, ...['inline', 'office.pdf', 'members/:index/inline', 'members/:index/office.pdf'].map((route) => ({
+      source: '/api/dataops/workspaces/:workspace/assets/:asset/' + route,
       headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }],
-    }];
+    }))];
   },
 };
 module.exports = nextConfig;

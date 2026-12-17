@@ -26,6 +26,7 @@ import {
   Play,
   Plus,
   ScanText,
+  Settings,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -137,8 +138,8 @@ export function Factory({
     refetchInterval: (q) => (active(q.state.data) ? 1200 : false),
   });
   const model = useQuery({
-    queryKey: ['agent-model'],
-    queryFn: () => api<{ available: boolean; model: string | null }>('/agent'),
+    queryKey: [workspace.id, 'agent-model'],
+    queryFn: () => api<{ available: boolean; model: string | null; provider: string | null }>(root + '/agent'),
   });
   const caps = useQuery({ queryKey: ['factory-caps'], queryFn: () => api<{ items: Capability[] }>('/capabilities') });
   const project = useQuery({
@@ -299,6 +300,7 @@ export function Factory({
           parent={task}
           knowledge={knowledge}
           model={model.data?.model}
+          provider={model.data?.provider}
           caps={caps.data?.items}
           submit={open}
           writable={writable}
@@ -553,6 +555,7 @@ function Composer({
   assetId,
   parent,
   model,
+  provider,
   knowledge,
   caps,
   submit,
@@ -564,6 +567,7 @@ function Composer({
   parent?: Task;
   initialRecipe: string | null;
   model?: string | null;
+  provider?: string | null;
   knowledge: boolean;
   caps?: Capability[];
   submit: (item: Task) => void;
@@ -579,7 +583,7 @@ function Composer({
   const [recipe, setRecipe] = useState(
     initialRecipe &&
       (recipes.some((r) => r.id === initialRecipe) ||
-        (assetId && ['table.xlsx_to_csv', 'table.profile'].includes(initialRecipe)))
+        (assetId && ['table.xlsx_to_csv', 'table.profile', 'text.clean'].includes(initialRecipe)))
       ? initialRecipe
       : '',
   );
@@ -684,7 +688,10 @@ function Composer({
         试用示例表格
       </button>
     );
-  const ready = recipe ? !!asset && choices.includes(recipe) && writable : !!message.trim() && !!model;
+  const ready = recipe ? !!asset && choices.includes(recipe) && writable : !!message.trim() && model !== undefined;
+  const settings = canOpenView(workspace, 'model-settings')
+    ? dashboardLink({ workspace: workspace.id, view: 'model-settings' })
+    : null;
   function choose(id: string) {
     setRecipe(id);
     setPick(false);
@@ -716,7 +723,13 @@ function Composer({
             <Sparkles size={18} />
           </span>
           <strong>DataOps Agent</strong>
-          <small>{model ?? (model === null ? '模型未连接，请选择加工方式' : '')}</small>
+          {settings ? (
+            <Link href={settings} className="fx-model-link" title="系统设置 · 模型与连接" aria-label="配置 Agent 模型">
+              <span>{model || '配置模型'}</span><Settings size={14} aria-hidden="true" />
+            </Link>
+          ) : (
+            <small>{model ?? (model === null ? '尚未配置模型' : '')}</small>
+          )}
           {first && sampleButton}
           {(!first || !sampleButton) && !recipe && !parent && !asset && !search && model && !message && (
             <button
@@ -744,14 +757,13 @@ function Composer({
             aria-label="委托内容"
             placeholder={
               model === null
-                ? '请上传文件，选择下方工具直接加工。'
+                ? '可直接清洗文本、查询进度或使用文件工具。通用问答请先配置模型。'
                 : parent
                   ? '继续追问这个任务，或说明下一步…'
                   : asset
                     ? '希望怎么处理这份文件？也可以直接选择下方操作。'
                     : '拖入文件，或告诉我你的目标。比如，把这份 Excel 去重并检查缺失值…'
             }
-            disabled={model === null}
             onChange={(e) => setMessage(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) e.currentTarget.form?.requestSubmit();
@@ -760,6 +772,9 @@ function Composer({
         ) : (
           <div className="fx-settings ops-form">
             <strong>{operations[recipe]}</strong>
+            {recipe === 'text.clean' && (
+              <span>合并多余空白，清除不可见字符、空行和连续重复行。另存纯文本和统计报告，不改原件。</span>
+            )}
             {recipe === 'image.convert' && (
               <>
                 <label>
@@ -879,6 +894,12 @@ function Composer({
         <ErrorNotice
           error={sample.error ?? create.error ?? upload.error ?? existing.error ?? (pick ? selection.error : null)}
         />
+        {create.error && !recipe && settings && (
+          <div className="fx-model-help">
+            <Link href={settings} target="_blank" rel="noopener">检查模型设置</Link>
+            <button type="button" disabled={working} onClick={() => create.mutate()}>重试提问</button>
+          </div>
+        )}
         <div className="fx-toolbar">
           {writable && (
             <>
@@ -915,9 +936,9 @@ function Composer({
             {recipe ? <Play size={14} /> : <ArrowUp size={17} />}
           </button>
         </div>
-        {!recipe && (search || message) && (
+        {!recipe && model && (search || message) && (
           <small>
-            将向 {model || '配置的模型'} 发送对话
+            需要模型时，将向 {model}{provider ? '（' + provider + '）' : ''} 发送对话
             {asset || parent?.asset_id ? '、文件信息' : !search ? '、工作区进度统计' : ''}
             {search ? '和命中的知识片段' : ''}。执行前可确认步骤。
           </small>
@@ -1021,7 +1042,7 @@ function Result({ task, workspace, onChange }: { task: Task; workspace: Workspac
           </Link>
         )}
       </div>
-      {task.model && (
+      {(task.model || task.status === 'answered' || task.steps.some((step) => step.capability === 'text.clean')) && (
         <p>
           <Sparkles size={16} />
           {task.answer}

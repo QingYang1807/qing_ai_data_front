@@ -11,7 +11,7 @@ export const sections = [
     name: '采集与加工',
     items: ['sources', 'crawlers', 'schedules', 'annotations', 'analysis', 'sql', 'operators', 'private-media'],
   },
-  { name: '管理', items: ['overview', 'governance'] },
+  { name: '管理', items: ['overview', 'governance', 'model-settings'] },
 ] as const;
 export type ConsoleView = (typeof sections)[number]['items'][number];
 export const consoleSections: ConsoleView[] = sections.flatMap<ConsoleView>((group) => group.items);
@@ -43,6 +43,7 @@ export const menuNames: Record<Exclude<View, 'tenant'>, string> = {
   analysis: '分析与合成',
   sql: 'SQL 工作台',
   governance: '工作区权限与审计',
+  'model-settings': '系统设置',
 };
 
 export function canOpenView(workspace: Workspace | undefined, view: Exclude<View, 'tenant'>): boolean {
@@ -60,7 +61,7 @@ export function canOpenView(workspace: Workspace | undefined, view: Exclude<View
       !!workspace?.menus.includes('agent') && workspace.menus.includes('assets') && workspace.menus.includes('jobs')
     );
   if (view === 'knowledge') return !!workspace?.menus.includes('agent') && workspace.menus.includes('assets');
-  if (view === 'integrations')
+  if (view === 'integrations' || view === 'model-settings')
     return workspace?.role === 'admin' && workspace.menus.includes('governance') && workspace.menus.includes('agent');
   if (view === 'sources' || view === 'schedules' || view === 'crawlers') return !!workspace?.menus.includes('assets');
   if (view === 'annotations' || view === 'production')

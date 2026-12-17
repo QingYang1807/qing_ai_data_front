@@ -26,6 +26,7 @@ import {
   LogOut,
   Plus,
   ShieldCheck,
+  Settings,
   SlidersHorizontal,
   Sparkles,
   Workflow,
@@ -47,6 +48,7 @@ import { Steward, StewardPulse } from '@/components/workspace/steward';
 import { Factory } from '@/components/workspace/factory';
 import { Knowledge } from '@/components/workspace/knowledge';
 import { Integrations } from '@/components/workspace/integrations';
+import { ModelSettings } from '@/components/workspace/model-settings';
 import { Production } from '@/components/workspace/production';
 import { Brand, Busy, Empty, ErrorNotice } from '@/components/workspace/shared';
 import { Products } from '@/components/workspace/products';
@@ -85,6 +87,7 @@ const sectionDetails = {
   production: { icon: Layers3, description: '' },
   knowledge: { icon: BookOpenText, description: '' },
   integrations: { icon: Cable, description: '' },
+  'model-settings': { icon: Settings, description: '' },
   overview: { icon: ChartNoAxesColumn, description: '查看当前工作区的运行状态。' },
   assets: { icon: FolderOpen, description: '上传、预览与追溯原始文件和处理产物。' },
   jobs: { icon: ListChecks, description: '查看处理任务的执行状态和产物记录。' },
@@ -241,6 +244,12 @@ function Workbench() {
             ) : (
               <WorkspacePulse workspace={route.workspace} />
             ))}
+          {route?.workspace && canOpenView(route.workspace, 'model-settings') && (
+            <Link className="studio-settings-link" href={dashboardLink({ ...scope, view: 'model-settings' })}
+              aria-label="系统设置" title="系统设置 · 模型与连接">
+              <Settings size={17} aria-hidden="true" /><span>系统设置</span>
+            </Link>
+          )}
           <span className="ops-account" title={account.data.username}>
             {account.data.username}
           </span>
@@ -393,7 +402,7 @@ function DashboardContent({
               { title: '', views: ['factory', 'steward', 'automations', 'messages', 'tools'] },
               { title: '资料与成果', views: ['assets', 'knowledge', 'production', 'datasets'] },
               { title: '工作流', views: ['jobs', 'workflows', 'sources'] },
-              { title: '设置', views: ['integrations', 'governance'] },
+              { title: '设置', views: ['model-settings', 'integrations', 'governance'] },
             ].map((group) => {
               const choices = consoleSections
                 .filter((key) => group.views.includes(key) && canOpenView(workspace, key))
@@ -518,6 +527,7 @@ function DashboardContent({
               'knowledge',
               'production',
               'integrations',
+              'model-settings',
               'expert',
               'tools',
               'steward',
@@ -531,6 +541,7 @@ function DashboardContent({
             )}
             <div key={workspace.id + ':' + section}>
               {section === 'tools' && <ToolLibrary workspace={workspace} />}
+              {section === 'model-settings' && <ModelSettings workspace={workspace} />}
               {section === 'steward' && <Steward workspace={workspace} />}
               {section === 'automations' && (
                 <Automations workspace={workspace} ruleId={params.get('rule')} taskId={params.get('task')} />

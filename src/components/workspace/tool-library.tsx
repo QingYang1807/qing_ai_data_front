@@ -292,6 +292,13 @@ const groups: { name: string; tools: Tool[] }[] = [
         readOnly: '查看 Mac 私有任务的执行状态，原始文件保留在本机',
       },
       {
+        view: 'model-settings',
+        icon: SlidersHorizontal,
+        action: '配置 Agent 的模型地址、名称与密钥，测试连接后启用',
+        aliases: '大模型 LLM Base URL API Key 模型设置 OpenAI 连接测试 API 密钥',
+        next: 'factory',
+      },
+      {
         view: 'governance',
         icon: ShieldCheck,
         action: '管理工作区成员和角色，从审计记录核对操作',

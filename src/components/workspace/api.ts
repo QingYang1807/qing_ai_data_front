@@ -20,7 +20,9 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
         (response.status === 404 && ['workspace_not_found', 'tenant_not_found'].includes(body?.code)))) {
       window.dispatchEvent(new Event('dataops-scope-changed'));
     }
-    throw new ApiError(response.status, body?.message ?? '无法连接 DataOps 服务，请稍后重试。');
+    const fallback = response.status === 429 ? '请求受到限流，请稍后重试或检查模型设置。'
+      : 'DataOps 请求未完成（HTTP ' + response.status + '），请稍后重试。';
+    throw new ApiError(response.status, body?.message ?? fallback);
   }
   if (response.status === 204) return undefined as T;
   return response.json();
@@ -76,6 +78,16 @@ export type PreviewGrid = {
   cell_character_limit?: number;
 };
 
+export type ArchiveEntry = {
+  name: string;
+  index: number;
+  size_bytes?: number;
+  compressed_bytes?: number;
+  is_directory?: boolean;
+  encrypted?: boolean;
+  issue?: string;
+};
+
 export type AssetPreview = {
   kind: string;
   truncated: boolean;
@@ -83,7 +95,7 @@ export type AssetPreview = {
     text?: string; value?: unknown; message?: string; media_type?: string; format?: string;
     next_offset?: number; has_more?: boolean;
     sheets?: (PreviewGrid & { name: string })[]; sheet_names?: string[];
-    entries?: { name: string; size_bytes?: number; compressed_bytes?: number; is_directory?: boolean; encrypted?: boolean }[];
+    entries?: ArchiveEntry[];
     entry_count?: number; entry_count_is_exact?: boolean;
     page_count?: number; slide_count?: number;
   };
@@ -93,6 +105,7 @@ export const roleNames: Record<Role, string> = { admin: '管理员', editor: '�
 export const tenantRoleNames: Record<TenantRole, string> = { admin: '管理员', member: '成员', viewer: '只读成员' };
 export const statusNames: Record<State, string> = { queued: '排队中', running: '处理中', succeeded: '已完成', failed: '失败', cancelled: '已取消' };
 export const operations: Record<string, string> = {
+  'text.clean': '清洗文本',
   'table.xlsx_to_csv': 'Excel 转 CSV', 'image.convert': '图片转换', 'media.transcribe': 'Whisper 转写',
   'table.profile': '表格画像', 'table.clean': '清洗与质检', 'table.transform': '字段转换',
   'table.workflow': '表格质量流水线', 'table.training_export': '训练数据切分', 'table.preference_export': '偏好训练数据切分', 'table.query': '只读 SQL 分析', 'table.aggregate': '表格分组统计', 'data.synthesize': '企业数据合成',
@@ -115,6 +128,8 @@ export function sizeLabel(bytes: number) {
 }
 
 export function optionsFor(file: Asset) {
+  if (['text/plain', 'text/markdown'].includes(file.media_type) && file.size_bytes <= 4 * 1024 ** 2)
+    return ['text.clean', 'document.extract'];
   if (file.name.toLowerCase().endsWith('.xlsx')) return ['table.xlsx_to_csv', 'table.workflow', 'document.extract'];
   if (file.kind === 'table') return ['table.workflow', 'table.profile'];
   if (file.kind === 'image') {
