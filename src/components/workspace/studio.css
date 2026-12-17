@@ -990,7 +990,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 7px;
   }
-  .studio .fx-recipes a:nth-child(7) {
+  .studio .fx-recipes a:last-child:nth-child(3n + 1) {
     grid-column: 1/-1;
     flex-direction: row;
     min-height: 34px;
@@ -999,7 +999,7 @@
     border: 0;
     color: var(--ops-blue);
   }
-  .studio .fx-recipes a:nth-child(7) .fx-tool {
+  .studio .fx-recipes a:last-child:nth-child(3n + 1) .fx-tool {
     height: 24px;
     width: 24px;
     background: transparent;

@@ -8,6 +8,7 @@ import {
   Bot,
   Cable,
   CalendarClock,
+  Captions,
   ChartNoAxesColumn,
   ChevronRight,
   ClipboardCheck,
@@ -48,6 +49,7 @@ type Tool = {
   icon: LucideIcon;
   title?: string;
   recipe?: string;
+  href?: string;
   action: string;
   aliases: string;
   next?: ConsoleView;
@@ -89,6 +91,14 @@ const groups: { name: string; tools: Tool[] }[] = [
         title: '转换图片格式',
         action: '导出 PNG 或 JPG，可按长边等比缩小',
         aliases: '图片转换 改尺寸 缩放 压缩 jpeg webp png转jpg jpg转png',
+      },
+      {
+        view: 'factory',
+        href: '/subtitles',
+        icon: Captions,
+        title: '视频字幕',
+        action: '本地自动识别、校对时间轴，设置字体和动画，压制 MP4',
+        aliases: '自动字幕 长视频 硬字幕 压制 烧录 视频转文字 mp4 srt vtt whisper',
       },
       {
         view: 'factory',
@@ -320,7 +330,7 @@ function description(tool: Tool, workspace: Workspace) {
 }
 
 export function ToolGuide({ workspace, view }: { workspace: Workspace; view: ConsoleView }) {
-  const tool = groups.flatMap((group) => group.tools).find((item) => item.view === view && !item.recipe);
+  const tool = groups.flatMap((group) => group.tools).find((item) => item.view === view && !item.recipe && !item.href);
   if (!tool) return null;
   return (
     <div className="tool-guide">
@@ -435,8 +445,8 @@ export function ToolLibrary({ workspace }: { workspace: Workspace }) {
             <h2>{group.name}</h2>
             <ul>
               {group.tools.map((tool) => (
-                <li key={tool.recipe ?? tool.view}>
-                  <Link href={dashboardLink({ workspace: workspace.id, view: tool.view, recipe: tool.recipe })}>
+                <li key={tool.href ?? tool.recipe ?? tool.view}>
+                  <Link href={tool.href ?? dashboardLink({ workspace: workspace.id, view: tool.view, recipe: tool.recipe })}>
                     <tool.icon size={18} strokeWidth={1.8} aria-hidden="true" />
                     <span>
                       <strong>{tool.title ?? menuNames[tool.view]}</strong>

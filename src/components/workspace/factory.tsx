@@ -7,6 +7,7 @@ import {
   Search,
   Zap,
   Blocks,
+  Captions,
   ArrowDownToLine,
   ArrowRight,
   ArrowUp,
@@ -947,6 +948,10 @@ function Composer({
       </form>
       {!parent && !asset && !recipe && writable && (
         <section aria-label="常用加工" className="fx-recipes">
+          <Link href="/subtitles">
+            <span className="fx-tool blue"><Captions size={20} /></span>
+            <span><strong>视频字幕</strong><small>识别 · 校对 · 压制</small></span>
+          </Link>
           {recipes
             .filter((r) => available(r.id))
             .map((r) => (
@@ -1150,6 +1155,12 @@ function Result({ task, workspace, onChange }: { task: Task; workspace: Workspac
             <Eye size={15} />
             预览
           </Link>
+          {role === 'srt' && task.asset_id && (
+            <Link className="ops-link"
+              href={`/subtitles?workspace=${workspace.id}&video=${task.asset_id}&captions=${id}`}>
+              压制字幕
+            </Link>
+          )}
           {role === 'text' && writable && (
             <Link className="ops-link" href={dashboardLink({ ...scope, view: 'knowledge', asset: id })}>
               加入知识库

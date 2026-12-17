@@ -456,6 +456,11 @@ function Detail({
                 交给 Agent
               </Link>
             )}
+            {asset.data.kind === 'video' && (
+              <Link className="ops-button" href={`/subtitles?workspace=${workspace.id}&video=${id}`}>
+                <Film size={15} /> 视频字幕
+              </Link>
+            )}
             {quick.map((recipe) => (
               <Link
                 className="ops-button"

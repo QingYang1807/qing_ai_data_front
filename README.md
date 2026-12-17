@@ -33,3 +33,22 @@ Next.js 从仓库根目录的 `app/` 加载上线页面。历史设计和示例�
 `data.qingyang.ai` 继续绑定原 Vercel 项目。Vercel 的 `/api/dataops/` 路由转发至 `https://api.qingyang.ai/api/dataops/`，并从仅限生产环境的 `DATAOPS_ORIGIN_SECRET` 添加内部请求头。变量值与 VPS 生产实例一致。Vercel 配置完成后重新部署，使路由读取该变量。生产访客的会话 Cookie 仍由 `data.qingyang.ai` 接收，API 响应不缓存。
 
 本机预览和 VPS 验收镜像继续通过 `DATAOPS_BACKEND_URL` 使用内部地址。Vercel 项目由 `vercel.json` 处理外部 API 转发。
+
+## 视频字幕
+
+[打开视频字幕](https://data.qingyang.ai/subtitles)可在浏览器本地识别、校对并压制视频。工作台「全部工具」、视频文件详情和转写任务的 SRT 结果也有入口。直接选择电脑上的视频不需要登录，工作区文件仍需相应读取权限。
+
+首次运行 `npm run dev` 或 `npm run build` 会准备约 100 MB 的模型和运行时到 `public/models`。构建脚本校验固定版本的 SHA-256，可复用已校验文件。使用 Next standalone 时同时复制 `public` 与 `.next/static`，见 Dockerfile。
+
+### 验证视频字幕
+
+进入前端目录执行 `npm test`。画布像素测试需要 Chrome，可用 `CHROME_BIN` 指定路径。以下测试使用合成素材，需准备 Python Playwright、桌面 Chrome、FFmpeg 和 ffprobe。语音合成使用 macOS 的 Samantha 和 Tingting 声音。将示例端口替换为实际站点端口。
+
+```bash
+python3 scripts/check-subtitle-studio.py http://localhost:5000 /tmp/subtitle-check
+python3 scripts/check-subtitle-recognition.py http://localhost:5000
+python3 scripts/check-subtitle-encode.py
+python3 scripts/check-subtitle-encode.py --long
+```
+
+已发布版本和验证范围见[视频字幕发布说明](docs/releases/dataops-agent-v1.3.0.md)。
