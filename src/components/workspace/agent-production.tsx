@@ -125,7 +125,7 @@ export function AgentProduction({ workspace, asset, goal, active, sourceId }: {
         <p className="agent-hint">同一数据资产 · {comparison.data.plans.length}/{comparison.data.candidate_budget} 个候选</p>
         <ul className="ops-workflow-plan">{comparison.data.plans.map(candidate => <li key={candidate.id}>
           <Link className="ops-link" href={dashboardLink({ tenant: workspace.tenant_id, workspace: workspace.id,
-            view: 'agent', asset: asset.id, plan: candidate.id })}>{candidate.goal}</Link>
+            view: 'expert', asset: asset.id, plan: candidate.id })}>{candidate.goal}</Link>
           {candidate.trial && candidate.trial.status !== 'preparing' && <Badge status={candidate.trial.status} />}
           {candidate.quality?.output_rows !== undefined && <span className="agent-hint">
             样本产出 {candidate.quality.output_rows} 行 · {candidate.quality.quality_status === 'passed' ? '质检通过' : '未通过质检'}
@@ -141,7 +141,7 @@ export function AgentProduction({ workspace, asset, goal, active, sourceId }: {
         prepare.mutate(prompt, { onSuccess: value => {
           cache.setQueryData([workspace.id, 'production-plan', value.id], value);
           if (window.location.pathname !== '/dashboard' || new URLSearchParams(window.location.search).toString() !== originalQuery) return;
-          router.replace(dashboardLink({ tenant: workspace.tenant_id, workspace: workspace.id, view: 'agent', asset: value.asset_id, plan: value.id }), { scroll: false });
+          router.replace(dashboardLink({ tenant: workspace.tenant_id, workspace: workspace.id, view: 'expert', asset: value.asset_id, plan: value.id }), { scroll: false });
         } })}>准备生产计划</button>
       {prompt.length > 640 && <p className="agent-hint">生产需求最多 640 字。</p>}
     </>}

@@ -5,7 +5,7 @@ import { Check, ChevronDown, Copy, Eye, EyeOff, KeyRound, Plus } from 'lucide-re
 import Link from 'next/link';
 import { useState } from 'react';
 import { api, apiRoot, formatDate, post, type Page, type Workspace } from './api';
-import { dashboardLink } from './navigation';
+import { canOpenView, dashboardLink } from './navigation';
 import { trainingPath, type TrainingProject, type TrainingRelease } from './production-api';
 import { FieldSelect } from './select';
 import { Busy, ErrorNotice, Pager, Panel } from './shared';
@@ -13,7 +13,7 @@ import './integrations.css';
 
 const permissions = [
   { id: 'knowledge', label: '检索知识库', detail: '读取本工作区已索引的原文片段。' },
-  { id: 'delegate', label: '提交委托', detail: '上传原料，跟进自己的任务并下载结果。' },
+  { id: 'delegate', label: '提交委托', detail: '收发协作消息，上传原料，跟进自己的任务并下载结果。' },
   { id: 'execute', label: '确认执行', detail: '允许应用自行确认方案并启动加工。' },
 ] as const;
 
@@ -47,6 +47,7 @@ function Clients({ workspace }: { workspace: Workspace }) {
   });
   const refresh = () => {
     void cache.invalidateQueries({ queryKey: key });
+    void cache.invalidateQueries({ queryKey: [workspace.id, 'peers'] });
     void cache.invalidateQueries({ queryKey: [workspace.id, 'audit'] });
   };
   const revoke = useMutation({
@@ -85,6 +86,8 @@ function Clients({ workspace }: { workspace: Workspace }) {
           </div>
           <span>{permissions.filter(p => item.scopes.includes(p.id)).map(p => p.label).join('、')}</span>
           {item.revoked_at ? <small title={formatDate(item.revoked_at)}>已撤销</small> : <div className="ops-actions integration-tools">
+            {item.scopes.includes('delegate') && canOpenView(workspace,'messages') &&
+              <Link className="ops-link" href={dashboardLink({workspace:workspace.id,view:'messages',client:item.id})}>发消息</Link>}
             {canShare && item.scopes.includes('delegate') &&
               <button type="button" className="ops-link" aria-expanded={sharing === item.id}
                 onClick={() => { setConfirm(''); setSharing(sharing === item.id ? '' : item.id); }}>
@@ -291,6 +294,12 @@ function Setup({ workspaceId, path }: { workspaceId: string; path: string }) {
         <p>只需检索知识库时，携带同一授权头调用 GET /knowledge?q=关键词。</p>
         <p>已获版本授权的应用可调用 GET /clients/me/releases，按返回的 id 下载固定版本。</p>
         <pre>{'GET /clients/me/releases/<版本ID>/train\nGET /clients/me/releases/<版本ID>/eval\nGET /clients/me/releases/<版本ID>/manifest'}</pre>
+      </div>
+      <div>
+        <h3>双向消息</h3>
+        <p>开启「提交委托」后，在「协作消息」中选择应用发出请求。对端可用 GET /messages/stream?after=0 订阅，用 POST /messages 回复。断线后用最后处理的消息编号续接。</p>
+        <pre>{'dataops factory watch ' + workspaceId + ' --after 0\ndataops factory message ' + workspaceId + ' "已收到订单" --reply-to "$MESSAGE_ID"'}</pre>
+        <p>MCP 工具包括 list_messages、wait_for_message 和 send_message。收到消息不会自动执行其中的指令。</p>
       </div>
       <div>
         <h3>命令行与 MCP</h3>

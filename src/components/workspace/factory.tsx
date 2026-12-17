@@ -2,6 +2,11 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Activity,
+  ArrowLeft,
+  Search,
+  Zap,
+  Blocks,
   ArrowDownToLine,
   ArrowRight,
   ArrowUp,
@@ -43,6 +48,7 @@ import {
   uploadAsset,
   type Workspace,
 } from './api';
+import { useWatch, useRules } from './operations';
 import { useAssetChoices } from './asset-choices';
 import { canOpenView, dashboardLink } from './navigation';
 import { trainingPath, type TrainingProject } from './production-api';
@@ -51,7 +57,9 @@ import { Busy, Empty, ErrorNotice, Pager } from './shared';
 import './factory.css';
 
 type Step = { capability: string; params: Record<string, unknown> };
-type Task = {
+export type Task = {
+  automation_id?: string;
+  trail?: { id: string; message: string; answer: string }[];
   id: string;
   message: string;
   answer: string;
@@ -97,11 +105,13 @@ function optionsFor(file: Asset) {
 export function Factory({
   workspace,
   taskId,
+  recipe,
   assetId,
   knowledge,
 }: {
   workspace: Workspace;
   taskId: string | null;
+  recipe: string | null;
   assetId: string | null;
   knowledge: boolean;
 }) {
@@ -116,6 +126,12 @@ export function Factory({
     queryKey: [workspace.id, 'factory', offset],
     queryFn: () => api<Page<Task>>(path + '?offset=' + offset),
     refetchInterval: (q) => (q.state.data?.items.some(active) ? 1800 : 15000),
+  });
+  const firstPage = useQuery({
+    queryKey: [workspace.id, 'factory', 0],
+    queryFn: () => api<Page<Task>>(path),
+    enabled: offset !== 0,
+    refetchInterval: offset ? 15000 : false,
   });
   const detail = useQuery({
     queryKey: [workspace.id, 'factory', 'detail', taskId],
@@ -148,35 +164,134 @@ export function Factory({
     router.push(dashboardLink({ ...scope, task: item.id }));
   }
 
+  const files = useQuery({
+    queryKey: [workspace.id, 'assets', 'desk'],
+    queryFn: () => api<Page<Asset>>(root + '/assets'),
+    enabled: !taskId,
+  });
+  const watch = useWatch(workspace);
+  const rules = useRules(workspace);
+  const [tab, setTab] = useState('');
+  const [showAll, setShowAll] = useState(false);
+  const [keyword, setKeyword] = useState('');
+  const section = tab || (tasks.data?.items.length ? 'tasks' : 'files');
+  const query = keyword.trim().toLowerCase();
+  const history = recent.filter((t) => [t.message, t.sender, t.asset_name].join(' ').toLowerCase().includes(query));
+  const library = (files.data?.items ?? []).filter((f) => f.name.toLowerCase().includes(query));
+  const shown = showAll ? 50 : 6;
+  const latest = firstPage.data?.items ?? [];
+  const waiting = writable ? latest.filter((t) => t.status === 'proposed') : [];
+  const last = latest.find((t) => t.status === 'succeeded' && t.steps.length && !t.client_id && !t.automation_id);
+  const live = watch.data;
+  const problems = rules.data?.items.filter((r) => r.last_error) ?? [];
+  const review = todo[0];
+  const reviewLink = (project: TrainingProject) =>
+    dashboardLink({ workspace: workspace.id, view: 'production', project: project.id }) +
+    '&status=' +
+    (project.counts.reviewable ? 'mine' : 'open');
+  const reviewLabel = (project: TrainingProject) =>
+    project.counts.reviewable ? project.counts.reviewable + ' 条待复核' : project.counts.open + ' 条待标注';
+  const work = live?.workspace_jobs;
+  const href = (view: 'automations' | 'jobs' | 'assets' | 'tools' | 'expert' | 'production' | 'messages') =>
+    dashboardLink({ workspace: workspace.id, view });
+  const ruleLink = last
+    ? dashboardLink({ workspace: workspace.id, view: 'automations', task: last.id })
+    : href('automations');
+
   return (
-    <div className="factory">
-      <header className="fx-title">
-        <div>
-          <h1>数据加工厂</h1>
-          <p>{taskId ? '委托详情' : '把文件交给 Agent，或直接选择加工方式。'}</p>
-        </div>
-        {taskId ? (
-          <Link href={dashboardLink(scope)} className="ops-button">
+    <div className={'factory' + (taskId ? ' reading' : '')}>
+      {taskId ? (
+        <header className="fx-title">
+          <Link href={dashboardLink(scope)} className="ops-link">
+            <ArrowLeft size={16} />
+            返回工作台
+          </Link>
+          <h1>任务详情</h1>
+          <Link href={dashboardLink({ ...scope, fresh: '1' })} className="ops-button">
             <Plus size={16} />
-            新委托
+            新任务
           </Link>
-        ) : (
-          <Link href={dashboardLink({ workspace: workspace.id, view: 'workflows' })} className="ops-button">
-            我的工作流
-            <ChevronRight size={14} />
-          </Link>
-        )}
-      </header>
+        </header>
+      ) : (
+        <div className="studio-intro">
+          <div>
+            <h1>数据工作台</h1>
+            <p>
+              {watch.error ? (
+                '暂时无法读取运行状态，请在工厂动态中重试。'
+              ) : !live ? (
+                '正在读取工厂状态…'
+              ) : !live.worker_ready ? (
+                '加工服务暂时离线，可先准备任务。'
+              ) : problems.length ? (
+                <Link href={href('automations')}>
+                  {problems.length} 条自动化因异常暂停，查看原因 <ArrowRight size={14} />
+                </Link>
+              ) : live.failures.length ? (
+                <Link href={dashboardLink({ workspace: workspace.id, view: 'jobs', job: live.failures[0].id })}>
+                  有加工任务失败，查看原因 <ArrowRight size={14} />
+                </Link>
+              ) : waiting.length ? (
+                <Link href={dashboardLink({ ...scope, task: waiting[0].id })}>
+                  确认处理步骤 · {waiting[0].asset_name || waiting[0].message} <ArrowRight size={14} />
+                </Link>
+              ) : review ? (
+                <Link href={reviewLink(review)}>
+                  {review.name} · {reviewLabel(review)} <ArrowRight size={14} />
+                </Link>
+              ) : work?.running ? (
+                '正在处理 ' + work.running + ' 个作业。'
+              ) : live.enabled_rules ? (
+                '正在监看 ' + live.enabled_rules + ' 条自动化规则。'
+              ) : (
+                '先处理一份文件，再让 Agent 自动处理下一份。'
+              )}
+            </p>
+          </div>
+          <svg className="studio-art" aria-hidden="true" viewBox="0 0 470 115" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="ribbon">
+                <stop stopColor="#2d78fc" stopOpacity="0" />
+                <stop offset=".35" stopColor="#3c68f0" />
+                <stop offset=".74" stopColor="#7660f5" />
+                <stop offset="1" stopColor="#2cb5ca" stopOpacity=".08" />
+              </linearGradient>
+            </defs>
+            {Array.from({ length: 29 }, (_, i) => (
+              <path
+                key={i}
+                d={
+                  'M0 ' +
+                  (55 + i * 0.7) +
+                  ' C100 90 103 ' +
+                  (6 + i * 2.8) +
+                  ' 220 ' +
+                  (35 + i * 1.9) +
+                  ' S338 ' +
+                  (111 - i * 4) +
+                  ' 470 ' +
+                  (17 + i * 2.6)
+                }
+                stroke="url(#ribbon)"
+                fill="none"
+                strokeWidth={1.15}
+                opacity={0.38 + i * 0.012}
+              />
+            ))}
+          </svg>
+        </div>
+      )}
       {taskId && detail.isPending && <Busy />}
       <ErrorNotice error={detail.error} retry={() => void detail.refetch()} />
       {task && <Result key={task.id} task={task} workspace={workspace} onChange={open} />}
       <ErrorNotice error={model.error} retry={() => void model.refetch()} />
       <ErrorNotice error={caps.error} retry={() => void caps.refetch()} />
-      <ErrorNotice error={project.error} retry={() => void project.refetch()} />
       {(!taskId || (task && !task.client_id)) && (
         <Composer
-          key={[taskId, assetId, knowledge].join(':')}
+          key={[taskId, assetId, knowledge, recipe].join(':')}
           workspace={workspace}
+          first={!latest.length}
+          initialRecipe={recipe}
           assetId={assetId}
           parent={task}
           knowledge={knowledge}
@@ -186,78 +301,252 @@ export function Factory({
           writable={writable}
         />
       )}
-      {!taskId && todo.length > 0 && (
-        <div className="fx-todos">
-          <h2>待办</h2>
-          {todo.slice(0, 3).map((p) => (
-            <Link
-              key={p.id}
-              href={
-                dashboardLink({ workspace: workspace.id, view: 'production', project: p.id }) +
-                '&status=' +
-                (p.counts.reviewable ? 'mine' : 'open')
-              }
-            >
-              <Layers3 size={18} />
-              <strong>{p.name}</strong>
-              <span>
-                {p.counts.open} 待标注 · {p.counts.reviewable} 待我复核
-              </span>
-              <ArrowRight size={15} />
-            </Link>
-          ))}
+      {!taskId && (
+        <div className="studio-grid">
+          <section className="fx-history">
+            <div className="studio-tabs">
+              <button
+                aria-pressed={section === 'tasks'}
+                onClick={() => {
+                  setTab('tasks');
+                  setOffset(0);
+                  setKeyword('');
+                  setShowAll(false);
+                }}
+              >
+                最近任务
+              </button>
+              <button
+                aria-pressed={section === 'files'}
+                onClick={() => {
+                  setTab('files');
+                  setKeyword('');
+                  setShowAll(false);
+                }}
+              >
+                最近文件
+              </button>
+              <label>
+                <Search size={15} />
+                <input
+                  value={keyword}
+                  aria-label="搜索本页"
+                  placeholder="搜索本页"
+                  onChange={(e) => setKeyword(e.target.value)}
+                />
+              </label>
+              {section === 'tasks' && (
+                <select aria-label="筛选本页任务" value={filter} onChange={(e) => setFilter(e.target.value)}>
+                  <option value="all">全部</option>
+                  <option value="apps">来自应用</option>
+                  <option value="proposed">待确认</option>
+                  <option value="failed">失败</option>
+                </select>
+              )}
+            </div>
+            {section === 'tasks' ? (
+              <>
+                {tasks.isPending && <Busy />}
+                <ErrorNotice error={tasks.error} retry={() => void tasks.refetch()} />
+                {tasks.data && !history.length && (
+                  <Empty title={query || filter !== 'all' ? '本页没有匹配的任务' : '还没有任务'}>
+                    处理进度和结果会保存在这里。
+                  </Empty>
+                )}
+                {history.slice(0, shown).map((item) => (
+                  <Link key={item.id} className="fx-task" href={dashboardLink({ ...scope, task: item.id })}>
+                    <span className="fx-symbol">
+                      {item.automation_id ? (
+                        <Zap size={17} />
+                      ) : item.client_id ? (
+                        <Bot size={17} />
+                      ) : item.asset_id ? (
+                        <Files size={17} />
+                      ) : (
+                        <Sparkles size={16} />
+                      )}
+                    </span>
+                    <div>
+                      <strong>{item.message}</strong>
+                      <small>{[item.sender, item.asset_name].filter(Boolean).join('  /  ')}</small>
+                    </div>
+                    <span className={'fx-status fx-' + item.status}>{states[item.status]}</span>
+                    <time>{formatDate(item.created_at)}</time>
+                    <ChevronRight size={15} />
+                  </Link>
+                ))}
+                {tasks.data && showAll && (
+                  <Pager offset={offset} next={tasks.data.next_offset} setOffset={setOffset} />
+                )}
+                {(history.length > 6 || tasks.data?.next_offset != null || showAll) && (
+                  <button
+                    className="studio-more"
+                    onClick={() => {
+                      setOffset(0);
+                      setShowAll(!showAll);
+                    }}
+                  >
+                    {showAll ? '收起' : '查看全部任务'}
+                    <ChevronRight size={14} />
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                {files.isPending && <Busy />}
+                <ErrorNotice error={files.error} retry={() => void files.refetch()} />
+                {files.data && !library.length && (
+                  <Empty title={query ? '本页没有匹配的文件' : '添加第一份文件'}>
+                    {writable ? '拖入文件，或先用上方的示例表格体验一次清洗。' : '工作区暂无可用文件。'}
+                  </Empty>
+                )}
+                {library.slice(0, 6).map((file) => (
+                  <div className="studio-file" key={file.id}>
+                    <span className={'fx-symbol ' + file.kind}>
+                      {file.kind === 'table' ? (
+                        <FileSpreadsheet size={18} />
+                      ) : file.kind === 'image' ? (
+                        <ImageIcon size={18} />
+                      ) : (
+                        <FileText size={18} />
+                      )}
+                    </span>
+                    <Link href={dashboardLink({ workspace: workspace.id, view: 'assets', asset: file.id })}>
+                      <strong>{file.name}</strong>
+                      <small>
+                        {sizeLabel(file.size_bytes)}　{formatDate(file.created_at)}
+                      </small>
+                    </Link>
+                    <Link className="ops-link" href={dashboardLink({ ...scope, asset: file.id })}>
+                      交给 Agent <ArrowRight size={14} />
+                    </Link>
+                  </div>
+                ))}
+                {library.length > 0 && (
+                  <Link className="studio-more" href={href('assets')}>
+                    查看所有文件 <ChevronRight size={14} />
+                  </Link>
+                )}
+              </>
+            )}
+          </section>
+          <aside className="studio-side">
+            <section>
+              <h2>
+                <Activity size={17} />
+                工厂动态{' '}
+                <Link href={href('jobs')}>
+                  运行记录 <ChevronRight size={13} />
+                </Link>
+              </h2>
+              <ErrorNotice error={watch.error} retry={() => void watch.refetch()} />
+              {work && (
+                <div className="studio-counters">
+                  <span>
+                    <strong>{work.queued + work.running}</strong>进行中
+                  </span>
+                  <span>
+                    <strong>{work.completed_24h}</strong>24h 完成
+                  </span>
+                  <span>
+                    <strong>{work.failed_24h}</strong>24h 失败
+                  </span>
+                </div>
+              )}
+              {live?.failures.map((f) => (
+                <Link
+                  className="studio-notice warn"
+                  key={f.id}
+                  href={dashboardLink({ workspace: workspace.id, view: 'jobs', job: f.id })}
+                >
+                  {operations[f.operation] ?? f.operation}失败 · 查看原因
+                  <ChevronRight size={14} />
+                </Link>
+              ))}
+              <ErrorNotice error={project.error} retry={() => void project.refetch()} />
+              {problems.map((rule) => (
+                <Link
+                  className="studio-notice warn"
+                  key={rule.id}
+                  href={dashboardLink({ workspace: workspace.id, view: 'automations', rule: rule.id })}
+                >
+                  {rule.name} 已暂停 · 检查原因
+                  <ChevronRight size={14} />
+                </Link>
+              ))}
+              {waiting.slice(0, 3).map((t) => (
+                <Link key={t.id} className="studio-notice" href={dashboardLink({ ...scope, task: t.id })}>
+                  <div>
+                    <b>等待确认</b>
+                    <small>{t.message}</small>
+                  </div>
+                  <ChevronRight size={15} />
+                </Link>
+              ))}
+              {todo.slice(0, 3).map((p) => (
+                <Link key={p.id} className="studio-notice" href={reviewLink(p)}>
+                  <div>
+                    <b>{reviewLabel(p)}</b>
+                    <small>{p.name}</small>
+                  </div>
+                  <ChevronRight size={15} />
+                </Link>
+              ))}
+            </section>
+            <section>
+              <h2>
+                <Zap size={17} />
+                自动化{' '}
+                <Link href={href('automations')}>
+                  管理 <ChevronRight size={13} />
+                </Link>
+              </h2>
+              <ErrorNotice error={rules.error} retry={() => void rules.refetch()} />
+              {rules.data?.items.slice(0, 3).map((rule) => (
+                <Link
+                  key={rule.id}
+                  className="studio-notice"
+                  href={dashboardLink({ workspace: workspace.id, view: 'automations', rule: rule.id })}
+                >
+                  <div>
+                    <b>{rule.name}</b>
+                    <small>
+                      {rule.enabled
+                        ? rule.trigger === 'upload'
+                          ? '等待新文件'
+                          : '每 ' + rule.interval_minutes + ' 分钟'
+                        : '已暂停'}{' '}
+                      · 运行 {rule.run_count} 次
+                    </small>
+                  </div>
+                  <ChevronRight size={15} />
+                </Link>
+              ))}
+              {rules.data && !rules.data.items.length && (
+                <p>
+                  {last
+                    ? '把「' + last.asset_name + '」的处理步骤保存下来。以后同类文件上传时，Agent 会自动处理。'
+                    : '先完成一次文件处理，再选择「设为自动化」。下次收到同类文件时，Agent 就能自动处理。'}
+                </p>
+              )}
+              {writable && (
+                <Link className="ops-link" href={ruleLink}>
+                  {last ? '复用上次流程' : '查看自动化'}
+                  <ArrowRight size={14} />
+                </Link>
+              )}
+            </section>
+          </aside>
         </div>
       )}
-      <section className="fx-history">
-        <header>
-          <h2>最近委托</h2>
-          <select aria-label="筛选本页委托" value={filter} onChange={(e) => setFilter(e.target.value)}>
-            <option value="all">全部委托</option>
-            <option value="apps">应用委托</option>
-            <option value="proposed">待确认</option>
-            <option value="failed">失败</option>
-          </select>
-        </header>
-        {tasks.isPending && <Busy />}
-        <ErrorNotice error={tasks.error} retry={() => void tasks.refetch()} />
-        {tasks.data && !recent.length && (
-          <Empty title={filter === 'all' ? '还没有委托' : '本页没有匹配的委托'}>
-            {filter === 'all' ? (
-              '上传一份文件开始处理，进度和结果会保存在这里。'
-            ) : (
-              <button className="ops-link" onClick={() => setFilter('all')}>
-                查看全部
-              </button>
-            )}
-          </Empty>
-        )}
-        {recent.map((item) => (
-          <Link
-            aria-current={item.id === taskId ? 'page' : undefined}
-            key={item.id}
-            className="fx-task"
-            href={dashboardLink({ ...scope, task: item.id })}
-          >
-            <span className="fx-symbol">
-              {item.client_id ? <Bot size={18} /> : item.asset_id ? <Files size={18} /> : <Sparkles size={17} />}
-            </span>
-            <div>
-              <strong>{item.message}</strong>
-              <small>{[item.sender, item.asset_name].filter(Boolean).join('  /  ')}</small>
-            </div>
-            <span className={'fx-status fx-' + item.status}>{states[item.status]}</span>
-            <time>{formatDate(item.created_at)}</time>
-            <ChevronRight size={16} />
-          </Link>
-        ))}
-        {tasks.data && <Pager offset={offset} next={tasks.data.next_offset} setOffset={setOffset} />}
-      </section>
     </div>
   );
 }
 
 function Composer({
   workspace,
+  initialRecipe,
+  first,
   assetId,
   parent,
   model,
@@ -268,7 +557,9 @@ function Composer({
 }: {
   workspace: Workspace;
   assetId: string | null;
+  first: boolean;
   parent?: Task;
+  initialRecipe: string | null;
   model?: string | null;
   knowledge: boolean;
   caps?: Capability[];
@@ -282,7 +573,7 @@ function Composer({
   const [search, setSearch] = useState(knowledge);
   const [pick, setPick] = useState(false);
   const [file, setFile] = useState<Asset>();
-  const [recipe, setRecipe] = useState('');
+  const [recipe, setRecipe] = useState(recipes.find((r) => r.id === initialRecipe)?.id ?? '');
   const [drag, setDrag] = useState(false);
   const [format, setFormat] = useState('jpg');
   const [edge, setEdge] = useState('');
@@ -304,6 +595,7 @@ function Composer({
     mutationFn: (file: File) => uploadAsset(root + '/assets', file),
     onSuccess: (result) => {
       setFile(result);
+      if (recipe && !optionsFor(result).includes(recipe)) setRecipe('');
       setPick(false);
       void cache.invalidateQueries({ queryKey: [workspace.id, 'assets'] });
     },
@@ -348,7 +640,39 @@ function Composer({
       submit(item);
     },
   });
-  const working = upload.isPending || create.isPending;
+  const sample = useMutation({
+    mutationFn: async () => {
+      const file = new File(
+        ['订单号,地区,金额\nA102,上海,196\nA103,杭州,280\nA102,上海,196\nA104,北京,\nA105,成都,128\n'],
+        '示例订单.csv',
+        { type: 'text/csv' },
+      );
+      const data = await uploadAsset(root + '/assets', file);
+      setFile(data);
+      setRecipe('table.workflow');
+      setPick(false);
+      void cache.invalidateQueries({ queryKey: [workspace.id, 'assets'] });
+      return data;
+    },
+  });
+  const working = sample.isPending || upload.isPending || create.isPending;
+  const sampleButton = !asset &&
+    !parent &&
+    !recipe &&
+    writable &&
+    !message &&
+    !search &&
+    available('table.workflow') && (
+      <button
+        className="studio-sample"
+        type="button"
+        title="添加 5 行示例订单并预选清洗步骤"
+        disabled={working}
+        onClick={() => sample.mutate()}
+      >
+        试用示例表格
+      </button>
+    );
   const ready = recipe ? !!asset && choices.includes(recipe) && writable : !!message.trim() && !!model;
   function choose(id: string) {
     setRecipe(id);
@@ -382,11 +706,16 @@ function Composer({
           </span>
           <strong>DataOps Agent</strong>
           <small>{model ?? (model === null ? '模型未连接，请选择加工方式' : '')}</small>
-          {!recipe && !parent && !asset && !search && model && !message && (
-            <button type="button" className="ops-link" onClick={(event) => {
-              setMessage('最近的委托进度如何？有哪些待确认、失败或待我复核的事项？');
-              event.currentTarget.form?.querySelector('textarea')?.focus();
-            }}>
+          {first && sampleButton}
+          {(!first || !sampleButton) && !recipe && !parent && !asset && !search && model && !message && (
+            <button
+              type="button"
+              className="ops-link"
+              onClick={(event) => {
+                setMessage('最近的委托进度如何？有哪些待确认、失败或待我复核的事项？');
+                event.currentTarget.form?.querySelector('textarea')?.focus();
+              }}
+            >
               问问进度
             </button>
           )}
@@ -407,7 +736,9 @@ function Composer({
                 ? '请上传文件，选择下方工具直接加工。'
                 : parent
                   ? '继续追问这个任务，或说明下一步…'
-                  : '拖入文件，告诉我你想得到什么。例如，把这份 Excel 去重并检查缺失值…'
+                  : asset
+                    ? '希望怎么处理这份文件？也可以直接选择下方操作。'
+                    : '拖入文件，或告诉我你的目标。比如，把这份 Excel 去重并检查缺失值…'
             }
             disabled={model === null}
             onChange={(e) => setMessage(e.target.value)}
@@ -486,7 +817,11 @@ function Composer({
             placeholder="搜索文件名"
             loading={selection.loading}
             onOpenChange={selection.setOpen}
-            options={(selection.items ?? []).map((f) => ({ id: f.id, label: f.name, detail: formatDate(f.created_at) }))}
+            options={(selection.items ?? []).map((f) => ({
+              id: f.id,
+              label: f.name,
+              detail: formatDate(f.created_at),
+            }))}
             onChange={(id) => {
               setFile(selection.items?.find((f) => f.id === id));
               setPick(false);
@@ -496,20 +831,31 @@ function Composer({
         {asset && writable && (
           <div className="fx-choices">
             {choices.map((id) => (
-              <button type="button" key={id} aria-pressed={id === recipe} onClick={() => choose(id === recipe ? '' : id)}>
+              <button
+                type="button"
+                key={id}
+                aria-pressed={id === recipe}
+                onClick={() => choose(id === recipe ? '' : id)}
+              >
                 {operations[id]}
               </button>
             ))}
             {['table', 'text'].includes(asset.kind) && canOpenView(workspace, 'production') && (
-              <Link href={dashboardLink({ workspace: workspace.id, view: 'production', asset: asset.id })}>制作训练集</Link>
+              <Link href={dashboardLink({ workspace: workspace.id, view: 'production', asset: asset.id })}>
+                制作训练集
+              </Link>
             )}
             {asset.kind === 'text' && (
-              <Link href={dashboardLink({ workspace: workspace.id, view: 'knowledge', asset: asset.id })}>加入知识库</Link>
+              <Link href={dashboardLink({ workspace: workspace.id, view: 'knowledge', asset: asset.id })}>
+                加入知识库
+              </Link>
             )}
             {recipe && !choices.includes(recipe) && <span role="alert">所选文件不适用，请更换加工方式或文件。</span>}
           </div>
         )}
-        <ErrorNotice error={create.error ?? upload.error ?? existing.error ?? (pick ? selection.error : null)} />
+        <ErrorNotice
+          error={sample.error ?? create.error ?? upload.error ?? existing.error ?? (pick ? selection.error : null)}
+        />
         <div className="fx-toolbar">
           {writable && (
             <>
@@ -532,7 +878,7 @@ function Composer({
           )}
           <button className="fx-mini" type="button" aria-pressed={pick} onClick={() => setPick(!pick)}>
             <FolderOpen size={16} />
-            资产库
+            选已有文件
           </button>
           {!recipe && (
             <button className="fx-mini" type="button" aria-pressed={search} onClick={() => setSearch(!search)}>
@@ -540,6 +886,7 @@ function Composer({
               {search ? '已启用知识库' : '知识库'}
             </button>
           )}
+          {!first && sampleButton}
           <button className="ops-button ops-primary" type="submit" disabled={!ready || working}>
             {create.isPending ? '处理中…' : recipe ? '开始加工' : '发送'}
             {recipe ? <Play size={14} /> : <ArrowUp size={17} />}
@@ -547,11 +894,13 @@ function Composer({
         </div>
         {!recipe && (search || message) && (
           <small>
-            将向 {model || '配置的模型'} 发送对话{asset || parent?.asset_id ? '、文件信息' : !search ? '、工作区进度统计' : ''}{search ? '和命中的知识片段' : ''}。执行前可确认步骤。
+            将向 {model || '配置的模型'} 发送对话
+            {asset || parent?.asset_id ? '、文件信息' : !search ? '、工作区进度统计' : ''}
+            {search ? '和命中的知识片段' : ''}。执行前可确认步骤。
           </small>
         )}
       </form>
-      {!parent && writable && (
+      {!parent && !asset && !recipe && writable && (
         <section aria-label="常用加工" className="fx-recipes">
           {recipes
             .filter((r) => available(r.id))
@@ -572,7 +921,35 @@ function Composer({
                 </span>
               </button>
             ))}
+          {canOpenView(workspace, 'production') && (
+            <Link href={dashboardLink({ workspace: workspace.id, view: 'production' })}>
+              <span className="fx-tool purple">
+                <Layers3 size={19} />
+              </span>
+              <span>
+                <strong>制作训练集</strong>
+                <small>标注 · 复核 · 交付</small>
+              </span>
+            </Link>
+          )}
+          <Link href={dashboardLink({ workspace: workspace.id, view: 'tools' })}>
+            <span className="fx-tool blue">
+              <Blocks size={19} />
+            </span>
+            <span>
+              <strong>全部工具</strong>
+              <small>搜索更多操作</small>
+            </span>
+          </Link>
         </section>
+      )}
+      {asset && writable && (
+        <Link
+          className="studio-expert"
+          href={dashboardLink({ workspace: workspace.id, view: 'expert', asset: asset.id })}
+        >
+          需要自定义清洗规则或试跑发布？进入高级处理 <ArrowRight size={13} />
+        </Link>
       )}
     </div>
   );
@@ -585,10 +962,23 @@ function Result({ task, workspace, onChange }: { task: Task; workspace: Workspac
     mutationFn: () => api<Task>(root + '/factory/tasks/' + task.id + '/execute', post({ confirm: true })),
     onSuccess: onChange,
   });
-  const outputs = Object.entries(task.run?.outputs ?? {});
+  const cleaned = !!task.run?.outputs.quality;
+  const outputs = Object.entries(task.run?.outputs ?? {}).sort(
+    ([a], [b]) => Number(b === 'dataset') - Number(a === 'dataset'),
+  );
   const writable = workspace.role !== 'viewer';
   return (
     <article className="fx-result">
+      {!!task.trail?.length && (
+        <div className="studio-trail">
+          {task.trail.map((t) => (
+            <Link key={t.id} href={dashboardLink({ ...scope, view: 'factory', task: t.id })}>
+              <b>{t.message}</b>
+              <p>{t.answer}</p>
+            </Link>
+          ))}
+        </div>
+      )}
       <header>
         <h2>{task.message}</h2>
         <span className={'fx-status fx-' + task.status}>{states[task.status]}</span>
@@ -665,11 +1055,45 @@ function Result({ task, workspace, onChange }: { task: Task; workspace: Workspac
       })}
       {active(task) && <Busy label="正在运行工作流，离开页面后会继续加工" />}
       {task.run?.error && <p role="alert">{task.run.error.message ?? task.run.error.code}</p>}
-      {task.status === 'succeeded' && <p role="status">加工完成，已保存 {outputs.length} 份产物。</p>}
+      {task.status === 'succeeded' && (
+        <div className="studio-finished">
+          <p role="status">
+            <Check size={16} />
+            已完成，保存了 {outputs.length} 份产物
+          </p>
+          {writable && (
+            <Link
+              className="ops-button"
+              href={dashboardLink({
+                ...scope,
+                view: 'automations',
+                task: task.automation_id ? undefined : task.id,
+                rule: task.automation_id,
+              })}
+            >
+              <Zap size={15} />
+              {task.automation_id ? '查看自动化' : '设为自动化'}
+            </Link>
+          )}
+        </div>
+      )}
+      {task.status === 'succeeded' && task.run?.outputs.quality && (
+        <Quality workspace={workspace} id={task.run.outputs.quality} />
+      )}
+      {task.status === 'failed' && task.asset_id && (
+        <Link className="ops-link" href={dashboardLink({ ...scope, view: 'factory', asset: task.asset_id })}>
+          用原文件重新设置步骤 <ArrowRight size={14} />
+        </Link>
+      )}
+      {task.client_id && canOpenView(workspace, 'messages') && (
+        <Link className="ops-link" href={dashboardLink({ ...scope, view: 'messages', client: task.client_id })}>
+          联系提交任务的 Agent <ArrowRight size={14} />
+        </Link>
+      )}
       {outputs.map(([role, id]) => (
         <div className="fx-output" key={role}>
           <Link className="ops-link" href={dashboardLink({ ...scope, view: 'assets', asset: id })}>
-            {outputNames[role] ?? role}
+            {role === 'dataset' && cleaned ? '清洗后的数据' : (outputNames[role] ?? role)}
           </Link>
           {role === 'text' && writable && (
             <Link className="ops-link" href={dashboardLink({ ...scope, view: 'knowledge', asset: id })}>
@@ -684,9 +1108,12 @@ function Result({ task, workspace, onChange }: { task: Task; workspace: Workspac
           <Link className="ops-link" href={dashboardLink({ ...scope, view: 'factory', asset: id })}>
             继续加工
           </Link>
-          <a className="ops-button" href={apiRoot + root + '/assets/' + id + '/content'}>
+          <a
+            className={role === 'dataset' && cleaned ? 'ops-button ops-primary' : 'ops-button'}
+            href={apiRoot + root + '/assets/' + id + '/content'}
+          >
             <ArrowDownToLine size={14} />
-            下载
+            {role === 'dataset' && cleaned ? '下载清洗结果' : '下载'}
           </a>
         </div>
       ))}
@@ -706,5 +1133,22 @@ function Result({ task, workspace, onChange }: { task: Task; workspace: Workspac
         )}
       </div>
     </article>
+  );
+}
+
+function Quality({ workspace, id }: { workspace: Workspace; id: string }) {
+  const report = useQuery({
+    queryKey: [workspace.id, 'quality-summary', id],
+    queryFn: () =>
+      api<{ input_rows: number; output_rows: number; duplicate_rows: number; quality_status: string }>(
+        '/workspaces/' + workspace.id + '/assets/' + id + '/content',
+      ),
+  });
+  if (!report.data || typeof report.data.input_rows !== 'number') return null;
+  return (
+    <p className="studio-quality">
+      输入 {report.data.input_rows} 行　·　保留 {report.data.output_rows} 行　·　重复 {report.data.duplicate_rows}{' '}
+      行　·　{report.data.quality_status === 'passed' ? '质检通过' : '请查看质量报告'}
+    </p>
   );
 }

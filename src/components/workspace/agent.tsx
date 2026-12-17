@@ -87,8 +87,8 @@ export function Agent({ workspace, initialAsset, active }: { workspace: Workspac
     <section className="agent-conversation" aria-labelledby="agent-title">
       <header className="agent-heading">
         <div className="agent-glyph"><Sparkles size={22} aria-hidden="true" /></div>
-        <div><h1 id="agent-title">今天要处理什么数据？</h1>
-          {canAssets && <p>{canSubmit ? '添加文件，描述目标。运行前可以核对操作和参数。' : '选择文件，再描述你的分析目标。'}</p>}
+        <div><h1 id="agent-title">{canSubmit?'高级处理':'数据问答'}</h1>
+          {canAssets && <p>{canSubmit ? '选择表格，先试跑清洗规则，再决定是否发布。' : '选择文件，再描述你的分析目标。'}</p>}
         </div>
         {!!exchanges.length && <button className="ops-button ops-icon agent-reset" type="button" title="新对话"
           aria-label="新对话" disabled={ask.isPending} onClick={() => { setExchanges([]); setPrompt(''); ask.reset(); editor.current?.focus(); }}>
