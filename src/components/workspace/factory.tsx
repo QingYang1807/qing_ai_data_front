@@ -37,6 +37,7 @@ import {
   api,
   apiRoot,
   type Asset,
+  type AssetPreview,
   type Capability,
   canIndex,
   canTrain,
@@ -1007,6 +1008,7 @@ function Result({ task, workspace, onChange }: { task: Task; workspace: Workspac
     onSuccess: onChange,
   });
   const cleaned = !!task.run?.outputs.quality;
+  const textCleaned = task.steps.some((step) => step.capability === 'text.clean');
   const outputs = Object.entries(task.run?.outputs ?? {}).sort(
     ([a], [b]) => Number(b === 'dataset') - Number(a === 'dataset'),
   );
@@ -1042,7 +1044,7 @@ function Result({ task, workspace, onChange }: { task: Task; workspace: Workspac
           </Link>
         )}
       </div>
-      {(task.model || task.status === 'answered' || task.steps.some((step) => step.capability === 'text.clean')) && (
+      {(task.model || task.status === 'answered' || textCleaned) && (
         <p>
           <Sparkles size={16} />
           {task.answer}
@@ -1124,6 +1126,9 @@ function Result({ task, workspace, onChange }: { task: Task; workspace: Workspac
       {task.status === 'succeeded' && task.run?.outputs.quality && (
         <Quality workspace={workspace} id={task.run.outputs.quality} />
       )}
+      {task.status === 'succeeded' && textCleaned && task.run?.outputs.text && (
+        <CleanPreview workspace={workspace} id={task.run.outputs.text} />
+      )}
       {task.status === 'failed' && task.asset_id && (
         <Link className="ops-link" href={dashboardLink({ ...scope, view: 'factory', asset: task.asset_id })}>
           用原文件重新设置步骤 <ArrowRight size={14} />
@@ -1137,7 +1142,9 @@ function Result({ task, workspace, onChange }: { task: Task; workspace: Workspac
       {outputs.map(([role, id]) => (
         <div className="fx-output" key={role}>
           <Link className="ops-link" href={dashboardLink({ ...scope, view: 'assets', asset: id })}>
-            {role === 'dataset' && cleaned ? '清洗后的数据' : (outputNames[role] ?? role)}
+            {textCleaned && role === 'text'
+              ? '清洗后的文本'
+              : role === 'dataset' && cleaned ? '清洗后的数据' : (outputNames[role] ?? role)}
           </Link>
           <Link className="ops-button" href={dashboardLink({ ...scope, view: 'assets', asset: id })}>
             <Eye size={15} />
@@ -1184,15 +1191,45 @@ function Result({ task, workspace, onChange }: { task: Task; workspace: Workspac
   );
 }
 
+function CleanPreview({ workspace, id }: { workspace: Workspace; id: string }) {
+  const sample = useQuery({
+    queryKey: [workspace.id, 'clean-sample', id],
+    queryFn: ({ signal }) =>
+      api<AssetPreview>('/workspaces/' + workspace.id + '/assets/' + id + '/preview?limit=500', { signal }),
+  });
+  if (!sample.data?.data.text) return null;
+  return (
+    <section className="fx-clean-sample">
+      <strong>清洗结果</strong>
+      <pre>{sample.data.data.text}</pre>
+      {sample.data.data.has_more && (
+        <Link className="ops-link" href={dashboardLink({ workspace: workspace.id, view: 'assets', asset: id })}>
+          查看全文 <ArrowRight size={14} />
+        </Link>
+      )}
+    </section>
+  );
+}
+
 function Quality({ workspace, id }: { workspace: Workspace; id: string }) {
   const report = useQuery({
     queryKey: [workspace.id, 'quality-summary', id],
     queryFn: () =>
-      api<{ input_rows: number; output_rows: number; duplicate_rows: number; quality_status: string }>(
+      api<
+        | { input_rows: number; output_rows: number; duplicate_rows: number; quality_status: string }
+        | { input_lines: number; output_lines: number; blank_lines: number; adjacent_duplicates: number }
+      >(
         '/workspaces/' + workspace.id + '/assets/' + id + '/content',
       ),
   });
-  if (!report.data || typeof report.data.input_rows !== 'number') return null;
+  if (!report.data) return null;
+  if ('input_lines' in report.data) return (
+    <p className="studio-quality">
+      输入 {report.data.input_lines} 行，保留 {report.data.output_lines} 行，移除 {report.data.blank_lines} 个空行和{' '}
+      {report.data.adjacent_duplicates} 个相邻重复行。原件已保留。
+    </p>
+  );
+  if (typeof report.data.input_rows !== 'number') return null;
   return (
     <p className="studio-quality">
       输入 {report.data.input_rows} 行　·　保留 {report.data.output_rows} 行　·　重复 {report.data.duplicate_rows}{' '}
