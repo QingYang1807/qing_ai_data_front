@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
-  experimental: { cpus: 2 },
+  experimental: { cpus: 2, proxyClientMaxBodySize: '256mb' },
   poweredByHeader: false,
   async rewrites() {
     const backend = process.env.DATAOPS_BACKEND_URL;

@@ -29,12 +29,12 @@ export default function Login() {
     <div className="ops-login-top"><Brand /></div>
     <div className="ops-login-layout">
       <div className="ops-login-intro">
-        <h1>AI 数据处理平台</h1>
-        <p>在同一个工作区整理原始数据、检查质量并发布可追溯的数据集。</p>
+        <h1>数据加工厂</h1>
+        <p>把文档、表格、图片或录音交给 DataOps Agent，跟进任务并取回结果。</p>
         <ul>
-          <li><Database size={19} aria-hidden="true" />文件接入与数据预览</li>
-          <li><GitBranch size={19} aria-hidden="true" />处理、质检与版本追溯</li>
-          <li><ShieldCheck size={19} aria-hidden="true" />成员权限与操作审计</li>
+          <li><Database size={19} aria-hidden="true" />文档提取、语音转写和表格清洗</li>
+          <li><GitBranch size={19} aria-hidden="true" />制作训练集与评测集，追溯每个版本</li>
+          <li><ShieldCheck size={19} aria-hidden="true" />为应用和 Agent 授权访问数据</li>
         </ul>
       </div>
       <section className="ops-login-card" aria-labelledby="login-title">

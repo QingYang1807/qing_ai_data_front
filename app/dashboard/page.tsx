@@ -3,9 +3,13 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChartNoAxesColumn, Building2, ClipboardCheck, Database, FolderOpen, Inbox, LayoutDashboard, ListChecks, LogOut, Plus, ShieldCheck, SlidersHorizontal, Sparkles, Workflow } from 'lucide-react';
+import { Menu, BookOpenText, Cable, Layers3, ChartNoAxesColumn, Building2, ClipboardCheck, Database, FolderOpen, Inbox, LayoutDashboard, ListChecks, LogOut, Plus, ShieldCheck, SlidersHorizontal, Sparkles, Workflow } from 'lucide-react';
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
 import { api, ApiError, post, roleNames, type Tenant, tenantRoleNames, type Workspace } from '@/components/workspace/api';
+import { Factory } from '@/components/workspace/factory';
+import { Knowledge } from '@/components/workspace/knowledge';
+import { Integrations } from '@/components/workspace/integrations';
+import { Production } from '@/components/workspace/production';
 import { Brand, Busy, Empty, ErrorNotice } from '@/components/workspace/shared';
 import { Products } from '@/components/workspace/products';
 import { Crawlers } from '@/components/workspace/crawlers';
@@ -23,10 +27,14 @@ import { FieldSelect } from '@/components/workspace/select';
 import { Workflows } from '@/components/workspace/workflows';
 import { Operators } from '@/components/workspace/operators';
 import { Datasets, Governance, Overview } from '@/components/workspace/sections';
-import { canOpenView, consoleSections, dashboardLink, menuNames, resolveDashboard, type ConsoleView } from '@/components/workspace/navigation';
+import { canOpenView, sections, consoleSections, dashboardLink, menuNames, resolveDashboard, type ConsoleView } from '@/components/workspace/navigation';
 import { TenantSettings } from '@/components/workspace/tenant';
 
 const sectionDetails = {
+  factory: { icon: Sparkles, description: '' },
+  production: { icon: Layers3, description: '' },
+  knowledge: { icon: BookOpenText, description: '' },
+  integrations: { icon: Cable, description: '' },
   overview: { icon: LayoutDashboard, description: '查看当前工作区的运行状态。' },
   assets: { icon: FolderOpen, description: '上传、预览与追溯原始文件和处理产物。' },
   jobs: { icon: ListChecks, description: '查看处理任务的执行状态和产物记录。' },
@@ -38,7 +46,7 @@ const sectionDetails = {
   schedules: { icon: Inbox, description: '' },
   'private-media': { icon: ListChecks, description: '' },
   sources: { icon: Inbox, description: '' },
-  annotations: { icon: ClipboardCheck, description: '' },
+  annotations: { icon: ClipboardCheck, description: '标注两条记录是否属于同一实体。问答样本请前往训练集与评测集。' },
   sql: { icon: Database, description: '' },
   analysis: { icon: ChartNoAxesColumn, description: '' },
   governance: { icon: ShieldCheck, description: '管理工作区成员，查阅操作记录。' },
@@ -52,6 +60,7 @@ function Workbench() {
   const router = useRouter();
   const params = useSearchParams();
   const client = useQueryClient();
+  const [drawer, setDrawer] = useState(false);
   const account = useQuery({ queryKey: ['session'], queryFn: () => api<{ username: string }>('/session') });
   const tenants = useQuery({
     queryKey: ['tenants'], queryFn: () => api<{ items: Tenant[] }>('/tenants'), enabled: !!account.data,
@@ -102,12 +111,14 @@ function Workbench() {
   return <div className="ops-shell">
     <a href="#workspace-content" className="ops-skip">跳到工作台内容</a>
     <header className="ops-topbar">
+      {route?.view !== 'agent' && <button type="button" className="ops-button ops-icon fx-mobile-menu" aria-label="工作区菜单"
+        aria-expanded={drawer} onClick={()=>setDrawer(!drawer)}><Menu size={17}/></button>}
       <Brand href={dashboardLink(scope)} />
       {(canAgent || route?.consoleView) && <nav className="ops-mode-switch" aria-label="工作台模式">
         {canAgent && <Link href={dashboardLink({ ...focus, view: 'agent', console: route?.consoleView })}
-          aria-current={route?.view === 'agent' ? 'page' : undefined}><Sparkles size={15} aria-hidden="true" />Agent</Link>}
+          aria-current={route?.view === 'agent' ? 'page' : undefined}><Sparkles size={15} aria-hidden="true" />对话助手</Link>}
         {route?.consoleView && <Link href={dashboardLink({ ...focus, view: route.consoleView })}
-          aria-current={isConsole ? 'page' : undefined}><LayoutDashboard size={15} aria-hidden="true" />业务控制台</Link>}
+          aria-current={isConsole ? 'page' : undefined}><LayoutDashboard size={15} aria-hidden="true" />工作台</Link>}
       </nav>}
       <div className="ops-top-actions">
         <span className="ops-account" title={account.data.username}>{account.data.username}</span>
@@ -116,7 +127,7 @@ function Workbench() {
         </button>
       </div>
     </header>
-    {route && tenants.data ? <DashboardContent route={route} tenants={tenants.data.items} username={account.data.username}
+    {route && tenants.data ? <DashboardContent drawer={drawer} close={()=>setDrawer(false)} route={route} tenants={tenants.data.items} username={account.data.username}
       logoutError={logout.error} asset={asset} job={job} operator={operator} run={run} section={isConsole} /> : <main id="workspace-content" className="ops-page">
       <ErrorNotice error={logout.error} />
       {(tenants.isPending || workspaces.isPending) && <Busy label="正在加载租户和工作区" />}
@@ -126,11 +137,12 @@ function Workbench() {
   </div>;
 }
 
-function DashboardContent({ route, tenants, username, logoutError, asset, job, operator, run, section }: {
-  route: ReturnType<typeof resolveDashboard>; tenants: Tenant[]; username: string; logoutError: Error | null;
+function DashboardContent({ drawer, close, route, tenants, username, logoutError, asset, job, operator, run, section }: {
+  drawer:boolean; close:()=>void; route: ReturnType<typeof resolveDashboard>; tenants: Tenant[]; username: string; logoutError: Error | null;
   asset: string | null; job: string | null; operator: string | null; run: string | null; section: ConsoleView | undefined;
 }) {
   const router = useRouter();
+  const params = useSearchParams();
   const [creating, setCreating] = useState<{ kind: 'tenant' } | { kind: 'workspace'; tenant: string }>();
   const { tenant, workspace, tenantWorkspaces, view, notice } = route;
   const scope = { tenant: tenant?.id, workspace: workspace?.id };
@@ -145,8 +157,10 @@ function DashboardContent({ route, tenants, username, logoutError, asset, job, o
   }
 
   return <div className={'ops-layout' + (agentMode ? ' ops-layout-agent' : '')}>
-    <aside className="ops-sidebar">
-      <div className="ops-scope-selectors">
+    <aside className={'ops-sidebar'+(drawer?' fx-expanded':'')} onClick={event=>{if(event.target instanceof Element && event.target.closest('a'))close();}}>
+      {drawer && workspace?.menus.includes('agent') && <Link className="ops-link fx-mobile-menu" href={dashboardLink({...scope,view:'agent'})}>对话助手</Link>}
+      {agentMode && route.consoleView && <Link className="ops-link fx-mobile-menu" href={dashboardLink({...scope,view:route.consoleView})}>返回工作台</Link>}
+      <details className="factory-scope" open={!!creating || !workspace || agentMode}><summary><Building2 size={16} />{workspace?.name ?? '选择工作区'}</summary><div className="ops-scope-selectors">
         <ScopePicker id="tenant-picker" label="租户" items={tenants} selected={tenant?.id} role={tenant && tenantRoleNames[tenant.role]}
           onChange={id => { setCreating(undefined); router.replace(dashboardLink({ tenant: id })); }}
           onAdd={() => setCreating(creatingTenant ? undefined : { kind: 'tenant' })} />
@@ -160,13 +174,20 @@ function DashboardContent({ route, tenants, username, logoutError, asset, job, o
             router.replace(dashboardLink({ tenant: tenant.id, workspace: id, view: nextView, console: nextView === 'agent' ? console : undefined }));
           }}
           onAdd={canCreateWorkspace ? toggleWorkspaceCreation : undefined} />}
-      </div>
+      </div></details>
       {!!workspace && !agentMode && consoleSections.some(item => canOpenView(workspace, item)) && <nav aria-label="工作区导航">
-        {consoleSections.filter(item => canOpenView(workspace, item)).map(item => {
-          const Icon = sectionDetails[item].icon;
-          return <Link key={item} href={dashboardLink({ ...scope, view: item })} aria-current={view === item ? 'page' : undefined}>
-            <Icon size={17} aria-hidden="true" />{menuNames[item]}
-          </Link>;
+        {sections.map(group => {
+          const choices = group.items.filter(item => canOpenView(workspace, item));
+          if (!choices.length) return null;
+          const links = choices.map(item => {
+            const Icon = sectionDetails[item].icon;
+            return <Link key={item} href={dashboardLink({ ...scope, view: item })} aria-current={view === item ? 'page' : undefined}>
+              <Icon size={17} aria-hidden="true" />{menuNames[item]}
+            </Link>;
+          });
+          return group.name === '采集与加工' || group.name === '管理'
+            ? <details key={group.name} open={choices.some(item => item === view)}><summary>{group.name}</summary>{links}</details>
+            : <div className="factory-group" key={group.name}><p>{group.name}</p>{links}</div>;
         })}
       </nav>}
       {canManageTenant && <nav className="ops-tenant-nav" aria-label="租户导航">
@@ -194,10 +215,14 @@ function DashboardContent({ route, tenants, username, logoutError, asset, job, o
         <Agent key={workspace.id + ':' + workspace.menus.join(',')} workspace={workspace} initialAsset={asset} active={agentMode} />
       </div>}
       {workspace && section && <>
-        <div className="ops-page-head"><h1>{menuNames[section]}</h1>
+        {!['factory', 'knowledge', 'production', 'integrations'].includes(section) && <div className="ops-page-head"><h1>{menuNames[section]}</h1>
           {sectionDetails[section].description && <p>{sectionDetails[section].description}</p>}
-        </div>
+        </div>}
         <div key={workspace.id + ':' + section}>
+          {section === 'factory' && <Factory workspace={workspace} taskId={params.get('task')} assetId={asset} knowledge={params.get('knowledge') === '1'} />}
+          {section === 'production' && <Production workspace={workspace} username={username} projectId={params.get('project')} assetId={asset} />}
+          {section === 'knowledge' && <Knowledge workspace={workspace} assetId={asset} />}
+          {section === 'integrations' && <Integrations workspace={workspace} />}
           {section === 'overview' && <Overview workspace={workspace} />}
           {section === 'assets' && <Assets workspace={workspace} assetId={asset} />}
           {section === 'jobs' && <Jobs workspace={workspace} initialAsset={asset} jobId={job} />}

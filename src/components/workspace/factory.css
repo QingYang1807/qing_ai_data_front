@@ -1,0 +1,677 @@
+.ops-document {
+  --ops-bg: #f6f8fb;
+  --ops-line: #e0e6ef;
+  --ops-text: #192638;
+  --ops-muted: #586a81;
+  --ops-primary: #2359d1;
+  --ops-blue: #2053bd;
+}
+.ops-topbar {
+  min-height: 60px;
+  padding: 10px 24px;
+  z-index: 5;
+}
+.ops-shell .ops-panel {
+  box-shadow: none;
+  border-radius: 10px;
+}
+.ops-shell .ops-layout:not(.ops-layout-agent) {
+  grid-template-columns: 222px minmax(0, 1fr);
+}
+.ops-shell .ops-layout:not(.ops-layout-agent) .ops-page {
+  justify-self: center;
+  padding: 32px clamp(24px, 4vw, 66px) 54px;
+}
+.ops-shell .ops-sidebar {
+  padding: 18px 13px;
+}
+.ops-shell .ops-sidebar nav a {
+  min-height: 37px;
+  padding: 8px 12px;
+  font-weight: 500;
+}
+.ops-shell .ops-sidebar nav a[aria-current] {
+  color: #194ec3;
+  background: #eaf1ff;
+  font-weight: 650;
+}
+.ops-sidebar details summary {
+  font-size: 13px;
+  color: var(--ops-muted);
+  font-weight: 580;
+  cursor: pointer;
+  padding: 10px 11px;
+  list-style: none;
+}
+.ops-sidebar details summary::-webkit-details-marker {
+  display: none;
+}
+.ops-sidebar details summary:after {
+  content: '';
+  float: right;
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  margin: 4px 2px 0 auto;
+}
+.ops-sidebar details[open] > summary:after {
+  transform: rotate(225deg);
+  margin-top: 7px;
+}
+.ops-sidebar details summary:hover {
+  color: var(--ops-blue);
+}
+.ops-sidebar .factory-scope summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--ops-line);
+  border-radius: 8px;
+  color: var(--ops-text);
+  overflow-wrap: anywhere;
+}
+.factory-scope summary svg,
+.factory-scope summary:after {
+  flex-shrink: 0;
+}
+.factory-scope .ops-scope-selectors {
+  padding: 10px 6px;
+  margin: 0;
+}
+.ops-layout-agent .factory-scope {
+  width: min(100%, 560px);
+}
+.ops-layout-agent .factory-scope summary {
+  display: none;
+}
+.ops-sidebar .factory-group {
+  display: grid;
+  gap: 2px;
+  padding: 12px 0;
+}
+.factory-group p {
+  font-size: 12px;
+  color: #68798d;
+  margin: 3px 12px 5px;
+}
+.ops-sidebar nav details,
+.factory-group + .factory-group {
+  border-top: 1px solid #edf0f6;
+}
+.ops-sidebar .ops-tenant-nav {
+  border-color: #edf0f6;
+}
+.factory {
+  max-width: 1120px;
+  margin: auto;
+  display: grid;
+  gap: 25px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.factory h1 {
+  font-size: 28px;
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+  font-weight: 730;
+}
+.factory h2 {
+  font-size: 17px;
+  font-weight: 680;
+}
+.factory :is(small, time),
+.fx-recipes small {
+  font-size: 12px;
+  color: var(--ops-muted);
+}
+.fx-title,
+.fx-history header,
+.fx-result header,
+.fx-composer header,
+.fx-output,
+.fx-step,
+.fx-todos a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fx-title,
+.fx-history header,
+.fx-result header {
+  justify-content: space-between;
+}
+.fx-title p {
+  font-size: 14px;
+  color: var(--ops-muted);
+  margin-top: 7px;
+}
+.fx-title a {
+  flex-shrink: 0;
+}
+.fx-work {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.fx-composer {
+  background: white;
+  border-radius: 15px;
+  border: 1px solid #c2d3ee;
+  box-shadow:
+    0 4px 12px #0c366709,
+    0 0 0 4px #eaf1fc;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 18px 20px 15px;
+  transition: border-color 0.18s;
+}
+.fx-composer:focus-within,
+.fx-composer.is-drag {
+  border-color: #578aed;
+}
+.fx-composer.is-drag {
+  background: #eef5ff;
+}
+.fx-composer header {
+  flex-wrap: wrap;
+}
+.fx-composer header strong {
+  font-size: 15px;
+  letter-spacing: -0.015em;
+}
+.fx-composer header .ops-link {
+  margin-left: auto;
+  font-size: 13px;
+}
+.fx-composer .fx-orbit,
+.fx-symbol,
+.fx-tool,
+.fx-step > span:first-child {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.fx-orbit {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  color: #fff;
+  background: linear-gradient(135deg, #2466eb, #7956cf);
+}
+.fx-composer textarea {
+  color: var(--ops-text);
+  background: transparent;
+  resize: vertical;
+  width: 100%;
+  min-height: 76px;
+  line-height: 1.7;
+  font: inherit;
+  font-size: 16px;
+  padding: 4px 0;
+  border: 0;
+}
+.ops-shell .fx-composer textarea:focus-visible {
+  outline: 0;
+}
+.fx-composer textarea::placeholder {
+  color: var(--ops-muted);
+}
+.fx-toolbar,
+.fx-choices,
+.fx-file,
+.fx-mini {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fx-toolbar {
+  border-top: 1px solid #edf1f7;
+  padding-top: 13px;
+}
+.fx-mini,
+.fx-choices :is(button, a) {
+  border: 1px solid #dfe6f0;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 550;
+  padding: 7px 10px;
+  color: #3d516d;
+  background: white;
+}
+.fx-toolbar .ops-primary {
+  margin-left: auto;
+  min-width: 86px;
+}
+.fx-mini:is(:hover, [aria-pressed='true']),
+.fx-choices :is(button, a):is(:hover, [aria-pressed='true']) {
+  background: #edf3ff;
+  color: #164cb8;
+  border-color: #adc6f8;
+}
+.fx-file {
+  flex-wrap: nowrap;
+  justify-self: start;
+  max-width: 100%;
+  font-size: 13px;
+  background: #f1f6fc;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.fx-file strong {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.fx-file > :not(strong) {
+  flex-shrink: 0;
+}
+.fx-choices > span {
+  color: #a33c26;
+  font-size: 13px;
+}
+.fx-composer .fx-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  font-size: 14px;
+  min-height: 76px;
+}
+.fx-settings select,
+.fx-history select {
+  padding: 7px;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid var(--ops-line);
+  background: white;
+  min-height: 35px;
+  color: #3c526f;
+}
+.fx-settings span {
+  font-size: 13px;
+  color: var(--ops-muted);
+}
+.fx-settings label {
+  max-width: 182px;
+}
+.fx-recipes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 10px;
+}
+.fx-recipes button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ops-text);
+  text-align: left;
+  padding: 17px 11px;
+  border: 1px solid var(--ops-line);
+  border-radius: 10px;
+  background: white;
+  transition: all 0.15s;
+}
+.fx-recipes button:hover,
+.fx-recipes button[aria-pressed='true'] {
+  border-color: #96b5f2;
+  background: #fafdff;
+  box-shadow: 0 3px 10px #265a9d09;
+}
+.fx-recipes button strong {
+  font-size: 14px;
+  display: block;
+  margin-bottom: 3px;
+}
+.fx-recipes button small {
+  display: block;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.fx-tool {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+}
+.fx-tool.blue {
+  color: #2f64d0;
+  background: #edf3ff;
+}
+.fx-tool.green {
+  color: #118356;
+  background: #e4f7ed;
+}
+.fx-tool.purple {
+  color: #7142c4;
+  background: #f1ecff;
+}
+.fx-tool.orange {
+  color: #b35d1b;
+  background: #fff2e1;
+}
+.fx-tool.teal {
+  color: #087d84;
+  background: #dff5f6;
+}
+.fx-history,
+.fx-todos,
+.fx-result {
+  background: white;
+  border: 1px solid var(--ops-line);
+  border-radius: 12px;
+  min-width: 0;
+}
+.fx-history header,
+.fx-todos h2 {
+  padding: 15px 20px;
+}
+.fx-history .ops-pager {
+  padding: 5px 16px 14px;
+}
+.fx-task,
+.fx-todos a {
+  padding: 14px 20px;
+  border-top: 1px solid #edf1f6;
+  font-size: 14px;
+}
+.fx-task {
+  display: grid;
+  grid-template-columns: auto 1fr auto 113px auto;
+  align-items: center;
+  gap: 15px;
+}
+.fx-task:is(:hover, [aria-current]),
+.fx-todos a:hover {
+  background: #f7faff;
+}
+.fx-task strong,
+.fx-task small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fx-task strong {
+  font-weight: 580;
+}
+.fx-task div {
+  min-width: 0;
+}
+.fx-task div small {
+  margin-top: 3px;
+}
+.fx-task time {
+  text-align: right;
+}
+.fx-symbol {
+  width: 35px;
+  height: 35px;
+  border-radius: 9px;
+  background: #f0f5fc;
+  color: #5173a8;
+}
+.fx-status {
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  color: #4a6078;
+}
+.fx-status:before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.fx-status.fx-succeeded,
+.fx-status.fx-answered {
+  color: #11785c;
+}
+.fx-status.fx-failed {
+  color: #a93234;
+}
+.fx-status.fx-proposed {
+  color: #99600a;
+}
+.fx-status.fx-running,
+.fx-status.fx-queued {
+  color: #225ace;
+}
+.fx-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 22px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.fx-result p,
+.fx-result blockquote {
+  white-space: pre-wrap;
+  line-height: 1.7;
+}
+.fx-result p svg {
+  display: inline;
+  margin-right: 8px;
+  color: #285ed2;
+}
+.fx-result blockquote,
+.fx-step {
+  padding: 12px;
+  background: #f5f8fc;
+  border-radius: 8px;
+  margin-block: 3px;
+}
+.fx-result summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #2053bd;
+}
+.fx-step,
+.fx-output,
+.fx-todos a {
+  flex-wrap: wrap;
+}
+.fx-step > span:first-child {
+  height: 23px;
+  width: 23px;
+  background: #e2ecff;
+  color: #1c52be;
+  border-radius: 50%;
+  font-size: 12px;
+}
+.fx-step .fx-param {
+  color: #52617a;
+  font-size: 12px;
+}
+.fx-output {
+  padding-top: 12px;
+  border-top: 1px solid var(--ops-line);
+}
+.fx-output a:first-child,
+.fx-todos strong {
+  margin-right: auto;
+}
+.fx-output a:not(:first-child),
+.fx-todos span {
+  font-size: 13px;
+}
+.fx-todos strong {
+  overflow-wrap: anywhere;
+}
+.fx-todos svg {
+  color: #3864cc;
+}
+.fx-mobile-menu {
+  display: none;
+}
+@media (min-width: 701px) {
+  .ops-layout:not(.ops-layout-agent) .ops-sidebar {
+    position: sticky;
+    top: 60px;
+    height: calc(100dvh - 60px);
+    overflow-y: auto;
+  }
+}
+@media (min-width: 701px) and (max-width: 1150px) {
+  .fx-recipes {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .fx-recipes button {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 12px 4px;
+  }
+  .fx-recipes button small {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .ops-shell .ops-layout:not(.ops-layout-agent) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-content: start;
+  }
+  .ops-shell .ops-layout:not(.ops-layout-agent) .ops-page {
+    padding: 19px 14px 36px;
+  }
+  .ops-layout:not(.ops-layout-agent) .ops-sidebar:not(.fx-expanded) {
+    display: none;
+  }
+  .ops-sidebar .factory-group {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    padding: 5px 0;
+  }
+  .factory-group p {
+    width: 100%;
+  }
+  .ops-sidebar nav details {
+    width: 100%;
+  }
+  .ops-shell .ops-sidebar nav a {
+    min-height: 36px;
+    font-size: 13px;
+  }
+  .ops-shell .ops-topbar {
+    padding: 9px 13px;
+    gap: 9px;
+    min-height: 55px;
+  }
+  .ops-topbar .ops-brand {
+    font-size: 15px;
+    gap: 7px;
+  }
+  .ops-topbar .ops-mode-switch {
+    display: none;
+  }
+  .ops-topbar .ops-account {
+    display: none;
+  }
+  .fx-mobile-menu {
+    display: inline-flex;
+  }
+  .ops-shell .ops-top-actions {
+    margin-left: auto;
+  }
+  .factory {
+    gap: 18px;
+  }
+  .factory h1 {
+    font-size: 23px;
+  }
+  .fx-title p {
+    font-size: 12px;
+  }
+  .fx-title .ops-button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .fx-composer header small {
+    display: none;
+  }
+  .fx-composer {
+    padding: 12px;
+    gap: 10px;
+  }
+  .fx-composer textarea {
+    font-size: 15px;
+    min-height: 88px;
+  }
+  .fx-toolbar {
+    gap: 5px;
+  }
+  .fx-toolbar .fx-mini {
+    font-size: 12px;
+    padding: 7px 6px;
+    gap: 4px;
+  }
+  .fx-toolbar .ops-primary {
+    min-width: 54px;
+    padding: 7px;
+  }
+  .fx-recipes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+  .fx-recipes button {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 3px;
+  }
+  .fx-recipes button strong {
+    font-size: 13px;
+    margin: 0;
+  }
+  .fx-recipes button small {
+    display: none;
+  }
+  .fx-recipes .fx-tool {
+    width: 30px;
+    height: 30px;
+  }
+  .fx-history header,
+  .fx-todos h2,
+  .fx-task,
+  .fx-todos a,
+  .fx-result {
+    padding: 12px;
+  }
+  .fx-task {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .fx-task time,
+  .fx-task > svg {
+    display: none;
+  }
+  .fx-step .fx-param {
+    width: 100%;
+  }
+  .fx-output {
+    font-size: 13px;
+  }
+}
+@media (max-width: 400px) {
+  .fx-title p,
+  .fx-mini svg {
+    display: none;
+  }
+  .ops-topbar .ops-logout {
+    font-size: 0;
+    gap: 0;
+  }
+}

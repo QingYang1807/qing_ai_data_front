@@ -6,9 +6,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, FileText, UploadCloud, X } from 'lucide-react';
 import { FormEvent, useRef, useState } from 'react';
 import { api, apiRoot, Asset, AssetPreview, formatDate, kindNames, Page, sizeLabel, uploadAsset, Workspace } from './api';
+import { dashboardLink, canOpenView } from './navigation';
 import { Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
 
-type Related = { id: string; name: string; job_id: string | null; kind?: 'source_ingestion' | 'annotation_export' };
+type Related = { id: string; name: string; job_id: string | null; kind?: 'source_ingestion' | 'annotation_export' | 'training_release' };
 
 export function Assets({ workspace, assetId }: { workspace: Workspace; assetId: string | null }) {
   const router = useRouter();
@@ -92,6 +93,9 @@ function Detail({ workspace, path, id, link, onClose }: {
     <ErrorNotice error={asset.error} retry={() => void asset.refetch()} />
     {asset.data && <>
       <div className="ops-actions ops-file-actions">
+        {canOpenView(workspace,'factory') && <Link className="ops-button" href={dashboardLink({workspace:workspace.id,view:'factory',asset:id})}>交给 Agent</Link>}
+        {canOpenView(workspace,'production') && ['table','text'].includes(asset.data.kind) && workspace.role!=='viewer' && <Link className="ops-button" href={dashboardLink({workspace:workspace.id,view:'production',asset:id})}>制作训练集</Link>}
+        {canOpenView(workspace,'knowledge') && asset.data.kind==='text' && workspace.role!=='viewer' && <Link className="ops-button" href={dashboardLink({workspace:workspace.id,view:'knowledge',asset:id})}>加入知识库</Link>}
         <a className="ops-button" href={apiRoot + target + '/content'}><Download size={16} aria-hidden="true" />下载文件</a>
         {workspace.role !== 'viewer' && workspace.menus.includes('jobs') && <Link className="ops-button ops-primary"
           href={'/dashboard?view=jobs&workspace=' + workspace.id + '&asset=' + id}>新建处理任务</Link>}
@@ -106,7 +110,7 @@ function Detail({ workspace, path, id, link, onClose }: {
           <strong>{direction === 'upstream' ? '来源' : '处理产物'}</strong>
           {lineage.data[direction].length === 0 && <p className="ops-muted">暂无记录</p>}
           {lineage.data[direction].map(item => <Link key={item.id + (item.job_id ?? item.kind)} href={link(item.id)} className="ops-link">
-            {item.name}{item.kind && <span className="ops-row-note">{item.kind === 'source_ingestion' ? '来源快照' : '标注导出'}</span>}
+            {item.name}{item.kind && <span className="ops-row-note">{item.kind === 'source_ingestion' ? '来源快照' : item.kind === 'training_release' ? '问答交付' : '标注导出'}</span>}
           </Link>)}
         </div>)}
       </div>}
