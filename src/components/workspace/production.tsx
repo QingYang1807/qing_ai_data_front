@@ -5,13 +5,13 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, ChevronRight, Download, FileCheck2, FileText, FolderOpen, Plus, UploadCloud } from 'lucide-react';
 import { useState } from 'react';
-import { api, apiRoot, type Asset, type AssetPreview, formatDate, type Page, post, sizeLabel, uploadAsset, type Workspace } from './api';
+import { api, type Asset, type AssetPreview, formatDate, type Page, post, sizeLabel, uploadAsset, type Workspace } from './api';
 import { useAssetChoices } from './asset-choices';
 import { dashboardLink } from './navigation';
 import { trainingPath, type TrainingProject, type TrainingRelease } from './production-api';
 import { SampleReview } from './sample-review';
 import { FieldSelect } from './select';
-import { Busy, Empty, ErrorNotice, Pager } from './shared';
+import { AssetOutput, Busy, Empty, ErrorNotice, Pager } from './shared';
 import './production.css';
 
 type Source = Asset & { media_type: string; metadata: { columns?: string[]; rows?: number } };
@@ -308,8 +308,8 @@ function Releases({ workspace, project, returnToSamples }: {
   const remaining = counts.open + counts.pending;
   const ready = remaining === 0 && counts.approved_originals >= 2;
   const downloads = [
-    { key: 'train', label: '下载训练集' },
-    { key: 'eval', label: '下载评测集' },
+    { key: 'train', label: '训练集' },
+    { key: 'eval', label: '评测集' },
     { key: 'manifest', label: '交付清单' },
   ] as const;
 
@@ -350,11 +350,9 @@ function Releases({ workspace, project, returnToSamples }: {
           <h3>v{item.version} <span>{formatDate(item.created_at)} · {item.created_by}</span></h3>
           <p>训练 {item.train_count} · 评测 {item.eval_count} · 排除 {item.excluded_count}</p>
         </div>
-        <div className="ops-actions">{downloads.map(file => <a key={file.key} className="ops-button"
-          href={apiRoot + '/workspaces/' + workspace.id + '/assets/' + item[file.key].id + '/content'}
-          download={item[file.key].name} title={item[file.key].name + ' · ' + sizeLabel(item[file.key].size_bytes)}>
-          <Download size={14} aria-hidden="true" />{file.label}
-        </a>)}</div>
+        <div className="ops-actions">{downloads.map(file => <AssetOutput key={file.key}
+          workspace={workspace.id} asset={item[file.key].id} label={file.label}
+          filename={item[file.key].name} title={item[file.key].name + ' · ' + sizeLabel(item[file.key].size_bytes)} />)}</div>
       </article>)}
       {versions.data && <Pager offset={offset} next={versions.data.next_offset} setOffset={setOffset} />}
     </section>

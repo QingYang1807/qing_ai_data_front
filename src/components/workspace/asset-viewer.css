@@ -194,6 +194,15 @@
 .asset-media audio {
   width: min(100%, 680px);
 }
+.asset-media > p:only-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px 12px;
+  min-height: 140px;
+}
 .asset-media p {
   font-size: 14px;
   padding: 0 12px 16px;

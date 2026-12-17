@@ -17,12 +17,14 @@ import {
   Sparkles,
   UploadCloud,
 } from 'lucide-react';
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import {
   api,
   apiRoot,
   type Asset,
   type AssetPreview,
+  canTrain,
+  canIndex,
   formatDate,
   kindNames,
   optionsFor,
@@ -180,6 +182,9 @@ function Detail({
   link: (id: string) => string;
 }) {
   const target = path + '/' + encodeURIComponent(id);
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [id]);
   const asset = useQuery({ queryKey: [workspace.id, 'asset', id], queryFn: () => api<Asset>(target) });
   const [sheet, setSheet] = useState('');
   const writable = workspace.role !== 'viewer';
@@ -268,7 +273,7 @@ function Detail({
                 {actions[recipe]}
               </Link>
             ))}
-            {writable && canOpenView(workspace, 'production') && ['table', 'text'].includes(asset.data.kind) && (
+            {writable && canOpenView(workspace, 'production') && canTrain(asset.data) && (
               <Link
                 className="ops-button"
                 href={dashboardLink({ workspace: workspace.id, view: 'production', asset: id })}
@@ -276,7 +281,7 @@ function Detail({
                 制作训练集
               </Link>
             )}
-            {writable && canOpenView(workspace, 'knowledge') && asset.data.kind === 'text' && (
+            {writable && canOpenView(workspace, 'knowledge') && canIndex(asset.data) && (
               <Link
                 className="ops-button"
                 href={dashboardLink({ workspace: workspace.id, view: 'knowledge', asset: id })}

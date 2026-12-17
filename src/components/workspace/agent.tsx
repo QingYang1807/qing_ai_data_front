@@ -2,14 +2,14 @@
 
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDownToLine, ArrowRight, ArrowUp, FileText, Paperclip, Play, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowUp, FileText, Paperclip, Play, RotateCcw, Sparkles } from 'lucide-react';
 import { type FormEvent, useRef, useState } from 'react';
-import { api, apiRoot, type Asset, type Job, type JobRequest, kindNames, operations, outputNames, post, submitJob, uploadAsset, type Workspace } from './api';
+import { api, type Asset, type Job, type JobRequest, kindNames, operations, outputNames, post, submitJob, uploadAsset, type Workspace } from './api';
 import { consoleViews, dashboardLink } from './navigation';
 import { AgentProduction } from './agent-production';
 import { FieldSelect } from './select';
 import { useAssetChoices } from './asset-choices';
-import { Badge, Busy, ErrorNotice } from './shared';
+import { AssetOutput, Badge, Busy, ErrorNotice } from './shared';
 
 type Message = { role: 'user' | 'assistant'; content: string };
 type AgentStatus = { available: boolean; model: string | null };
@@ -221,10 +221,8 @@ function AgentRun({ workspace, plan, id }: { workspace: Workspace; plan: Plan; i
     {job?.error && <p className="ops-error" role="alert">{job.error.message}</p>}
     {job ? <div className="ops-actions">
       {workspace.menus.includes('jobs') && <Link className="ops-link" href={dashboardLink({ workspace: workspace.id, view: 'jobs', job: job.id })}>任务详情<ArrowRight size={15} aria-hidden="true" /></Link>}
-      {workspace.menus.includes('assets') && Object.entries(job.outputs).map(([role, asset]) => <a key={role} className="ops-button"
-        href={`${apiRoot}${base}/assets/${encodeURIComponent(asset)}/content`} download>
-        <ArrowDownToLine size={14} aria-hidden="true" />{outputNames[role] ?? role}
-      </a>)}
+      {workspace.menus.includes('assets') && Object.entries(job.outputs).map(([role, asset]) => <AssetOutput
+        key={role} workspace={workspace.id} asset={asset} label={outputNames[role] ?? role} />)}
     </div> : <button type="button" className="ops-button ops-primary" disabled={submit.isPending} onClick={() => submit.mutate()}>
       <Play size={15} aria-hidden="true" />{submit.isPending ? '正在提交' : '确认运行'}
     </button>}

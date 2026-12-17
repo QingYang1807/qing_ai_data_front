@@ -3,11 +3,11 @@
 import Link from 'next/link';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { api, apiRoot, type Job, submitJob, type Workspace } from './api';
+import { api, type Job, submitJob, type Workspace } from './api';
 import { useAssetChoices } from './asset-choices';
 import { dashboardLink } from './navigation';
 import { FieldSelect } from './select';
-import { Badge, Busy, ErrorNotice, Panel } from './shared';
+import { AssetOutput, Badge, Busy, ErrorNotice, Panel } from './shared';
 
 export function TrainingExport({ workspace }: { workspace: Workspace }) {
   const base = '/workspaces/' + workspace.id;
@@ -71,7 +71,7 @@ export function TrainingExport({ workspace }: { workspace: Workspace }) {
       </div>
       {job.data.error && <p role="alert">{job.data.error.message}</p>}
       <div className="ops-actions">{Object.entries(job.data.outputs).map(([type, id]) =>
-        <a key={type} className="ops-button" href={apiRoot + base + '/assets/' + id + '/content'} download>{labels[type] ?? type}</a>)}</div>
+        <AssetOutput key={type} workspace={workspace.id} asset={id} label={labels[type] ?? type} />)}</div>
     </div>}
     <ErrorNotice error={job.error} />
   </Panel>;

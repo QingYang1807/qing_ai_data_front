@@ -129,6 +129,7 @@ export function SqlWorkbench({ workspace }: { workspace: Workspace }) {
         <Pager offset={resultOffset} next={result.data.next_offset} setOffset={setResultOffset} />
       </>}
       {output && <div className="ops-actions">
+        <Link className="ops-button" href={dashboardLink({ workspace: workspace.id, view: 'assets', asset: output })}>预览结果</Link>
         <a className="ops-button" href={apiRoot + base + '/assets/' + output + '/content'} download>下载 Parquet</a>
         <Link className="ops-link" href={dashboardLink({ workspace: workspace.id, view: 'jobs', asset: output })}>用于加工或质检发布</Link>
       </div>}

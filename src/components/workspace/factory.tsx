@@ -37,6 +37,8 @@ import {
   apiRoot,
   type Asset,
   type Capability,
+  canIndex,
+  canTrain,
   formatDate,
   type Job,
   operations,
@@ -819,6 +821,7 @@ function Composer({
               type="button"
               aria-label="取消引用"
               onClick={() => {
+                setSheet('');
                 setFile(undefined);
                 setRemoved(true);
                 setRecipe('');
@@ -842,6 +845,7 @@ function Composer({
               detail: formatDate(f.created_at),
             }))}
             onChange={(id) => {
+              setSheet('');
               setFile(selection.items?.find((f) => f.id === id));
               setPick(false);
             }}
@@ -859,12 +863,12 @@ function Composer({
                 {operations[id]}
               </button>
             ))}
-            {['table', 'text'].includes(asset.kind) && canOpenView(workspace, 'production') && (
+            {canTrain(asset) && canOpenView(workspace, 'production') && (
               <Link href={dashboardLink({ workspace: workspace.id, view: 'production', asset: asset.id })}>
                 制作训练集
               </Link>
             )}
-            {asset.kind === 'text' && (
+            {canIndex(asset) && (
               <Link href={dashboardLink({ workspace: workspace.id, view: 'knowledge', asset: asset.id })}>
                 加入知识库
               </Link>

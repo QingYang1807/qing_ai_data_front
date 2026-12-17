@@ -88,7 +88,7 @@ export function AssetViewer({
         </button>
       </div>
       {mode === 'preview' && pdf ? (
-        <iframe className="asset-pdf" title="PDF 预览" src={inline} />
+        <iframe className="asset-pdf" title="PDF 预览" src={inline + '#view=FitH'} />
       ) : mode === 'preview' && asset.kind === 'image' ? (
         <ImageReader asset={asset} src={inline} />
       ) : mode === 'preview' && ['audio', 'video'].includes(asset.kind) ? (
@@ -111,22 +111,62 @@ export function AssetViewer({
 }
 
 function Media({ asset, src }: { asset: Asset; src: string }) {
+  const [attempt, setAttempt] = useState(0);
+  const [url, setUrl] = useState(src);
   const [failed, setFailed] = useState(false);
+  const pending = attempt > 0 && url === src;
+  function prepare() {
+    setFailed(false);
+    setUrl(src);
+    setAttempt(attempt + 1);
+  }
+  useEffect(() => {
+    if (!attempt) return;
+    const controller = new AbortController();
+    let objectUrl: string | undefined;
+    // Back the player with one local copy so seeking never restarts the transcode.
+    void fetch(src + '?compatible=true', { signal: controller.signal, cache: 'no-store' })
+      .then((response) => {
+        if (!response.ok) throw new Error('兼容版不可用');
+        return response.blob();
+      })
+      .then((blob) => {
+        if (controller.signal.aborted) return;
+        objectUrl = URL.createObjectURL(blob);
+        setUrl(objectUrl);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
+    return () => {
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [attempt, src]);
+  const playback = {
+    controls: true,
+    preload: 'metadata',
+    'aria-label': asset.name,
+    src: url,
+    onError: () => (attempt ? setFailed(true) : prepare()),
+  };
   return (
     <div className={'asset-media ' + asset.kind}>
-      {asset.kind === 'audio' ? (
-        <audio controls preload="metadata" aria-label={asset.name} src={src} onError={() => setFailed(true)} />
+      {failed ? (
+        <p role="alert">
+          兼容版播放失败，请检查网络或切换到十六进制查看内容。
+          <button className="ops-button" onClick={prepare}>
+            重试播放
+          </button>
+        </p>
+      ) : pending ? (
+        <p role="status">浏览器无法直接播放原件，正在准备兼容版…</p>
       ) : (
-        <video
-          controls
-          playsInline
-          preload="metadata"
-          aria-label={asset.name}
-          src={src}
-          onError={() => setFailed(true)}
-        />
+        <>
+          {asset.kind === 'audio' ? <audio {...playback} /> : <video playsInline {...playback} />}
+          {attempt > 0 && <p role="status">正在使用兼容版播放，原文件保持不变。</p>}
+        </>
       )}
-      {failed && <p role="alert">暂时无法播放。请检查网络和浏览器对该编码的支持，或切换到十六进制查看内容。</p>}
     </div>
   );
 }

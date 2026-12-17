@@ -54,7 +54,7 @@ export type Workspace = { id: string; name: string; role: Role; tenant_id: strin
 export type Asset = {
   id: string; name: string; kind: string; size_bytes: number; created_at: string; sha256: string;
   media_type: string;
-  metadata: { width?: number; height?: number; frames?: number; format?: string; duration_seconds?: number };
+  metadata: { width?: number; height?: number; frames?: number; format?: string; duration_seconds?: number; columns?: string[]; rows?: number };
 };
 export type State = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
 export type Job = {
@@ -86,7 +86,6 @@ export type AssetPreview = {
     entries?: { name: string; size_bytes?: number; compressed_bytes?: number; is_directory?: boolean; encrypted?: boolean }[];
     entry_count?: number; entry_count_is_exact?: boolean;
     page_count?: number; slide_count?: number;
-
   };
 };
 
@@ -126,4 +125,18 @@ export function optionsFor(file: Asset) {
   }
   if (['video', 'audio'].includes(file.kind)) return ['media.transcribe'];
   return ['document', 'text', 'json'].includes(file.kind) ? ['document.extract'] : [];
+}
+
+export function canTrain(file: Asset) {
+  if (file.size_bytes > 32 * 1024 ** 2) return false;
+  if (['text/plain', 'text/markdown'].includes(file.media_type)) return true;
+  const columns = file.metadata.columns ?? [];
+  const rows = file.metadata.rows ?? 0;
+  return ['text/csv', 'text/tab-separated-values', 'application/x-ndjson', 'application/vnd.apache.parquet'].includes(file.media_type) &&
+    rows > 0 && rows <= 10000 && columns.filter(name => name && name.length <= 200).length >= 2 &&
+    new Set(columns.map(name => name.toLowerCase())).size === columns.length;
+}
+
+export function canIndex(file: Asset) {
+  return file.kind === 'text' && file.size_bytes <= 4 * 1024 ** 2;
 }

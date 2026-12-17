@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { Database, Loader2 } from 'lucide-react';
+import { Database, Download, Eye, Loader2 } from 'lucide-react';
 import { ReactNode } from 'react';
-import { State, statusNames } from './api';
+import { apiRoot, State, statusNames } from './api';
+import { dashboardLink } from './navigation';
 
 export function Brand({ href = '/dashboard' }: { href?: string }) {
   return <Link className="ops-brand" href={href}>
@@ -43,4 +44,18 @@ export function Pager({ offset, next, setOffset, size = 50 }: { size?: number; o
     <span>第 {Math.floor(offset / size) + 1} 页</span>
     <button className="ops-button" disabled={next === null} onClick={() => next !== null && setOffset(next)}>下一页</button>
   </div>;
+}
+
+export function AssetOutput({ workspace, asset, label, filename, title }: {
+  workspace: string; asset: string; label: string; filename?: string; title?: string;
+}) {
+  return <span className="ops-actions">
+    <Link className="ops-button" href={dashboardLink({ workspace, view: 'assets', asset })}>
+      <Eye size={14} aria-hidden="true" />预览{label}
+    </Link>
+    <a className="ops-button" href={apiRoot + '/workspaces/' + workspace + '/assets/' + encodeURIComponent(asset) + '/content'}
+      download={filename ?? true} title={title ?? '下载' + label} aria-label={'下载' + label}>
+      <Download size={14} aria-hidden="true" />
+    </a>
+  </span>;
 }
