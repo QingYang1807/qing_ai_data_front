@@ -143,6 +143,7 @@ export function dashboardLink(scope: {
   task?: string;
   knowledge?: string;
   recipe?: string;
+  sheet?: string;
   client?: string;
   rule?: string;
   fresh?: string;

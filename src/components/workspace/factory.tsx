@@ -14,6 +14,7 @@ import {
   Bot,
   Check,
   ChevronRight,
+  Eye,
   FileSpreadsheet,
   Files,
   FileText,
@@ -29,7 +30,7 @@ import {
   X,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
 import {
   api,
@@ -39,6 +40,7 @@ import {
   formatDate,
   type Job,
   operations,
+  optionsFor,
   outputNames,
   type Page,
   post,
@@ -93,14 +95,6 @@ const recipes = [
 
 function active(task?: Task) {
   return task?.status === 'queued' || task?.status === 'running';
-}
-
-function optionsFor(file: Asset) {
-  if (file.name.toLowerCase().endsWith('.xlsx')) return ['table.xlsx_to_csv', 'table.workflow', 'document.extract'];
-  if (file.kind === 'table') return ['table.workflow', 'table.profile'];
-  if (file.kind === 'image') return ['image.ocr', 'image.convert'];
-  if (['video', 'audio'].includes(file.kind)) return ['media.transcribe'];
-  return ['document', 'text'].includes(file.kind) ? ['document.extract'] : [];
 }
 
 export function Factory({
@@ -580,11 +574,18 @@ function Composer({
   const [search, setSearch] = useState(knowledge);
   const [pick, setPick] = useState(false);
   const [file, setFile] = useState<Asset>();
-  const [recipe, setRecipe] = useState(recipes.find((r) => r.id === initialRecipe)?.id ?? '');
+  const [recipe, setRecipe] = useState(
+    initialRecipe &&
+      (recipes.some((r) => r.id === initialRecipe) ||
+        (assetId && ['table.xlsx_to_csv', 'table.profile'].includes(initialRecipe)))
+      ? initialRecipe
+      : '',
+  );
   const [drag, setDrag] = useState(false);
   const [format, setFormat] = useState('jpg');
   const [edge, setEdge] = useState('');
-  const [sheet, setSheet] = useState('');
+  const params = useSearchParams();
+  const [sheet, setSheet] = useState(assetId ? (params.get('sheet') ?? '') : '');
   const [language, setLanguage] = useState('auto');
   const [removed, setRemoved] = useState(false);
   const intent = useRef<{ payload: string; key: string } | null>(null);
@@ -601,6 +602,7 @@ function Composer({
   const upload = useMutation({
     mutationFn: (file: File) => uploadAsset(root + '/assets', file),
     onSuccess: (result) => {
+      setSheet('');
       setFile(result);
       if (recipe && !optionsFor(result).includes(recipe)) setRecipe('');
       setPick(false);
@@ -803,6 +805,16 @@ function Composer({
             <FileText size={16} />
             <strong>{asset.name}</strong>
             <small>{sizeLabel(asset.size_bytes)}</small>
+            <Link
+              className="ops-link"
+              target="_blank"
+              rel="noopener"
+              title="在新标签页预览，保留当前输入"
+              href={dashboardLink({ workspace: workspace.id, view: 'assets', asset: asset.id })}
+            >
+              <Eye size={15} />
+              预览
+            </Link>
             <button
               type="button"
               aria-label="取消引用"
@@ -1101,6 +1113,10 @@ function Result({ task, workspace, onChange }: { task: Task; workspace: Workspac
         <div className="fx-output" key={role}>
           <Link className="ops-link" href={dashboardLink({ ...scope, view: 'assets', asset: id })}>
             {role === 'dataset' && cleaned ? '清洗后的数据' : (outputNames[role] ?? role)}
+          </Link>
+          <Link className="ops-button" href={dashboardLink({ ...scope, view: 'assets', asset: id })}>
+            <Eye size={15} />
+            预览
           </Link>
           {role === 'text' && writable && (
             <Link className="ops-link" href={dashboardLink({ ...scope, view: 'knowledge', asset: id })}>

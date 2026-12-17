@@ -23,6 +23,9 @@ const nextConfig = {
         { key: 'X-Frame-Options', value: 'DENY' },
         { key: 'Referrer-Policy', value: 'same-origin' },
       ],
+    }, {
+      source: '/api/dataops/workspaces/:workspace/assets/:asset/inline',
+      headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }],
     }];
   },
 };

@@ -523,7 +523,7 @@ function DashboardContent({
               'steward',
               'automations',
               'messages',
-            ].includes(section) && (
+            ].includes(section) && !(section === 'assets' && asset) && (
               <div className="ops-page-head">
                 <h1>{menuNames[section]}</h1>
                 <ToolGuide workspace={workspace} view={section} />

@@ -51,7 +51,11 @@ export type MenuKey = 'agent' | 'overview' | 'assets' | 'jobs' | 'datasets' | 'g
 export type Tenant = { id: string; name: string; role: TenantRole; menus: MenuKey[]; enabled_menus: MenuKey[] };
 export type TenantMember = { username: string; role: TenantRole; menus: MenuKey[] | null };
 export type Workspace = { id: string; name: string; role: Role; tenant_id: string; menus: MenuKey[] };
-export type Asset = { id: string; name: string; kind: string; size_bytes: number; created_at: string; sha256: string };
+export type Asset = {
+  id: string; name: string; kind: string; size_bytes: number; created_at: string; sha256: string;
+  media_type: string;
+  metadata: { width?: number; height?: number; frames?: number; format?: string; duration_seconds?: number };
+};
 export type State = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
 export type Job = {
   id: string; capability: string; status: State; attempt: number; created_at: string; finished_at: string | null;
@@ -63,12 +67,26 @@ export type Capability = { id: string; title: string; kinds: string[]; available
 export type Page<T> = { items: T[]; next_offset: number | null };
 export type Dataset = { name: string; current_version_id: string };
 export type Version = { id: string; asset_id: string; job_id: string; created_at: string; prev_version_id: string | null };
+export type PreviewGrid = {
+  columns: string[];
+  rows: unknown[][];
+  row_count?: number;
+  column_count?: number;
+  cell_truncated?: boolean;
+  cell_character_limit?: number;
+};
+
 export type AssetPreview = {
   kind: string;
   truncated: boolean;
-  data: {
-    text?: string; columns?: string[]; rows?: unknown[][]; row_count?: number;
-    value?: unknown; message?: string; media_type?: string;
+  data: Partial<PreviewGrid> & {
+    text?: string; value?: unknown; message?: string; media_type?: string; format?: string;
+    next_offset?: number; has_more?: boolean;
+    sheets?: (PreviewGrid & { name: string })[]; sheet_names?: string[];
+    entries?: { name: string; size_bytes?: number; compressed_bytes?: number; is_directory?: boolean; encrypted?: boolean }[];
+    entry_count?: number; entry_count_is_exact?: boolean;
+    page_count?: number; slide_count?: number;
+
   };
 };
 
@@ -86,7 +104,7 @@ export const outputNames: Record<string, string> = {
   profile: '字段画像', dataset: '数据文件', quality: '质量报告', rejects: '剔除记录',
   text: '提取文本', analysis: 'AI 分析结果', summary: '执行报告', train: '训练集', validation: '验证集', test: '测试集',
 };
-export const kindNames: Record<string, string> = { table: '表格', document: '文档', text: '文本', json: 'JSON', image: '图片', video: '视频', audio: '音频' };
+export const kindNames: Record<string, string> = { table: '表格', document: '文档', text: '文本', json: 'JSON', image: '图片', video: '视频', audio: '音频', archive: '压缩包', file: '文件' };
 export const formatDate = (value: string) => new Intl.DateTimeFormat('zh-CN', {
   month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
 }).format(new Date(value));
@@ -95,4 +113,17 @@ export function sizeLabel(bytes: number) {
   if (bytes >= 1024 ** 2) return (bytes / 1024 ** 2).toFixed(1) + ' MB';
   if (bytes >= 1024) return (bytes / 1024).toFixed(1) + ' KB';
   return bytes + ' B';
+}
+
+export function optionsFor(file: Asset) {
+  if (file.name.toLowerCase().endsWith('.xlsx')) return ['table.xlsx_to_csv', 'table.workflow', 'document.extract'];
+  if (file.kind === 'table') return ['table.workflow', 'table.profile'];
+  if (file.kind === 'image') {
+    const convertible = ['image/jpeg', 'image/png', 'image/webp', 'image/tiff', 'image/gif', 'image/bmp'].includes(file.media_type) &&
+      (file.metadata.frames ?? 1) === 1 &&
+      (file.metadata.width ?? 0) * (file.metadata.height ?? 0) <= 40000000;
+    return convertible ? ['image.ocr', 'image.convert'] : ['image.ocr'];
+  }
+  if (['video', 'audio'].includes(file.kind)) return ['media.transcribe'];
+  return ['document', 'text', 'json'].includes(file.kind) ? ['document.extract'] : [];
 }
