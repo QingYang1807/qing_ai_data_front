@@ -5,6 +5,7 @@ import { ArrowRight, Database, GitBranch, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { FormEvent } from 'react';
 import { api, post } from '@/components/workspace/api';
+import { researchSearch } from '@/components/workspace/navigation';
 import { Brand, ErrorNotice } from '@/components/workspace/shared';
 
 export default function Login() {
@@ -15,7 +16,7 @@ export default function Login() {
     onSuccess: (account) => {
       client.clear();
       client.setQueryData(['session'], account);
-      router.replace('/dashboard');
+      router.replace('/dashboard' + researchSearch(new URLSearchParams(window.location.search)));
     },
   });
 

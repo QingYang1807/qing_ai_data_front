@@ -75,6 +75,7 @@ import {
   canOpenView,
   consoleSections,
   dashboardLink,
+  researchSearch,
   menuNames,
   resolveDashboard,
   type ConsoleView,
@@ -169,14 +170,15 @@ function Workbench() {
     (error) => error instanceof ApiError && error.status === 401,
   );
 
+  const login = '/login' + researchSearch(params);
   useEffect(() => {
-    if (invalid) router.replace('/login');
-  }, [invalid, router]);
+    if (invalid) router.replace(login);
+  }, [invalid, login, router]);
 
   useEffect(() => {
     const onExpired = () => {
       client.clear();
-      router.replace('/login');
+      router.replace(login);
     };
     const onScopeChanged = () => {
       void client.invalidateQueries({ queryKey: ['tenants'] }, { cancelRefetch: false });
@@ -188,7 +190,7 @@ function Workbench() {
       window.removeEventListener('dataops-session-expired', onExpired);
       window.removeEventListener('dataops-scope-changed', onScopeChanged);
     };
-  }, [client, router]);
+  }, [client, login, router]);
 
   if (invalid || account.isPending)
     return (

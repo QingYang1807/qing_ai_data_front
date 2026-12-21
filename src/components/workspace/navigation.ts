@@ -134,6 +134,17 @@ export function resolveDashboard(params: Pick<URLSearchParams, 'get'>, tenants: 
   };
 }
 
+export function researchSearch(params: Pick<URLSearchParams, 'get'>) {
+  const view = params.get('view');
+  if (view !== 'chatbi' && view !== 'spider') return '';
+  const query = new URLSearchParams({ view });
+  for (const key of ['tenant', 'workspace', 'asset']) {
+    const value = params.get(key);
+    if (value) query.set(key, value);
+  }
+  return '?' + query.toString();
+}
+
 export function dashboardLink(scope: {
   tenant?: string;
   workspace?: string;
