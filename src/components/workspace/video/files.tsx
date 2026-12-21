@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { canIndex, post, sizeLabel, type Asset } from "../api"
 import { useAssetChoices } from "../asset-choices"
@@ -7,7 +7,7 @@ import { dashboardLink } from "../navigation"
 import { useVideo } from "./api"
 import type { AssetManifest } from "./archive-assets"
 
-export function ImportFile({assetId, onImport}:{assetId:string|null; onImport:()=>void}) {
+export function ImportFile({assetId, maxBytes, onImport}:{assetId:string|null; maxBytes?:number; onImport:()=>void}) {
   const video = useVideo()
   const [open, setOpen] = useState(!!assetId)
   const [selected, setSelected] = useState(assetId ?? "")
@@ -15,7 +15,12 @@ export function ImportFile({assetId, onImport}:{assetId:string|null; onImport:()
   const [error, setError] = useState("")
   const files = useAssetChoices(video.workspace.id, open)
   const items = files.items?.filter(file => file.media_type === "video/mp4") ?? []
+  const file = items.find(item => item.id === selected)
+  const tooLarge = file && maxBytes && file.size_bytes > maxBytes
+  const setOpenFiles = files.setOpen
+  useEffect(() => { setOpenFiles(open) }, [open, setOpenFiles])
   async function submit() {
+    if (!file || tooLarge) return
     setBusy(true)
     setError("")
     try {
@@ -29,15 +34,16 @@ export function ImportFile({assetId, onImport}:{assetId:string|null; onImport:()
     }
   }
   return <div className="workspace-import">
-    <button type="button" aria-expanded={open} onClick={() => {setOpen(!open); files.setOpen(!open)}}>从我的文件选择</button>
+    <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>从我的文件选择</button>
     {open && <div className="actions">
-      <select aria-label="选择工作区视频" value={selected} onChange={event => setSelected(event.target.value)}
-        onFocus={() => files.setOpen(true)}>
+      <select aria-label="选择工作区视频" value={selected} disabled={busy} onChange={event => {setSelected(event.target.value); setError("")}}>
         <option value="">{files.loading ? "正在加载…" : items.length ? "请选择 MP4" : "暂无 MP4 视频"}</option>
         {items.map(item => <option key={item.id} value={item.id}>{item.name} · {sizeLabel(item.size_bytes)}</option>)}
       </select>
-      <button className="primary" type="button" disabled={busy || !selected} onClick={submit}>{busy ? "导入中…" : "导入并分析"}</button>
+      <button className="primary" type="button" disabled={busy || !file || !!tooLarge} onClick={submit}>{busy ? "导入中…" : "导入并分析"}</button>
       <Link href={dashboardLink({workspace:video.workspace.id, view:"assets"})}>打开我的文件</Link>
+      {tooLarge && <p role="alert">该视频超过 {sizeLabel(maxBytes)} 的导入上限。请选择较小的 MP4。</p>}
+      {selected && !file && !files.loading && !files.error && <p role="alert">在当前工作区找不到该 MP4，请重新选择。</p>}
       {(error || files.error) && <p role="alert">{error || files.error?.message}</p>}
     </div>}
   </div>

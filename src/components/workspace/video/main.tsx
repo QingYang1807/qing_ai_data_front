@@ -571,7 +571,7 @@ function Library({assetId}:{assetId:string|null}) {
                 {usage && <small className="upload-limit">MP4 · {Math.floor(usage.max_upload_bytes / 1024 ** 2)} MB 以内</small>}
               </div>
             </form>
-            <ImportFile assetId={assetId} onImport={() => {setJobFilter("all");setView("jobs");void load().catch(e => setError(e.message))}}/>
+            <ImportFile assetId={assetId} maxBytes={usage?.max_upload_bytes} onImport={() => {setJobFilter("all");setView("jobs");void load().catch(e => setError(e.message))}}/>
           </section>
           <aside className="workspace-usage" aria-label="工作区用量">
             <h2 className="workspace-name">{workspace.name}</h2>
