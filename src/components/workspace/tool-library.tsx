@@ -115,6 +115,14 @@ const groups: { name: string; tools: Tool[] }[] = [
     name: '采集与导入',
     tools: [
       {
+        view: 'spider',
+        icon: Radar,
+        action: '描述采集需求，分析站点、生成规则、试采并上架爬虫商店',
+        aliases: '爬虫市场 抓取 网页 RSS Atom JSON 采集 Spider 定时任务',
+        next: 'chatbi',
+        readOnly: '浏览爬虫商店与历史结果',
+      },
+      {
         view: 'video',
         icon: Film,
         action: '粘贴视频链接或导入 MP4，生成逐字稿、知识卡片和图谱',
@@ -232,6 +240,13 @@ const groups: { name: string; tools: Tool[] }[] = [
         aliases: '分析看板 数据可视化 关联表 查询统计 join',
         next: 'assets',
         readOnly: '打开收藏的查询、图表或历史结果',
+      },
+      {
+        view: 'chatbi',
+        icon: MessagesSquare,
+        action: '用自然语言问数、追问，查看图表、预测、查询依据与看板',
+        aliases: 'ChatBI 联网问数 数据分析 问答 归因 语义模型 透视表',
+        readOnly: '查询工作区授权数据与分析结果',
       },
       {
         view: 'analysis',

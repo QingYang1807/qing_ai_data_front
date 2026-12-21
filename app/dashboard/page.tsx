@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Film,
+  ScanSearch,
+  ChartSpline,
   ChevronDown,
   Radar,
   PanelLeftClose,
@@ -87,6 +89,8 @@ const sectionDetails = {
   expert: { icon: MessageSquareText, description: '' },
   factory: { icon: Sparkles, description: '' },
   production: { icon: Layers3, description: '' },
+  chatbi: { icon: ChartSpline, description: '' },
+  spider: { icon: ScanSearch, description: '' },
   video: { icon: Film, description: '' },
   knowledge: { icon: BookOpenText, description: '' },
   integrations: { icon: Cable, description: '' },
@@ -108,6 +112,8 @@ const sectionDetails = {
   governance: { icon: ShieldCheck, description: '管理工作区成员，查阅操作记录。' },
 };
 
+const Spider = dynamic(() => import('@/components/workspace/spider'), { ssr: false });
+const ChatBI = dynamic(() => import('@/components/workspace/chatbi'), { ssr: false });
 const VideoLibrary = dynamic(() => import('@/components/workspace/video/main'), {
   ssr: false,
   loading: () => <Busy />,
@@ -408,6 +414,7 @@ function DashboardContent({
           <nav aria-label="工作区导航">
             {[
               { title: '', views: ['factory', 'steward', 'automations', 'messages', 'tools'] },
+              { title: '采集与分析', views: ['spider', 'chatbi'] },
               { title: '资料与成果', views: ['assets', 'knowledge', 'video', 'production', 'datasets'] },
               { title: '工作流', views: ['jobs', 'workflows', 'sources'] },
               { title: '设置', views: ['model-settings', 'integrations', 'governance'] },
@@ -534,6 +541,8 @@ function DashboardContent({
               'factory',
               'knowledge',
               'video',
+              'chatbi',
+              'spider',
               'production',
               'integrations',
               'model-settings',
@@ -574,6 +583,8 @@ function DashboardContent({
                   assetId={asset}
                 />
               )}
+              {section === 'spider' && <Spider workspace={workspace} />}
+              {section === 'chatbi' && <ChatBI workspace={workspace} assetId={asset} />}
               {section === 'video' && <VideoLibrary workspace={workspace} assetId={asset} />}
               {section === 'knowledge'  && <Knowledge workspace={workspace} assetId={asset} />}
               {section === 'integrations' && <Integrations workspace={workspace} />}

@@ -456,6 +456,11 @@ function Detail({
                 交给 Agent
               </Link>
             )}
+            {writable && /\.(csv|tsv|xlsx)$/i.test(asset.data.name) && canOpenView(workspace, 'chatbi') && (
+              <Link className="ops-button" href={dashboardLink({ workspace: workspace.id, view: 'chatbi', asset: id })}>
+                用 ChatBI 分析
+              </Link>
+            )}
             {writable && asset.data.media_type === 'video/mp4' && canOpenView(workspace, 'video') && (
               <Link className="ops-button" href={dashboardLink({ workspace: workspace.id, view: 'video', asset: id })}>
                 导入视频知识库
