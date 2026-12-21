@@ -694,3 +694,25 @@
 .fx-clean-sample .ops-link {
   margin-top: 10px;
 }
+
+.chat-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  font-size: 13px;
+  color: var(--ops-muted);
+}
+.chat-shortcuts a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+}
+.chat-shortcuts a:first-child, .chat-shortcuts .ops-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ops-primary);
+  font-weight: 600;
+}
+.chat-shortcuts a:hover { text-decoration: underline; }

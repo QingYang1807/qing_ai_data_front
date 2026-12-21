@@ -57,6 +57,7 @@ import {
 } from './api';
 import { StewardBrief, StewardDecision } from './steward';
 import { useWatch, useRules } from './operations';
+import { askChat, importTask, type Conversation } from './chat-api';
 import { useAssetChoices } from './asset-choices';
 import { canOpenView, dashboardLink } from './navigation';
 import { trainingPath, type TrainingProject } from './production-api';
@@ -165,6 +166,15 @@ export function Factory({
     router.push(dashboardLink({ ...scope, task: item.id }));
   }
 
+  const chats = useQuery({
+    queryKey: [workspace.id, 'chat-list', 'recent'],
+    queryFn: () => api<Page<Conversation>>(root + '/chat/sessions'),
+    enabled: !taskId,
+  });
+  const resume = useMutation({
+    mutationFn: (id: string) => importTask(workspace.id, id),
+    onSuccess: (chat) => router.push(dashboardLink({ workspace: workspace.id, view: 'chat', chat: chat.id })),
+  });
   const files = useQuery({
     queryKey: [workspace.id, 'assets', 'desk'],
     queryFn: () => api<Page<Asset>>(root + '/assets'),
@@ -290,6 +300,14 @@ export function Factory({
       {taskId && detail.isPending && <Busy />}
       <ErrorNotice error={detail.error} retry={() => void detail.refetch()} />
       {task && <Result key={task.id} task={task} workspace={workspace} onChange={open} />}
+      {task && !task.client_id && (
+        <div className="chat-shortcuts">
+          <button className="ops-link" disabled={resume.isPending} onClick={() => resume.mutate(task.id)}>
+            <Sparkles size={15} /> 在 AI 对话中继续
+          </button>
+          <ErrorNotice error={resume.error} />
+        </div>
+      )}
       <ErrorNotice error={model.error} retry={() => void model.refetch()} />
       <ErrorNotice error={caps.error} retry={() => void caps.refetch()} />
       {(!taskId || (task && !task.client_id)) && (
@@ -307,6 +325,18 @@ export function Factory({
           submit={open}
           writable={writable}
         />
+      )}
+      {!taskId && (
+        <nav className="chat-shortcuts" aria-label="最近对话">
+          <Link href={dashboardLink({ workspace: workspace.id, view: 'chat' })}>
+            <Sparkles size={16} /> AI 对话与历史
+          </Link>
+          {chats.data?.items.slice(0, 3).map((chat) => (
+            <Link key={chat.id} href={dashboardLink({ workspace: workspace.id, view: 'chat', chat: chat.id })}>
+              {chat.title}
+            </Link>
+          ))}
+        </nav>
       )}
       {!taskId && (
         <div className="studio-grid">
@@ -575,6 +605,7 @@ function Composer({
   submit: (item: Task) => void;
   writable: boolean;
 }) {
+  const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const cache = useQueryClient();
   const root = '/workspaces/' + workspace.id;
@@ -644,6 +675,15 @@ function Composer({
       };
       const payload = JSON.stringify(body);
       if (intent.current?.payload !== payload) intent.current = { payload, key: crypto.randomUUID() };
+      if (!recipe && model) {
+        const chat = parent ? await importTask(workspace.id, parent.id) : null;
+        return askChat(workspace.id, intent.current.key, {
+          message: body.message,
+          chat_id: chat?.id,
+          asset_id: asset?.id ?? parent?.asset_id,
+          knowledge: search,
+        });
+      }
       const path = root + '/factory/tasks';
       const request = post(body);
       const headers = new Headers(request.headers);
@@ -654,6 +694,11 @@ function Composer({
     },
     onSuccess: (item) => {
       intent.current = null;
+      if ('title' in item) {
+        void cache.invalidateQueries({ queryKey: [workspace.id, 'chat-list'] });
+        router.push(dashboardLink({ workspace: workspace.id, view: 'chat', chat: item.id }));
+        return;
+      }
       submit(item);
     },
   });
@@ -761,14 +806,17 @@ function Composer({
               model === null
                 ? '可直接清洗文本、查询进度或使用文件工具。通用问答请先配置模型。'
                 : parent
-                  ? '继续追问这个任务，或说明下一步…'
+                  ? '继续对话，或说明下一步…'
                   : asset
                     ? '希望怎么处理这份文件？也可以直接选择下方操作。'
-                    : '拖入文件，或告诉我你的目标。比如，把这份 Excel 去重并检查缺失值…'
+                    : '直接提问，或拖入文件让我帮你分析。输入「记住：…」保存偏好。'
             }
             onChange={(e) => setMessage(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) e.currentTarget.form?.requestSubmit();
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }
             }}
           />
         ) : (
@@ -940,9 +988,9 @@ function Composer({
         </div>
         {!recipe && model && (search || message) && (
           <small>
-            需要模型时，将向 {model}{provider ? '（' + provider + '）' : ''} 发送对话
-            {asset || parent?.asset_id ? '、文件信息' : !search ? '、工作区进度统计' : ''}
-            {search ? '和命中的知识片段' : ''}。执行前可确认步骤。
+            需要模型时，将向 {model}{provider ? '（' + provider + '）' : ''} 发送对话、相关个人记忆和所需的工作区统计
+            {asset || parent?.asset_id ? '、所选文件预览' : ''}
+            {search ? '和命中的知识片段' : ''}。加工前须确认。Shift + Enter 换行。
           </small>
         )}
       </form>
@@ -1005,7 +1053,7 @@ function Composer({
   );
 }
 
-function Result({ task, workspace, onChange }: { task: Task; workspace: Workspace; onChange: (task: Task) => void }) {
+export function Result({ task, workspace, onChange }: { task: Task; workspace: Workspace; onChange: (task: Task) => void }) {
   const scope = { workspace: workspace.id };
   const root = '/workspaces/' + workspace.id;
   const execute = useMutation({
