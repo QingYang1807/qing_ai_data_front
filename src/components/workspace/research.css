@@ -114,6 +114,9 @@
   padding: 20px;
   min-width: 0;
 }
+.ops-spider .compose > div {
+  min-width: 0;
+}
 .ops-spider .compose aside {
   padding: 17px 18px;
   background: #f6f8fd;
@@ -308,7 +311,7 @@
 }
 @media (max-width: 980px) {
   .ops-spider .compose {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .ops-spider .compose aside {
     order: 2;
