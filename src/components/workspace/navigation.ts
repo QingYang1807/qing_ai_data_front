@@ -4,7 +4,7 @@ export const consoleViews = ['overview', 'assets', 'jobs', 'datasets', 'governan
 export const sections = [
   {
     name: '工作台',
-    items: ['factory', 'steward', 'automations', 'messages', 'tools', 'assets', 'jobs', 'workflows', 'expert'],
+    items: ['factory', 'chat', 'steward', 'automations', 'messages', 'tools', 'assets', 'jobs', 'workflows', 'expert'],
   },
   { name: '数据产品', items: ['production', 'knowledge', 'chatbi', 'spider', 'video', 'datasets', 'products', 'integrations'] },
   {
@@ -19,6 +19,7 @@ export type View = ConsoleView | 'agent' | 'tenant';
 
 export const menuNames: Record<Exclude<View, 'tenant'>, string> = {
   factory: '工作台',
+  chat: 'AI 对话',
   steward: 'Agent 值班',
   automations: '自动化',
   messages: '协作消息',
@@ -59,7 +60,7 @@ export function canOpenView(workspace: Workspace | undefined, view: Exclude<View
       workspace.menus.includes('governance') &&
       ['agent', 'assets', 'jobs'].every((key) => workspace.menus.some((menu) => menu === key))
     );
-  if (view === 'factory' || view === 'automations')
+  if (view === 'factory' || view === 'chat' || view === 'automations')
     return (
       !!workspace?.menus.includes('agent') && workspace.menus.includes('assets') && workspace.menus.includes('jobs')
     );
@@ -136,9 +137,9 @@ export function resolveDashboard(params: Pick<URLSearchParams, 'get'>, tenants: 
 
 export function researchSearch(params: Pick<URLSearchParams, 'get'>) {
   const view = params.get('view');
-  if (view !== 'chatbi' && view !== 'spider') return '';
+  if (view !== 'chatbi' && view !== 'spider' && view !== 'chat') return '';
   const query = new URLSearchParams({ view });
-  for (const key of ['tenant', 'workspace', 'asset']) {
+  for (const key of ['tenant', 'workspace', 'asset', 'chat']) {
     const value = params.get(key);
     if (value) query.set(key, value);
   }
@@ -157,6 +158,7 @@ export function dashboardLink(scope: {
   plan?: string;
   project?: string;
   task?: string;
+  chat?: string;
   knowledge?: string;
   library?: string;
   recipe?: string;

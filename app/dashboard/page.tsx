@@ -88,6 +88,7 @@ const sectionDetails = {
   messages: { icon: MessagesSquare, description: '' },
   tools: { icon: Blocks, description: '' },
   expert: { icon: MessageSquareText, description: '' },
+  chat: { icon: MessageSquareText, description: '' },
   factory: { icon: Sparkles, description: '' },
   production: { icon: Layers3, description: '' },
   chatbi: { icon: ChartSpline, description: '' },
@@ -113,6 +114,7 @@ const sectionDetails = {
   governance: { icon: ShieldCheck, description: '管理工作区成员，查阅操作记录。' },
 };
 
+const Chat = dynamic(() => import('@/components/workspace/chat'), { ssr: false, loading: () => <Busy /> });
 const Spider = dynamic(() => import('@/components/workspace/spider'), { ssr: false });
 const ChatBI = dynamic(() => import('@/components/workspace/chatbi'), { ssr: false });
 const VideoLibrary = dynamic(() => import('@/components/workspace/video/main'), {
@@ -415,7 +417,7 @@ function DashboardContent({
         {workspace && (
           <nav aria-label="工作区导航">
             {[
-              { title: '', views: ['factory', 'steward', 'automations', 'messages', 'tools'] },
+              { title: '', views: ['factory', 'chat', 'steward', 'automations', 'messages', 'tools'] },
               { title: '采集与分析', views: ['spider', 'chatbi'] },
               { title: '资料与成果', views: ['assets', 'knowledge', 'video', 'production', 'datasets'] },
               { title: '工作流', views: ['jobs', 'workflows', 'sources'] },
@@ -541,6 +543,7 @@ function DashboardContent({
           <>
             {![
               'factory',
+              'chat',
               'knowledge',
               'video',
               'chatbi',
@@ -567,6 +570,7 @@ function DashboardContent({
                 <Automations workspace={workspace} ruleId={params.get('rule')} taskId={params.get('task')} />
               )}
               {section === 'messages' && <Collaboration workspace={workspace} clientId={params.get('client')} />}
+              {section === 'chat' && <Chat workspace={workspace} id={params.get('chat')} />}
               {section === 'factory' && (
                 <Factory
                   key={[params.get('fresh'), params.get('recipe')].join(':')}
