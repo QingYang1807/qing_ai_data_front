@@ -5,7 +5,7 @@
   },
   "routes": [
     {
-      "src": "^/api/dataops/([A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*)$",
+      "src": "^/api/dataops/(workspaces/[A-Za-z0-9-]+/chatbi/assets/_[A-Za-z0-9_-]+[.]js|[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*)$",
       "dest": "https://api.qingyang.ai/api/dataops/$1",
       "transforms": [
         {
