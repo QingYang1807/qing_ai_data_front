@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Maximize2, Minimize2, ScanSearch } from 'lucide-react';
+import Live from './live';
+import { Activity, Maximize2, Minimize2, ScanSearch } from 'lucide-react';
 import { apiRoot, type Workspace } from './api';
 import { useAssetChoices } from './asset-choices';
 import { dashboardLink } from './navigation';
@@ -13,12 +14,13 @@ export default function ChatBI({ workspace, assetId }: { workspace: Workspace; a
   const assets = useAssetChoices(workspace.id, writable);
   const [file, choose] = useState(assetId ?? '');
   const [discovery] = useState(() => (window.location.hash.startsWith('#discover=') ? window.location.hash : ''));
+  const [live, toggle] = useState(false);
   const [full, expand] = useState(false);
   const url = apiRoot + '/workspaces/' + workspace.id + '/chatbi/index.html';
   return (
     <section className={'ops-bi' + (full ? ' expanded' : '')}>
       <header>
-        {writable && (
+        {!live && writable && (
           <select
             aria-label="从我的文件导入"
             value={file}
@@ -35,6 +37,10 @@ export default function ChatBI({ workspace, assetId }: { workspace: Workspace; a
               ))}
           </select>
         )}
+        <button className="lv-tab" aria-pressed={live} onClick={() => toggle(!live)}>
+          <Activity size={15} />
+          {live ? '返回问数' : '实时分析'}
+        </button>
         <Link href={dashboardLink({ workspace: workspace.id, view: 'spider' })}>
           <ScanSearch size={16} /> 去采集
         </Link>
@@ -43,7 +49,17 @@ export default function ChatBI({ workspace, assetId }: { workspace: Workspace; a
         </button>
       </header>
       {assets.error && <p role="alert">{assets.error.message}</p>}
+      {live && (
+        <Live
+          workspace={workspace}
+          analyze={(id) => {
+            choose(id);
+            toggle(false);
+          }}
+        />
+      )}
       <iframe
+        hidden={live}
         title="ChatBI 智能问数"
         src={url + (file ? '?asset=' + encodeURIComponent(file) : discovery)}
         allow="clipboard-write; fullscreen"

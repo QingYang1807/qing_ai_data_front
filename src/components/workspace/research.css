@@ -342,3 +342,36 @@
     gap: 9px;
   }
 }
+.ops-spider .renderer {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  background: #f5f8fe;
+  padding: 12px 14px;
+  margin: 12px 0;
+  border-radius: 12px;
+}
+.ops-spider .renderer label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 105px;
+  font-size: 13px;
+}
+.ops-spider .renderer label:first-child {
+  flex: 1 1 180px;
+}
+.ops-spider .renderer .hint {
+  margin: 0;
+  flex: 1 1 190px;
+}
+.ops-spider .organization {
+  margin: 20px 0 14px;
+}
+.ops-spider .organization .catalog {
+  margin: 12px 0 24px;
+}
+.ops-spider .organization .shelf {
+  background: linear-gradient(150deg, #f6f9ff, #fff);
+}

@@ -1,0 +1,346 @@
+.live-bi {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: #f7f9fd;
+  color: var(--ops-text);
+  font-size: 14px;
+}
+.lv-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-width: 1120px;
+  padding: 30px 36px 60px;
+  margin: auto;
+}
+.live-bi h2,
+.live-bi h3,
+.live-bi h4 {
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.live-bi h2 {
+  font-size: 24px;
+}
+.live-bi h3 {
+  font-size: 17px;
+}
+.live-bi p,
+.lv-sources span,
+.lv-badges,
+.lv-saved,
+.lv-kpi small {
+  color: var(--ops-muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.live-bi p {
+  margin: 4px 0;
+}
+.lv-row,
+.lv-actions,
+.lv-badges,
+.lv-sources,
+.lv-saved,
+.lv-fields,
+.lv-ask {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+.lv-row {
+  justify-content: space-between;
+}
+.live-bi button,
+.lv-badges b,
+.lv-saved div {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--ops-blue);
+  font-weight: 550;
+}
+.live-bi button {
+  background: #fff;
+  border: 1px solid #dce4f2;
+  padding: 8px 12px;
+  border-radius: 9px;
+  justify-content: center;
+  overflow-wrap: anywhere;
+}
+.live-bi button:hover {
+  background: #eef3ff;
+}
+.live-bi button:disabled {
+  opacity: 0.45;
+}
+.live-bi button.lv-primary {
+  background: #3156dc;
+  border-color: #3156dc;
+  color: #fff;
+  padding: 10px 16px;
+}
+.live-bi button.lv-primary:hover {
+  background: #2445c3;
+}
+.live-bi :is(input, select) {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 14px;
+  padding: 8px 10px;
+  background: white;
+  border-radius: 8px;
+  border: 1px solid #dae2ee;
+  color: var(--ops-text);
+  height: 39px;
+}
+.live-bi :is(input, select):focus-visible {
+  outline: 2px solid #92adff;
+  outline-offset: 1px;
+}
+.live-bi label {
+  display: grid;
+  min-width: 0;
+  color: #596981;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.live-bi fieldset {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(148px, 100%), 1fr));
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.lv-box {
+  min-width: 0;
+  background: #fff;
+  border-radius: 15px;
+  border: 1px solid var(--ops-line);
+  padding: 20px;
+  box-shadow: 0 3px 9px #17307204;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.lv-connect form {
+  display: grid;
+  gap: 18px;
+}
+.lv-connect fieldset {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.lv-ask {
+  border: 1px solid #dbe3f2;
+  border-radius: 9px;
+  padding: 4px;
+}
+.lv-ask input {
+  flex: 1;
+  border: 0;
+}
+.lv-sources select {
+  flex: 1;
+  max-width: 420px;
+  font-weight: 550;
+}
+.lv-sources input {
+  width: 230px;
+}
+.lv-fields {
+  gap: 6px;
+}
+.lv-fields button,
+.lv-saved div {
+  border: 0;
+  background: #f1f5fc;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: #435b80;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+.lv-ask button,
+.lv-saved button {
+  border: 0;
+  background: transparent;
+  padding: 4px 6px;
+}
+.lv-controls {
+  padding-top: 14px;
+  border-top: 1px solid var(--ops-line);
+  align-items: flex-end;
+}
+.lv-controls input,
+.lv-controls select {
+  width: 132px;
+}
+.lv-table {
+  max-height: 380px;
+  overflow: auto;
+  border-radius: 9px;
+  border: 1px solid #e5eaf1;
+  font-size: 13px;
+}
+.lv-table table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+.lv-table :is(th, td) {
+  padding: 9px 12px;
+  max-width: 340px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid #eef1f6;
+}
+.lv-table th {
+  color: #536481;
+  background: #f3f6fc;
+  position: sticky;
+  top: 0;
+  font-weight: 600;
+}
+.lv-table p {
+  padding: 15px;
+}
+.lv-kpi {
+  display: grid;
+  justify-items: start;
+  background: linear-gradient(115deg, #f1f6ff, #f9fbff);
+  padding: 22px;
+  gap: 3px;
+  border-radius: 12px;
+  color: #35558b;
+}
+.lv-kpi strong {
+  font-size: 36px;
+  font-weight: 620;
+  color: #142d58;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.lv-kpi svg {
+  height: 74px;
+  width: 100%;
+  margin-top: 12px;
+  color: #3866df;
+}
+.lv-reading details {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 13px;
+}
+.lv-reading summary {
+  cursor: pointer;
+  color: #47628c;
+}
+.lv-reading pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-top: 10px;
+}
+.lv-badges .active {
+  color: #027768;
+}
+.lv-bars {
+  display: grid;
+  gap: 9px;
+  padding: 6px 0;
+}
+.lv-bars > div {
+  display: grid;
+  grid-template-columns: 24% minmax(0, 1fr) 22%;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.lv-bars > div > div {
+  background: #f1f4fa;
+  height: 14px;
+  border-radius: 3px;
+}
+.lv-bars i {
+  display: block;
+  height: 100%;
+  background: #5275e9;
+  border-radius: 3px;
+}
+.lv-bars b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.lv-badges .stale,
+.live-bi [role='alert'] {
+  color: #ab3030;
+}
+.live-bi [role='status'] {
+  color: #067766;
+}
+.live-bi .lv-warning {
+  padding: 9px 12px;
+  color: #8f4f04;
+  background: #fff3d8;
+  border-radius: 8px;
+}
+.ops-bi header .lv-tab {
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-weight: 550;
+  background: #edf2ff;
+}
+.ops-bi > iframe[hidden] {
+  display: none;
+}
+@media (max-width: 680px) {
+  .lv-body {
+    padding: 16px 12px 45px;
+    gap: 12px;
+  }
+  .lv-connect fieldset {
+    grid-template-columns: 1fr;
+  }
+  .lv-box {
+    padding: 13px;
+  }
+  .live-bi fieldset {
+    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lv-controls label {
+    max-width: 115px;
+  }
+  .lv-controls input,
+  .lv-controls select {
+    width: 100%;
+  }
+  .lv-sources input {
+    width: 100%;
+  }
+  .lv-body h2 {
+    font-size: 21px;
+  }
+  .ops-bi header {
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 7px 10px;
+  }
+  .ops-bi header select {
+    max-width: 100%;
+    flex: 1 0 100%;
+  }
+  .lv-bars > div {
+    font-size: 12px;
+  }
+  .lv-ask button {
+    font-size: 12px;
+  }
+}

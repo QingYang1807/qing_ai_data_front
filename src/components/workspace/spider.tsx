@@ -4,24 +4,22 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  ArrowRight,
-  Clock3,
-  Files,
-  Globe,
-  Play,
-  Plus,
-  RefreshCw,
-  ScanSearch,
-  Store,
-  WandSparkles,
-} from 'lucide-react';
+import { ArrowRight, Clock3, Files, Globe, Play, Plus, RefreshCw, ScanSearch, Store, WandSparkles } from 'lucide-react';
 import { api, apiRoot, post, type Workspace } from './api';
 import { dashboardLink } from './navigation';
 import './research.css';
 
 type Row = Record<string, string>;
-type Settings = { url: string; fields: string[]; limit: number; pages: number };
+type Settings = {
+  mode?: string;
+  wait?: number;
+  selector?: string;
+  scroll?: number;
+  url: string;
+  fields: string[];
+  limit: number;
+  pages: number;
+};
 type Edition = {
   id: string;
   title: string;
@@ -35,7 +33,13 @@ type Edition = {
   runs: number;
   success: number;
 };
+type Shared = Pick<Edition, 'settings' | 'title' | 'description' | 'id' | 'spec' | 'created_at'> & {
+  own: boolean;
+  publisher: string;
+  installs: number;
+};
 type Profile = {
+  rendered: boolean;
   url: string;
   kind: string;
   count: number;
@@ -63,7 +67,7 @@ type Entry = {
 };
 type Result = Entry & { rows: Row[]; request: Settings; market_action: string };
 type Template = { title: string; text: string; fields: string; rules?: unknown };
-type Overview = { templates: Template[]; editions: Edition[]; jobs: Entry[]; ai: boolean };
+type Overview = { templates: Template[]; editions: Edition[]; jobs: Entry[]; ai: boolean; dynamic: boolean };
 const examples = [
   ['科技新闻 · RSS', '从 https://hnrss.org/frontpage 采集 10 条标题、链接和发布时间，最多 1 页'],
   ['航空航天 · RSS', '从 https://www.nasa.gov/feed/ 采集 8 条标题、摘要、发布时间和链接，最多 1 页'],
@@ -92,7 +96,19 @@ const reasons: Record<string, string> = {
 };
 const ongoing = (job: Entry) => ['queued', 'running'].includes(job.status);
 const date = (value: string) => new Date(value.replace(' ', 'T') + 'Z').toLocaleString('zh-CN', { hour12: false });
-const blank = { text: '', fields: '', limit: '', pages: '', title: '', description: '', rules: '' };
+const blank = {
+  mode: 'auto',
+  wait: '900',
+  selector: '',
+  scroll: '0',
+  text: '',
+  fields: '',
+  limit: '',
+  pages: '',
+  title: '',
+  description: '',
+  rules: '',
+};
 
 function Records({ rows }: { rows: Row[] }) {
   if (!rows.length) return null;
@@ -139,9 +155,7 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
   const [tab, select] = useState(writable ? 0 : 1);
   const [form, setForm] = useState(() => {
     const source = new URLSearchParams(window.location.hash.slice(1)).get('source');
-    return source && /^https:\/\//i.test(source)
-      ? { ...blank, text: '从 ' + source + ' 采集 10 条标题和链接' }
-      : blank;
+    return source && /^https:\/\//i.test(source) ? { ...blank, text: '从 ' + source + ' 采集 10 条标题和链接' } : blank;
   });
   const [profile, preview] = useState<Profile>();
   const [selected, inspect] = useState('');
@@ -155,6 +169,20 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
     queryFn: () => api<Overview>(root + '/overview' + (before ? '?before=' + before : '')),
     refetchInterval: (q) => (q.state.data?.jobs.some(ongoing) ? 1400 : 30000),
   });
+  const exchange = useQuery({
+    queryKey: [root, 'exchange'],
+    queryFn: () => api<Shared[]>(root + '/exchange'),
+    enabled: tab === 1,
+    refetchInterval: 30000,
+  });
+  const shared = (exchange.data ?? []).filter(
+    (item) =>
+      !item.own &&
+      [item.title, item.description, item.publisher, item.settings.url, ...item.settings.fields]
+        .join(' ')
+        .toLowerCase()
+        .includes(search.toLowerCase().trim()),
+  );
   const jobPath = root + '/jobs/' + selected;
   const result = useQuery({
     queryKey: [jobPath],
@@ -196,6 +224,8 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
   function demand() {
     return {
       ...form,
+      wait: Number(form.wait),
+      scroll: Number(form.scroll),
       limit: form.limit ? Number(form.limit) : null,
       pages: form.pages ? Number(form.pages) : null,
       rules: form.rules.trim() ? JSON.parse(form.rules) : null,
@@ -218,6 +248,29 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
       report(name(item) + (publish ? ' 已上架，工作区成员可以复用。' : ' 已下架，定时采集已暂停。'));
     });
   }
+  function share(item: Edition, enabled: boolean) {
+    if (
+      !window.confirm(
+        enabled
+          ? '将名称、说明、公开网址、字段、渲染设置和规则发布到同一组织的所有工作区。请确认不含私密信息。'
+          : '撤回后其他工作区无法再安装。已安装的副本会保留。',
+      )
+    )
+      return;
+    return act(enabled ? '发布到组织商店' : '正在撤回', async () => {
+      await api(root + '/editions/' + item.id + '/share?enabled=' + enabled, post());
+      report(enabled ? '已发布到组织商店。' : '已从组织商店撤回。');
+    });
+  }
+  function install(item: Shared) {
+    return act('正在重新试采并安装', async () => {
+      const receipt = await api<{ created: boolean }>(root + '/exchange/' + item.id + '/install', post());
+      switchTab(2);
+      report(
+        receipt.created ? '已安装到本工作区草稿，确认样本后即可上架。' : '该版本已安装。可在草稿或本地商店中查看。',
+      );
+    });
+  }
   function save(analyze: boolean) {
     return act('正在保存 CSV', async () => {
       const asset = await api<{ id: string }>(jobPath + '/save', post());
@@ -229,6 +282,10 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
   function edit(item: Edition) {
     switchTab(0);
     change({
+      mode: item.settings.mode ?? 'static',
+      wait: String(item.settings.wait ?? 900),
+      selector: item.settings.selector ?? '',
+      scroll: String(item.settings.scroll ?? 0),
       text: item.settings.url,
       title: item.title,
       description: item.description,
@@ -260,7 +317,8 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
       rules: item.rules ? JSON.stringify(item.rules, null, 2) : '',
     });
   };
-  const problem = error || query.error?.message || (tab === 3 ? result.error?.message : '');
+  const problem =
+    error || query.error?.message || (tab === 1 && exchange.error?.message) || (tab === 3 ? result.error?.message : '');
   return (
     <section className="ops-spider">
       <div className="bar">
@@ -274,18 +332,13 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
       </div>
       <nav aria-label="Spider 功能">
         {sections.map((section, i) => (
-          <button
-            key={i}
-            aria-pressed={tab === i}
-            disabled={!!busy || (!writable && !i)}
-            onClick={() => switchTab(i)}
-          >
+          <button key={i} aria-pressed={tab === i} disabled={!!busy || (!writable && !i)} onClick={() => switchTab(i)}>
             <section.icon size={16} />
             {section.label}
             {i === 1 || i === 2
               ? ' ' +
                 (editionList.filter((item) => !!item.listed === (i === 1)).length +
-                  (i === 1 ? (query.data?.templates.length ?? 0) : 0))
+                  (i === 1 ? (query.data?.templates.length ?? 0) + shared.length : 0))
               : ''}
           </button>
         ))}
@@ -328,14 +381,63 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
                       </button>
                     ))}
                     <Link
-                      href={
-                        dashboardLink({ ...base, view: 'chatbi' }) + '#discover=' + encodeURIComponent(form.text)
-                      }
+                      href={dashboardLink({ ...base, view: 'chatbi' }) + '#discover=' + encodeURIComponent(form.text)}
                     >
                       查找公开名录
                     </Link>
                   </div>
                 </div>
+              )}
+              <div className="renderer">
+                <label>
+                  页面读取
+                  <select value={form.mode} onChange={(e) => change({ mode: e.target.value })}>
+                    <option value="auto">自动判断</option>
+                    <option value="static">静态请求</option>
+                    <option value="dynamic">动态渲染 · Chromium</option>
+                  </select>
+                </label>
+                {form.mode !== 'dynamic' && (
+                  <p className="hint">
+                    {form.mode === 'auto' ? '常规列表不足时尝试运行网页脚本。' : '直接解析 HTML、订阅源和 JSON。'}
+                  </p>
+                )}
+                {form.mode === 'dynamic' && (
+                  <>
+                    <label>
+                      等待元素
+                      <input
+                        placeholder=".item 或 #list"
+                        value={form.selector}
+                        onChange={(e) => change({ selector: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      等待毫秒
+                      <input
+                        type="number"
+                        min="100"
+                        max="7000"
+                        step="100"
+                        value={form.wait}
+                        onChange={(e) => change({ wait: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      滚动次数
+                      <input
+                        type="number"
+                        min="0"
+                        max="6"
+                        value={form.scroll}
+                        onChange={(e) => change({ scroll: e.target.value })}
+                      />
+                    </label>
+                  </>
+                )}
+              </div>
+              {form.mode !== 'static' && query.data && !query.data.dynamic && (
+                <p role="alert">动态浏览器暂不可用，可选择静态请求。</p>
               )}
               <div className="form">
                 <label>
@@ -442,12 +544,15 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
               <div className="panel results">
                 <div className="title">
                   <h2>{draft ? '草稿已保存 · ' + name(draft) : '站点分析'}</h2>
-                  <span className="tag">{profile.kind.toUpperCase()}</span>
+                  <span className="tag">
+                    {profile.rendered ? 'Chromium · ' : ''}
+                    {profile.kind.toUpperCase()}
+                  </span>
                 </div>
                 <p>{profile.url}</p>
                 <p className="hint">
-                  首屏 {profile.chars.toLocaleString()} 字符 · 找到 {profile.count} 条，{profile.matches}{' '}
-                  条字段齐全 · {profile.next ? '发现同站下一页' : '未发现同站下一页'}
+                  首屏 {profile.chars.toLocaleString()} 字符 · 找到 {profile.count} 条，{profile.matches} 条字段齐全 ·{' '}
+                  {profile.next ? '发现同站下一页' : '未发现同站下一页'}
                 </p>
                 <p>
                   本次将取 {profile.request.fields.join('、')}，最多 {profile.request.limit} 条、
@@ -460,6 +565,9 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
                     </span>
                   ))}
                 </div>
+                {profile.sample.length > 0 && profile.sample.every((row) => row.url === profile.url) && (
+                  <p className="hint">这些条目没有独立详情页。保留来源页网址，按记录内容去重。</p>
+                )}
                 <Records rows={profile.sample} />
                 {!profile.matches && <p>常规解析未找到完整记录。请检查字段、生成选择器或改用公开订阅链接。</p>}
                 {draft && (
@@ -469,11 +577,7 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
                       <pre>{JSON.stringify(draft.spec, null, 2)}</pre>
                     </details>
                     <div className="actions">
-                      <button
-                        className="major"
-                        disabled={!!busy}
-                        onClick={() => run('/editions/' + draft.id + '/run')}
-                      >
+                      <button className="major" disabled={!!busy} onClick={() => run('/editions/' + draft.id + '/run')}>
                         运行此版本
                       </button>
                       <button disabled={!!busy} onClick={() => listing(draft)}>
@@ -488,14 +592,28 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
           <aside>
             <h2>从示例开始</h2>
             <p className="hint">选择示例填入需求，确认后再发起请求。</p>
+            <button
+              disabled={!!busy}
+              onClick={() =>
+                change({
+                  ...blank,
+                  title: '动态语录',
+                  mode: 'dynamic',
+                  selector: '.quote',
+                  text: '从 https://quotes.toscrape.com/js/ 采集 8 条标题、链接和作者，最多 1 页',
+                })
+              }
+            >
+              动态语录 · JavaScript
+            </button>
             {examples.map(([title, text]) => (
               <button key={title} disabled={!!busy} onClick={() => change({ ...blank, text, title })}>
                 {title}
               </button>
             ))}
             <p className="hint">
-              支持 HTML 列表、RSS、Atom 和带链接的 JSON 列表。最多 8 个字段、200 条、10 页。采集遵守站点
-              robots.txt。
+              支持动态列表、静态 HTML、RSS、Atom 和 JSON 列表。动态浏览器仅读取同源公开资源。最多 8 个字段、200 条、10
+              页。采集遵守站点 robots.txt。
             </p>
             <p className="hint">直接采集会优先匹配已上架的规则。新规则保存在工作区草稿中。</p>
           </aside>
@@ -517,13 +635,61 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
               </button>
             )}
           </div>
+          {tab === 1 && (
+            <div className="organization">
+              <h2>组织商店 · 跨工作区</h2>
+              <p className="hint">
+                同一组织内的管理员主动分享规则。安装会重新试采，生成独立副本，原任务数据和计划不会复制。
+              </p>
+              {shared.length === 0 && (
+                <p className="hint">
+                  {search
+                    ? '未匹配组织模板。'
+                    : '还没有来自其他工作区的模板。管理员可在下方已上架的规则中选择「发布到组织」。'}
+                </p>
+              )}
+              <div className="catalog">
+                {shared.map((item) => (
+                  <article key={item.id} className="shelf">
+                    <div className="title">
+                      <Store size={17} />
+                      <h2>{item.title}</h2>
+                      <span className="tag">{item.publisher}</span>
+                    </div>
+                    <small>{item.settings.url}</small>
+                    <p>{item.description}</p>
+                    <p>{item.settings.fields.join(' · ')}</p>
+                    <small>
+                      版本 {item.id.slice(0, 6)} · 已安装 {item.installs} 次
+                    </small>
+                    <details>
+                      <summary>检查公开规则</summary>
+                      <pre>{JSON.stringify({ settings: item.settings, spec: item.spec }, null, 2)}</pre>
+                    </details>
+                    {writable && (
+                      <div className="actions">
+                        <button className="major" disabled={!!busy} onClick={() => install(item)}>
+                          验证并安装到草稿
+                        </button>
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+              <h2>本工作区</h2>
+            </div>
+          )}
           <div className="catalog">
             {items.map((item) => (
               <article className="shelf" key={item.id}>
                 <div className="title">
                   <Globe size={17} />
                   <h2>{item.title}</h2>
-                  <span className="tag">{item.spec.kind}</span>
+                  <span className="tag">
+                    {item.settings.mode === 'dynamic' ? '动态 · ' : ''}
+                    {item.spec.kind}
+                  </span>
+                  {exchange.data?.some((v) => v.id === item.id) && <span className="tag">组织可见</span>}
                 </div>
                 <small>{item.settings.url}</small>
                 {item.description && <p>{item.description}</p>}
@@ -559,21 +725,27 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
                         </option>
                       ))}
                     </select>
-                    {item.next_run && (
-                      <small>下次运行 {new Date(item.next_run * 1000).toLocaleString('zh-CN')}</small>
-                    )}
+                    {item.next_run && <small>下次运行 {new Date(item.next_run * 1000).toLocaleString('zh-CN')}</small>}
                   </label>
                 )}
                 {writable && (
                   <div className="actions">
-                    <button
-                      className="major"
-                      disabled={!!busy}
-                      onClick={() => run('/editions/' + item.id + '/run')}
-                    >
+                    <button className="major" disabled={!!busy} onClick={() => run('/editions/' + item.id + '/run')}>
                       <Play size={14} />
                       运行
                     </button>
+                    {!!item.listed &&
+                      workspace.role === 'admin' &&
+                      exchange.data &&
+                      (exchange.data.some((v) => v.id === item.id) ? (
+                        <button disabled={!!busy} onClick={() => share(item, false)}>
+                          撤回组织分享
+                        </button>
+                      ) : (
+                        <button disabled={!!busy} onClick={() => share(item, true)}>
+                          发布到组织
+                        </button>
+                      ))}
                     <button disabled={!!busy} onClick={() => edit(item)}>
                       另存新版本
                     </button>
@@ -725,9 +897,7 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
                 </small>
               </span>
               <span>{item.count} 条</span>
-              <span className={'tag' + (item.status === 'completed' ? ' success' : '')}>
-                {states[item.status]}
-              </span>
+              <span className={'tag' + (item.status === 'completed' ? ' success' : '')}>{states[item.status]}</span>
             </button>
           ))}
           {!jobs.length && <p className="empty">{query.isPending ? '加载中…' : '本页暂无采集记录。'}</p>}
