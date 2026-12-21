@@ -57,7 +57,7 @@ import {
 } from './api';
 import { StewardBrief, StewardDecision } from './steward';
 import { useWatch, useRules } from './operations';
-import { askChat, importTask, type Conversation } from './chat-api';
+import { agentModel, askChat, importTask, type Conversation } from './chat-api';
 import { useAssetChoices } from './asset-choices';
 import { canOpenView, dashboardLink } from './navigation';
 import { trainingPath, type TrainingProject } from './production-api';
@@ -140,10 +140,7 @@ export function Factory({
     enabled: !!taskId,
     refetchInterval: (q) => (active(q.state.data) ? 1200 : false),
   });
-  const model = useQuery({
-    queryKey: [workspace.id, 'agent-model'],
-    queryFn: () => api<{ available: boolean; model: string | null; provider: string | null }>(root + '/agent'),
-  });
+  const model = useQuery(agentModel(workspace.id));
   const caps = useQuery({ queryKey: ['factory-caps'], queryFn: () => api<{ items: Capability[] }>('/capabilities') });
   const project = useQuery({
     queryKey: [workspace.id, 'training-projects', 0],
@@ -675,7 +672,10 @@ function Composer({
       };
       const payload = JSON.stringify(body);
       if (intent.current?.payload !== payload) intent.current = { payload, key: crypto.randomUUID() };
-      if (!recipe && model) {
+      // A fast Enter can arrive while the initial model request is still in flight.
+      const configured =
+        !recipe && model === undefined ? (await cache.fetchQuery(agentModel(workspace.id))).model : model;
+      if (!recipe && configured) {
         const chat = parent ? await importTask(workspace.id, parent.id) : null;
         return askChat(workspace.id, intent.current.key, {
           message: body.message,
@@ -735,7 +735,7 @@ function Composer({
         试用示例表格
       </button>
     );
-  const ready = recipe ? !!asset && choices.includes(recipe) && writable : !!message.trim() && model !== undefined;
+  const ready = recipe ? !!asset && choices.includes(recipe) && writable : !!message.trim();
   const settings = canOpenView(workspace, 'model-settings')
     ? dashboardLink({ workspace: workspace.id, view: 'model-settings' })
     : null;
@@ -772,10 +772,10 @@ function Composer({
           <strong>DataOps Agent</strong>
           {settings ? (
             <Link href={settings} className="fx-model-link" title="系统设置 · 模型与连接" aria-label="配置 Agent 模型">
-              <span>{model || '配置模型'}</span><Settings size={14} aria-hidden="true" />
+              <span>{model === undefined ? '工作区模型' : model || '配置模型'}</span><Settings size={14} aria-hidden="true" />
             </Link>
           ) : (
-            <small>{model ?? (model === null ? '尚未配置模型' : '')}</small>
+            <small>{model === undefined ? '工作区模型' : model || '尚未配置模型'}</small>
           )}
           {first && sampleButton}
           {(!first || !sampleButton) && !recipe && !parent && !asset && !search && model && !message && (
@@ -986,9 +986,9 @@ function Composer({
             {recipe ? <Play size={14} /> : <ArrowUp size={17} />}
           </button>
         </div>
-        {!recipe && model && (search || message) && (
+        {!recipe && model !== null && (search || message) && (
           <small>
-            需要模型时，将向 {model}{provider ? '（' + provider + '）' : ''} 发送对话、相关个人记忆和所需的工作区统计
+            需要模型时，将向 {model ?? '工作区配置的模型'}{provider ? '（' + provider + '）' : ''} 发送对话、相关个人记忆和所需的工作区统计
             {asset || parent?.asset_id ? '、所选文件预览' : ''}
             {search ? '和命中的知识片段' : ''}。加工前须确认。Shift + Enter 换行。
           </small>

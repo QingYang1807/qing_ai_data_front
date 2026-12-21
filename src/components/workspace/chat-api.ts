@@ -20,6 +20,14 @@ export type Exchange = {
 export type Transcript = Conversation & { items: Exchange[]; before: string | null };
 export type Note = { id?: string; kind: 'preference' | 'correction' | 'example'; text: string };
 
+export function agentModel(workspace: string) {
+  return {
+    queryKey: [workspace, 'agent-model'],
+    queryFn: () =>
+      api<{ available: boolean; model: string | null; provider: string | null }>('/workspaces/' + workspace + '/agent'),
+  };
+}
+
 export function importTask(workspace: string, task: string) {
   return api<Conversation>('/workspaces/' + workspace + '/chat/import/' + encodeURIComponent(task), post());
 }

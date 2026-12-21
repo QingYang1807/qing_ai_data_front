@@ -33,6 +33,7 @@ import remarkGfm from 'remark-gfm';
 import { api, formatDate, jsonRequest, post, uploadAsset, type Asset, type Page, type Workspace } from './api';
 import { useAssetChoices } from './asset-choices';
 import {
+  agentModel,
   askChat,
   importTask,
   type Conversation,
@@ -226,10 +227,7 @@ function Room({
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [title, setTitle] = useState('');
-  const model = useQuery({
-    queryKey: [workspace.id, 'agent-model'],
-    queryFn: () => api<{ model: string | null; provider: string | null }>(base + '/agent'),
-  });
+  const model = useQuery(agentModel(workspace.id));
   const session = useQuery({
     queryKey: key,
     queryFn: () => api<Transcript>(url),
