@@ -1,0 +1,14 @@
+.ops-video .archive-assets{max-width:730px;overflow-wrap:anywhere}
+.ops-video .archive-assets h2{margin:0 0 10px}
+.ops-video .archive-asset-list{border-block:1px solid var(--line)}
+.ops-video .archive-asset-list label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0;cursor:pointer}
+.ops-video .archive-asset-list label+label{border-top:1px solid var(--line)}
+.ops-video .archive-asset-list input{width:18px;height:18px}
+.ops-video .archive-asset-list small{display:block;font-size:.82rem;color:var(--muted);margin-top:3px}
+.ops-video .archive-asset-size{font-size:.84rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ops-video .archive-asset-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:15px}
+.ops-video .archive-asset-actions button{min-height:44px}
+.ops-video .archive-delete{color:var(--danger)}
+.ops-video .archive-asset-confirm p+p{margin-top:9px}
+.ops-video .archive-asset-downloads{margin-top:24px}
+.ops-video .archive-asset-downloads summary{min-height:44px;display:list-item;cursor:pointer;color:var(--ink-soft)}

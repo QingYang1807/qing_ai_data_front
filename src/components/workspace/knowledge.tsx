@@ -7,7 +7,7 @@ import { ArrowUpRight, BookOpenText, CheckCircle2, FileText, MessageSquareText, 
 import { useRef, useState } from 'react';
 import { api, type Asset, formatDate, kindNames, type Page, post, sizeLabel, uploadAsset, type Workspace } from './api';
 import { useAssetChoices } from './asset-choices';
-import { dashboardLink } from './navigation';
+import { canOpenView, dashboardLink } from './navigation';
 import { FieldSelect } from './select';
 import { Busy, Empty, ErrorNotice, Pager } from './shared';
 import './knowledge.css';
@@ -58,6 +58,7 @@ export function Knowledge({ workspace, assetId }: { workspace: Workspace; assetI
   return <section className="knowledge">
     <header className="knowledge-head">
       <div><h1>知识库</h1><p>检索工作区内已入库的资料，查看命中段落和原文出处。</p></div>
+      {canOpenView(workspace, 'video') && <Link className="ops-button" href={dashboardLink({workspace:workspace.id,view:'video',library:'library'})}>视频知识库</Link>}
       {workspace.menus.includes('jobs') && !empty &&
         <Link className="ops-button" href={dashboardLink({ workspace: workspace.id, view: 'factory', knowledge: '1' })}>
           <MessageSquareText size={16} aria-hidden="true" />问 Agent

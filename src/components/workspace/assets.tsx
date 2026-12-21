@@ -456,6 +456,11 @@ function Detail({
                 交给 Agent
               </Link>
             )}
+            {writable && asset.data.media_type === 'video/mp4' && canOpenView(workspace, 'video') && (
+              <Link className="ops-button" href={dashboardLink({ workspace: workspace.id, view: 'video', asset: id })}>
+                导入视频知识库
+              </Link>
+            )}
             {asset.data.kind === 'video' && (
               <Link className="ops-button" href={`/subtitles?workspace=${workspace.id}&video=${id}`}>
                 <Film size={15} /> 视频字幕

@@ -16,6 +16,7 @@ import {
   DatabaseArrowDown,
   FileSpreadsheet,
   FileText,
+  Film,
   FolderOpen,
   Globe,
   ImageIcon,
@@ -113,6 +114,13 @@ const groups: { name: string; tools: Tool[] }[] = [
   {
     name: '采集与导入',
     tools: [
+      {
+        view: 'video',
+        icon: Film,
+        action: '粘贴视频链接或导入 MP4，生成逐字稿、知识卡片和图谱',
+        aliases: '视频知识库 抖音 快手 X 推特 Twitter YouTube 字幕 下载 视频转文字 思维导图 问答',
+        readOnly: '搜索视频、阅读笔记、回看原片与复习卡片',
+      },
       {
         view: 'assets',
         icon: FolderOpen,

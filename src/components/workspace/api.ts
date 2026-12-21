@@ -22,7 +22,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     }
     const fallback = response.status === 429 ? '请求受到限流，请稍后重试或检查模型设置。'
       : 'DataOps 请求未完成（HTTP ' + response.status + '），请稍后重试。';
-    throw new ApiError(response.status, body?.message ?? fallback);
+    throw new ApiError(response.status, body?.message ?? body?.error?.message ?? (typeof body?.detail === "string" ? body.detail : fallback));
   }
   if (response.status === 204) return undefined as T;
   return response.json();

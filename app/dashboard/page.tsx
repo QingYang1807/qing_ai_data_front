@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Film,
   ChevronDown,
   Radar,
   PanelLeftClose,
@@ -85,6 +87,7 @@ const sectionDetails = {
   expert: { icon: MessageSquareText, description: '' },
   factory: { icon: Sparkles, description: '' },
   production: { icon: Layers3, description: '' },
+  video: { icon: Film, description: '' },
   knowledge: { icon: BookOpenText, description: '' },
   integrations: { icon: Cable, description: '' },
   'model-settings': { icon: Settings, description: '' },
@@ -104,6 +107,11 @@ const sectionDetails = {
   analysis: { icon: ChartNoAxesColumn, description: '' },
   governance: { icon: ShieldCheck, description: '管理工作区成员，查阅操作记录。' },
 };
+
+const VideoLibrary = dynamic(() => import('@/components/workspace/video/main'), {
+  ssr: false,
+  loading: () => <Busy />,
+});
 
 export default function Dashboard() {
   return (
@@ -400,7 +408,7 @@ function DashboardContent({
           <nav aria-label="工作区导航">
             {[
               { title: '', views: ['factory', 'steward', 'automations', 'messages', 'tools'] },
-              { title: '资料与成果', views: ['assets', 'knowledge', 'production', 'datasets'] },
+              { title: '资料与成果', views: ['assets', 'knowledge', 'video', 'production', 'datasets'] },
               { title: '工作流', views: ['jobs', 'workflows', 'sources'] },
               { title: '设置', views: ['model-settings', 'integrations', 'governance'] },
             ].map((group) => {
@@ -525,6 +533,7 @@ function DashboardContent({
             {![
               'factory',
               'knowledge',
+              'video',
               'production',
               'integrations',
               'model-settings',
@@ -565,7 +574,8 @@ function DashboardContent({
                   assetId={asset}
                 />
               )}
-              {section === 'knowledge' && <Knowledge workspace={workspace} assetId={asset} />}
+              {section === 'video' && <VideoLibrary workspace={workspace} assetId={asset} />}
+              {section === 'knowledge'  && <Knowledge workspace={workspace} assetId={asset} />}
               {section === 'integrations' && <Integrations workspace={workspace} />}
               {section === 'overview' && <Overview workspace={workspace} />}
               {section === 'assets' && <Assets workspace={workspace} assetId={asset} />}

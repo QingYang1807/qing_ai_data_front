@@ -1,0 +1,55 @@
+.ops-video .task-page-heading {align-items: center; flex-wrap: wrap}
+.ops-video .task-toolbar {display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 12px}
+.ops-video .task-toolbar .job-filters {margin: 0}
+.ops-video .task-search {display: flex; min-width: min(100%,250px); gap: 4px}
+.ops-video .task-search input {min-width: 0; width: 100%}
+.ops-video .task-search button {padding-inline: 10px}
+.ops-video .task-selection {min-height: 46px; display: flex; flex-wrap: wrap; gap: 7px 13px; align-items: center; justify-content: space-between; padding: 6px 0; font-size: .9rem}
+.ops-video .task-selection label {display: inline-flex; align-items: center; gap: 8px; cursor: pointer; min-height: 36px}
+.ops-video .task-selection input,.ops-video .task-checkbox {width: 17px; height: 17px; margin: 0; accent-color: var(--accent); cursor: pointer}
+.ops-video .task-selection .actions button {font-size: .82rem; min-height: 34px; padding: 4px 8px}
+.ops-video .jobs.task-list {overflow: visible}
+.ops-video .job.task-row {display: grid; grid-template-columns: 18px minmax(0,1fr) auto; align-items: start; padding: 13px 14px; gap: 10px 13px}
+.ops-video .task-row .job-main {width: 100%}
+.ops-video .task-title-line {display: flex; align-items: center; gap: 7px; flex-wrap: wrap}
+.ops-video .task-title {display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; text-align: left; border: 0; padding: 1px 0; background: transparent; font-weight: 680; overflow-wrap: anywhere}
+.ops-video .task-title:hover {color: var(--accent); background: transparent; text-decoration: underline}
+.ops-video .task-row .task-actions {align-self: end; justify-content: flex-end; gap: 6px}
+.ops-video .task-actions > button,.ops-video .task-more > summary {font-size: .82rem; min-height: 36px; padding: 5px 8px}
+.ops-video .task-rerun {background: var(--soft); color: var(--accent); font-weight: 650}
+.ops-video .task-rerun:hover {border-color: var(--accent)}
+.ops-video .task-danger {color: var(--danger)}
+.ops-video .task-text-button {border-color: transparent; color: var(--muted)}
+.ops-video .task-more {position: relative}
+.ops-video .task-more > summary {display: flex; align-items: center; gap: 5px; cursor: pointer; border: 1px solid var(--line); border-radius: 6px; background: var(--panel)}
+.ops-video .task-more > summary::after {content: "▾"; font-size: .75rem}
+.ops-video .task-more-menu {position: absolute; z-index: 3; right: 0; top: calc(100% + 5px); min-width: 112px; padding: 4px; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; box-shadow: 0 6px 18px #17252124}
+.ops-video .task-more-menu button {width: 100%; display: block; border-color: transparent; text-align: left; padding: 6px 8px; font-size: .82rem}
+.ops-video .task-pagination {display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 13px; font-size: .86rem}
+.ops-video .task-notice {padding: 8px 11px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: var(--accent); font-size: .9rem}
+.ops-video .task-dialog {width: min(500px,calc(100% - 32px)); color: var(--ink); border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 16px; max-height: calc(100dvh - 28px)}
+.ops-video .task-dialog::backdrop {background: #1119159c}
+.ops-video .task-dialog-heading {display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 11px}
+.ops-video .task-dialog-heading button {font-size: 1.12rem; line-height: 1; padding: 6px 8px}
+.ops-video .task-form {display: grid; gap: 7px}
+.ops-video .task-form label,.ops-video .task-detail dt,.ops-video .task-source > span {font-size: .85rem; font-weight: 650; color: var(--muted)}
+.ops-video .task-form label small {font-weight: 400}
+.ops-video .task-form textarea {margin: 0; min-height: 86px}
+.ops-video .task-dialog-actions {display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin-top: 12px}
+.ops-video .task-delete-copy {overflow-wrap: anywhere}
+.ops-video .task-delete-confirm {border-color: var(--danger); color: var(--danger); font-weight: 650}
+.ops-video .task-delete-confirm:hover {background: var(--soft)}
+.ops-video .task-detail {overflow-wrap: anywhere}
+.ops-video .task-detail dl {display: grid; gap: 4px; margin: 9px 0}
+.ops-video .task-detail dl > div {display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px}
+.ops-video .task-detail dd {margin: 0}
+.ops-video .task-source {display: grid; gap: 4px; overflow-wrap: anywhere}
+@media(max-width: 650px) {
+  .ops-video .task-page-heading .actions button,.ops-video .task-page-heading .upload {padding-inline: 8px; font-size: .82rem}
+  .ops-video .task-toolbar {gap: 8px}
+  .ops-video .task-search {width: 100%}
+  .ops-video .job.task-row {grid-template-columns: 18px minmax(0,1fr); padding: 10px; gap: 5px 8px}
+  .ops-video .task-row .task-actions {grid-column: 2; grid-row: 2}
+  .ops-video .task-title-line {gap: 4px 7px}
+  .ops-video .task-selection {justify-content: flex-start}
+}

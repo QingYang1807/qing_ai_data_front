@@ -888,7 +888,7 @@
   .studio .studio-toggle {
     display: flex;
   }
-  .studio .ops-layout:not(.ops-layout-agent) {
+  .ops-shell.studio .ops-layout:not(.ops-layout-agent) {
     grid-template-columns: minmax(0, 1fr);
     display: grid;
   }

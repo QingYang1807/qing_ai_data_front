@@ -1,0 +1,54 @@
+.ops-video {
+  --canvas:#f8f9f6;
+  --ink:#182e2b;
+  --muted:#596b67;
+  --panel:#fff;
+  --line:#dce4df;
+  --control:#cbd7d2;
+  --accent:#126457;
+  --soft:#e7f1ec;
+  --hover:#f2f6f3;
+  --danger:#af392a;
+  --on-accent:#fff;
+  --action:#155d51;
+  --action-hover:#0f4a41;
+  --gold:#a6600b;
+  --shadow:0 2px 5px #143a2d05,0 8px 32px #163c3104;
+  --display:"Songti SC",STSong,"Noto Serif CJK SC","Source Han Serif SC",SimSun,serif;
+  color-scheme:light;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  color:var(--ink); background:var(--canvas); line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+.ops-video * {box-sizing:border-box}
+.ops-video button,.ops-video input,.ops-video textarea,.ops-video select {font:inherit}
+.ops-video button,.ops-video a,.ops-video label.upload {-webkit-tap-highlight-color:transparent}
+.ops-video button,.ops-video .upload {
+  cursor:pointer; padding:.52rem .86rem; border:1px solid var(--line); border-radius:9px; background:var(--panel);
+  color:var(--ink); font-size:.9rem;
+}
+.ops-video button:where(:hover:not(:disabled),[aria-pressed=true]) {background-color:var(--soft)}
+.ops-video button:disabled {opacity:.55; cursor:default}
+.ops-video :focus-visible,.ops-video .upload:focus-within {outline:2px solid var(--accent); outline-offset:3px}
+.ops-video a {color:var(--accent); text-underline-offset:.2em}
+.ops-video h1,.ops-video h2,.ops-video h3,.ops-video h4,.ops-video p {margin:0}
+.ops-video h1 {font-family:var(--display); font-size:clamp(1.75rem,3.3vw,2.35rem); line-height:1.25; overflow-wrap:anywhere}
+.ops-video h2 {font-size:1.27rem; line-height:1.35}
+.ops-video h3 {font-size:1.04rem}
+.ops-video small,.ops-video .muted,.ops-video time {color:var(--muted)}
+.ops-video input,.ops-video textarea,.ops-video select {background:var(--panel); color:var(--ink); border:1px solid var(--control); border-radius:9px; padding:.52rem .75rem}
+.ops-video input::placeholder,.ops-video textarea::placeholder {color:var(--muted); opacity:.9}
+.ops-video :is(input:not([type=checkbox]),textarea,select):focus {border-color:var(--accent); box-shadow:0 0 0 3px var(--soft); outline:none}
+.ops-video input[type=checkbox] {accent-color:var(--accent)}
+.ops-video textarea {width:100%; min-height:98px; resize:vertical; padding:.8rem; margin-bottom:10px}
+.ops-video .icon {flex:none; vertical-align:middle}
+.ops-video .actions {display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.ops-video .primary,.ops-video .upload,.ops-video .with-icon {display:inline-flex; align-items:center; justify-content:center; gap:7px}
+.ops-video .primary {background:var(--action); color:var(--on-accent); border-color:transparent; font-weight:600}
+.ops-video .primary:hover:not(:disabled),.ops-video .primary:focus-visible {background-color:var(--action-hover)}
+.ops-video .upload {position:relative; overflow:hidden}
+.ops-video .upload:hover {background:var(--soft)}
+.ops-video .upload input {position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer}
+@media (prefers-reduced-motion:no-preference) {
+  .ops-video button,.ops-video .upload,.ops-video input,.ops-video select,.ops-video textarea {transition:background-color .14s,color .14s,border-color .14s,box-shadow .14s}
+}

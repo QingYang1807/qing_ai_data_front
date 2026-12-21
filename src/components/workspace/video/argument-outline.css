@@ -1,0 +1,219 @@
+.ops-video .argument-outline {
+  --outline-indent: 18px;
+  max-inline-size: 100%;
+  padding: clamp(14px, 2.8vw, 30px) 0;
+  color: var(--ink);
+}
+
+.ops-video .outline-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-block-end: 14px;
+}
+
+.ops-video .outline-heading h2 {
+  margin: 0;
+  font-size: 1.22rem;
+  line-height: 1.35;
+}
+
+.ops-video .outline-issue {
+  max-inline-size: 34em;
+  margin-block-start: 8px;
+  font-size: clamp(1.13rem, 2vw, 1.4rem);
+  font-weight: 620;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ops-video .outline-root-list,
+.ops-video .outline-child-list,
+.ops-video .outline-related ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ops-video .outline-node-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  min-inline-size: 0;
+  margin-inline-start: calc(var(--outline-level) * var(--outline-indent));
+  border-block-end: 1px solid var(--line);
+}
+
+.ops-video .outline-node-row > .outline-expand,
+.ops-video .outline-node-row > .outline-node-title,
+.ops-video .outline-heading > .outline-toggle-all,
+.ops-video .outline-actions > .outline-action,
+.ops-video .outline-related button {
+  min-block-size: 44px;
+  border: 0;
+  background: transparent;
+}
+
+.ops-video .outline-node-row > .outline-expand {
+  display: grid;
+  align-content: center;
+  justify-content: center;
+  inline-size: 44px;
+  min-inline-size: 0;
+  padding: 0;
+  color: var(--muted);
+}
+
+.ops-video .outline-expand span {
+  inline-size: 7px;
+  block-size: 7px;
+  margin-inline-end: 3px;
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+
+.ops-video .outline-expand[aria-expanded="true"] span {
+  margin-inline-end: 0;
+  margin-block-start: -3px;
+  color: var(--accent);
+  transform: rotate(45deg);
+}
+
+.ops-video .outline-dot {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  color: var(--muted);
+}
+
+.ops-video .outline-dot::before {
+  content: "";
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.ops-video .outline-node-row > .outline-node-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-inline-size: 0;
+  padding: 8px 7px 8px 0;
+  text-align: start;
+  white-space: normal;
+  color: inherit;
+}
+
+.ops-video .outline-node-name {
+  display: block;
+  font-size: 1rem;
+  font-weight: 620;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ops-video .outline-node-title[aria-expanded="true"] .outline-node-name {
+  color: var(--accent);
+}
+
+.ops-video .outline-meta,
+.ops-video .outline-child-count {
+  color: var(--muted);
+  font-size: .76rem;
+}
+
+.ops-video .outline-meta {
+  display: block;
+  margin-block-start: 1px;
+  overflow-wrap: anywhere;
+}
+
+.ops-video .outline-child-count {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.ops-video .outline-heading > .outline-toggle-all {
+  flex: none;
+  padding: 6px 8px;
+  color: var(--accent);
+  font-size: .8rem;
+}
+
+.ops-video .outline-node-row > button:hover,
+.ops-video .outline-heading > .outline-toggle-all:hover,
+.ops-video .outline-related button:hover,
+.ops-video .outline-actions .outline-action:hover {
+  background: var(--paper, var(--soft));
+}
+
+.ops-video .outline-node-detail:not([hidden]) {
+  padding: 11px 10px 7px 0;
+  margin-inline-start: calc(44px + var(--outline-level) * var(--outline-indent));
+}
+
+.ops-video .outline-node-text {
+  margin: 0;
+  color: var(--ink);
+  font-size: .95rem;
+  line-height: 1.72;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.ops-video .outline-actions {
+  display: flex;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+
+.ops-video .outline-actions > .outline-action {
+  max-inline-size: 100%;
+  padding: 0;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--accent);
+  font-size: .82rem;
+}
+
+.ops-video .outline-related > p {
+  margin-block: 7px 1px;
+  color: var(--muted);
+  font-size: .76rem;
+}
+
+.ops-video .outline-related button {
+  display: flex;
+  gap: 5px 8px;
+  align-items: center;
+  max-inline-size: 100%;
+  padding: 3px 4px;
+  text-align: start;
+  color: var(--ink);
+  font-size: .85rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ops-video .outline-relation-label {
+  flex: none;
+  color: var(--muted);
+  font-size: .75rem;
+}
+
+.ops-video .outline-empty {
+  padding-block: 9px;
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+@media (max-width: 540px) {
+  .ops-video .argument-outline { --outline-indent: 10px; }
+  .ops-video .outline-heading { gap: 8px; }
+  .ops-video .outline-node-row { grid-template-columns: 44px minmax(0, 1fr); }
+}

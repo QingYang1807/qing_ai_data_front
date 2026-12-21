@@ -6,7 +6,7 @@ export const sections = [
     name: '工作台',
     items: ['factory', 'steward', 'automations', 'messages', 'tools', 'assets', 'jobs', 'workflows', 'expert'],
   },
-  { name: '数据产品', items: ['production', 'knowledge', 'datasets', 'products', 'integrations'] },
+  { name: '数据产品', items: ['production', 'knowledge', 'video', 'datasets', 'products', 'integrations'] },
   {
     name: '采集与加工',
     items: ['sources', 'crawlers', 'schedules', 'annotations', 'analysis', 'sql', 'operators', 'private-media'],
@@ -26,6 +26,7 @@ export const menuNames: Record<Exclude<View, 'tenant'>, string> = {
   expert: '高级处理',
   production: '训练集与评测集',
   knowledge: '知识库',
+  video: '视频知识库',
   integrations: '应用接入',
   agent: 'Agent',
   overview: '概览',
@@ -60,6 +61,7 @@ export function canOpenView(workspace: Workspace | undefined, view: Exclude<View
     return (
       !!workspace?.menus.includes('agent') && workspace.menus.includes('assets') && workspace.menus.includes('jobs')
     );
+  if (view === 'video') return canOpenView(workspace, 'factory');
   if (view === 'knowledge') return !!workspace?.menus.includes('agent') && workspace.menus.includes('assets');
   if (view === 'integrations' || view === 'model-settings')
     return workspace?.role === 'admin' && workspace.menus.includes('governance') && workspace.menus.includes('agent');
@@ -143,6 +145,7 @@ export function dashboardLink(scope: {
   project?: string;
   task?: string;
   knowledge?: string;
+  library?: string;
   recipe?: string;
   sheet?: string;
   client?: string;

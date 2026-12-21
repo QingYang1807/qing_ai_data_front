@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { canOpenView, dashboardLink } from './navigation';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpRight, Play } from 'lucide-react';
@@ -23,6 +24,7 @@ export function Jobs({ workspace, initialAsset, jobId }: { workspace: Workspace;
   });
 
   return <div className="ops-stack">
+    {canOpenView(workspace, 'video') && <Link className="ops-link" href={dashboardLink({workspace: workspace.id, view:'video', library:'jobs'})}>查看视频采集与分析任务 →</Link>}
     {jobId && <JobDetail key={jobId} workspace={workspace} jobId={jobId} />}
     {workspace.role !== 'viewer' && workspace.menus.includes('assets') && <JobForm key={initialAsset ?? 'new'} workspace={workspace} initialAsset={initialAsset} />}
     <Panel title="任务记录" action={<FieldSelect label="筛选任务状态" hideLabel className="ops-select-filter"

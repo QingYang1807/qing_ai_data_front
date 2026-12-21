@@ -1,0 +1,82 @@
+/* Quiet reading surfaces keep attention on the source and the next action. */
+.ops-video .archive {
+  --paper: #fafbf8;
+  --ink-soft: #3c4f45;
+  --accent-panel: #e8f1e6;
+  --accent-strong: #1a4c37;
+  --reading-radius: 15px;
+}
+.ops-video .archive .detail-title {margin-bottom: 22px}
+.ops-video .archive .back {margin-bottom: 14px}
+.ops-video .archive .detail-heading {align-items: center}
+.ops-video .archive .detail-heading h1 {max-width: 31ch; font-size: clamp(1.75rem, 3.9vw, 2.7rem); font-weight: 740; line-height: 1.19}
+.ops-video .archive .detail-heading p {margin-top: 9px}
+.ops-video .source-title {max-width: 58rem; margin-top: 12px; color: var(--muted); font-size: .88rem}
+.ops-video .source-title summary {cursor: pointer; width: fit-content}
+.ops-video .source-title p {line-height: 1.7}
+.ops-video .archive .workbench {grid-template-columns: minmax(0, 355px) minmax(0, 1fr); gap: clamp(17px, 2.6vw, 32px)}
+.ops-video .archive .media-side {position: sticky; top: 14px; scroll-margin-top: 14px}
+.ops-video .archive .media-panel {border: 1px solid var(--line); background: var(--panel); border-radius: var(--reading-radius); overflow: hidden}
+.ops-video .archive video {border-radius: 0; background: #111917}
+.ops-video .archive .media-actions {margin: 0; padding: 10px 12px; gap: 7px 12px; justify-content: flex-start}
+.ops-video .archive .media-actions a {text-decoration: none; white-space: nowrap}
+.ops-video .archive .media-actions a:hover {text-decoration: underline}
+.ops-video .archive .media-actions label {margin-right: auto; white-space: nowrap}
+.ops-video .archive .chapters {margin-top: 12px; border-radius: var(--reading-radius); padding: 12px}
+.ops-video .archive .chapters summary {cursor: pointer; padding: 5px; font-size: .92rem; font-weight: 680}
+.ops-video .archive .chapters .quote {padding: 7px 5px; font-size: .88rem}
+.ops-video .archive .reading {overflow: hidden; border-radius: var(--reading-radius); background: var(--panel)}
+.ops-video .archive .tabs {scrollbar-width: thin; padding: 7px 8px; gap: 1px; background: var(--paper)}
+.ops-video .archive .tabs button {min-height: 40px; border-radius: 8px; padding-inline: clamp(8px, 1.05vw, 14px); font-size: .87rem; white-space: nowrap; color: var(--muted); background: transparent}
+.ops-video .archive .tabs button:hover {background: var(--soft); color: var(--accent)}
+.ops-video .archive .tabs button[aria-pressed=true] {background: var(--accent-panel); color: var(--accent-strong)}
+.ops-video .insight-section {padding: clamp(17px, 3.4vw, 29px)}
+.ops-video .insight-heading {margin-bottom: 19px}
+.ops-video .insight-heading h2 {font-size: clamp(1.3rem, 2.2vw, 1.65rem); letter-spacing: -.02em}
+.ops-video .insight-heading p {margin-top: 5px; color: var(--muted); font-size: .9rem}
+.ops-video .insight-empty {padding: 23px; border: 1px dashed var(--line); color: var(--muted); border-radius: 12px; background: var(--paper)}
+.ops-video .evidence {margin-top: 10px; font-size: .85rem}
+.ops-video .evidence summary {display: flex; flex-wrap: wrap; align-items: center; gap: 6px; cursor: pointer; color: var(--accent-strong); width: fit-content; border-radius: 5px}
+.ops-video .evidence summary::before {content: "›"; margin-right: 2px; font-size: 1.05rem; line-height: 1; transition: transform .18s ease}
+.ops-video .evidence[open] summary::before {transform: rotate(90deg)}
+.ops-video .evidence summary time {padding: 1px 5px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); font-size: .78rem; font-variant-numeric: tabular-nums; color: var(--accent)}
+.ops-video .source-quotes {display: grid; gap: 6px; margin-top: 8px}
+.ops-video .source-quotes blockquote {margin: 0; padding: 9px 11px; border-left: 2px solid var(--line); background: var(--paper); border-radius: 0 6px 6px 0; color: var(--ink-soft); overflow-wrap: anywhere}
+.ops-video .source-quotes button {margin-top: 5px; padding: 4px 8px; color: var(--accent); background: var(--panel); font-size: .8rem; min-height: 32px}
+.ops-video .source-quotes button time {color: inherit}
+.ops-video .analysis-group h4 {margin-top: 4px; font-size: 1rem; line-height: 1.45}
+.ops-video .analysis-group article p {margin-top: 5px; color: var(--ink-soft); line-height: 1.7}
+.ops-video .insight-type {display: inline-block; border-radius: 4px; padding: 2px 6px; font-size: .74rem; line-height: 1.28; font-weight: 650; background: var(--accent-panel); color: var(--accent-strong)}
+.ops-video .type-limit,.ops-video .type-distinction {background: #f5edda; color: #624a21}
+.ops-video .type-example,.ops-video .type-idea {background: #e7eff0; color: #304d59}
+.ops-video .segmented {display: inline-flex; gap: 2px; border: 1px solid var(--line); background: var(--paper); padding: 3px; border-radius: 9px}
+.ops-video .segmented button,.ops-video .subtle-action {min-height: 34px; border-color: transparent; border-radius: 6px; color: var(--accent); padding: 5px 10px; font-size: .84rem}
+.ops-video .segmented button {background: transparent; color: var(--muted)}
+.ops-video .segmented button[aria-pressed=true] {background: var(--accent-panel); color: var(--accent-strong); font-weight: 650}
+.ops-video .analysis-groups {display: grid; gap: 12px}
+.ops-video .analysis-group {border: 1px solid var(--line); border-radius: 11px; overflow: hidden; background: var(--paper)}
+.ops-video .analysis-group > h3 {padding: 10px 13px; background: var(--accent-panel); color: var(--accent-strong); font-size: .95rem}
+.ops-video .analysis-boundary > h3 {background: #f5edda; color: #624a21}
+.ops-video .analysis-group article {margin: 0 12px; padding: 11px 2px 13px; overflow-wrap: anywhere}
+.ops-video .analysis-group article + article {border-top: 1px solid var(--line)}
+.ops-video .archive .overview-entry {display: flex; flex-wrap: wrap; gap: 7px; margin: 14px 0}
+.ops-video .archive .overview-entry button {min-height: 36px; color: var(--accent); background: var(--paper); border-radius: 8px; font-size: .87rem}
+.ops-video .archive .overview-copy {padding: 0}
+.ops-video .archive .legacy-banner {margin: 13px; padding: 10px 12px; border-radius: 9px; background: var(--accent-panel); color: var(--accent-strong); display: flex; gap: 9px 14px; flex-wrap: wrap; align-items: center; justify-content: space-between; font-size: .85rem}
+.ops-video .archive .legacy-banner button {min-height: 38px}
+@media(max-width: 900px){
+  .ops-video .archive .workbench {grid-template-columns: minmax(0, 275px) minmax(0, 1fr)}
+}
+@media(max-width: 690px){
+  .ops-video .archive .workbench {grid-template-columns: minmax(0, 1fr)}
+  .ops-video .archive .media-side {position: static}
+  .ops-video .archive .detail-title {margin-bottom: 14px}
+  .ops-video .archive .detail-heading {align-items: flex-start}
+  .ops-video .archive .media-actions {font-size: .81rem}
+  .ops-video .archive .chapters {margin-top: 7px}
+  .ops-video .archive .tabs button {min-height: 39px; padding-inline: 8px; font-size: .81rem}
+  .ops-video .archive .tabs {padding: 3px 4px}
+}
+@media(prefers-reduced-motion:reduce){
+  .ops-video .evidence summary::before {transition: none}
+}
