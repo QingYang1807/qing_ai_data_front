@@ -378,3 +378,37 @@
 .ops-spider .organization .shelf {
   background: linear-gradient(150deg, #f6f9ff, #fff);
 }
+.ops-spider .spider-grants {
+  margin: 14px 0;
+  border: 1px solid var(--ops-line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  overflow-wrap: anywhere;
+}
+.ops-spider .spider-grants summary {
+  cursor: pointer;
+  color: #3156dc;
+  font-size: 14px;
+  font-weight: 550;
+}
+.ops-spider .spider-grants :is(label, form, details, button) {
+  margin-top: 10px;
+  min-width: 0;
+}
+.ops-spider .spider-grants textarea {
+  min-height: 78px;
+  font:
+    13px/1.5 ui-monospace,
+    monospace;
+}
+.ops-spider .spider-grants select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.ops-spider .grant-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 0 10px;
+}

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Activity, ArrowRight, Database, Pause, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
 import { api, apiRoot, post, type Workspace } from './api';
+import ChangeFeed from './change-feed';
 import './live.css';
 
 type Driver = { id: string; name: string; port: number; family: string };
@@ -536,7 +537,7 @@ export default function Live({ workspace, analyze }: { workspace: Workspace; ana
                   aria-label="移除连接"
                   disabled={busy}
                   onClick={() => {
-                    if (window.confirm('移除连接和关联看板？源端数据将保持原样。'))
+                    if (window.confirm('移除连接、关联看板及本地投递记录？源端数据和触发器会保留。'))
                       void act(async () => {
                         await api(root + '/connections/' + source + '/remove', post());
                         switchTo('jobs');
@@ -548,6 +549,15 @@ export default function Live({ workspace, analyze }: { workspace: Workspace; ana
                 </button>
               )}
             </div>
+            {current && (
+              <ChangeFeed
+                key={root + source}
+                path={root + '/sources/' + source + '/cdc'}
+                fields={current.fields}
+                platform={current.engine === 'platform'}
+                admin={data.admin}
+              />
+            )}
             {data.cards.length > 0 && (
               <div className="lv-saved">
                 <span>共享看板</span>

@@ -11,6 +11,9 @@ import './research.css';
 
 type Row = Record<string, string>;
 type Settings = {
+  profile?: string;
+  actions?: string[];
+  origins?: string[];
   mode?: string;
   wait?: number;
   selector?: string;
@@ -34,6 +37,7 @@ type Edition = {
   success: number;
 };
 type Shared = Pick<Edition, 'settings' | 'title' | 'description' | 'id' | 'spec' | 'created_at'> & {
+  scope: 'tenant' | 'public';
   own: boolean;
   publisher: string;
   installs: number;
@@ -97,6 +101,9 @@ const reasons: Record<string, string> = {
 const ongoing = (job: Entry) => ['queued', 'running'].includes(job.status);
 const date = (value: string) => new Date(value.replace(' ', 'T') + 'Z').toLocaleString('zh-CN', { hour12: false });
 const blank = {
+  profile: '',
+  actions: '',
+  origins: '',
   mode: 'auto',
   wait: '900',
   selector: '',
@@ -169,6 +176,15 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
     queryFn: () => api<Overview>(root + '/overview' + (before ? '?before=' + before : '')),
     refetchInterval: (q) => (q.state.data?.jobs.some(ongoing) ? 1400 : 30000),
   });
+  const [scope, choose] = useState('all');
+  const grants = useQuery({
+    queryKey: [root, 'profiles'],
+    queryFn: () =>
+      api<{ admin: boolean; items: { id: string; name: string; origin: string; expires: number; kind: string }[] }>(
+        root + '/profiles',
+      ),
+    enabled: writable && tab === 0,
+  });
   const exchange = useQuery({
     queryKey: [root, 'exchange'],
     queryFn: () => api<Shared[]>(root + '/exchange'),
@@ -178,6 +194,7 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
   const shared = (exchange.data ?? []).filter(
     (item) =>
       !item.own &&
+      (scope === 'all' || item.scope === scope) &&
       [item.title, item.description, item.publisher, item.settings.url, ...item.settings.fields]
         .join(' ')
         .toLowerCase()
@@ -224,6 +241,20 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
   function demand() {
     return {
       ...form,
+      actions:
+        form.mode === 'static'
+          ? []
+          : form.actions
+              .split('\n')
+              .map((s) => s.trim())
+              .filter(Boolean),
+      origins:
+        form.mode === 'static'
+          ? []
+          : form.origins
+              .split('\n')
+              .map((s) => s.trim())
+              .filter(Boolean),
       wait: Number(form.wait),
       scroll: Number(form.scroll),
       limit: form.limit ? Number(form.limit) : null,
@@ -248,18 +279,19 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
       report(name(item) + (publish ? ' 已上架，工作区成员可以复用。' : ' 已下架，定时采集已暂停。'));
     });
   }
-  function share(item: Edition, enabled: boolean) {
+  function share(item: Edition, enabled: boolean, level = 'tenant') {
+    const label = level === 'public' ? '公共商店（全部组织）' : '组织商店';
     if (
       !window.confirm(
         enabled
-          ? '将名称、说明、公开网址、字段、渲染设置和规则发布到同一组织的所有工作区。请确认不含私密信息。'
-          : '撤回后其他工作区无法再安装。已安装的副本会保留。',
+          ? '将名称、说明、网址、字段、交互步骤和规则发布到' + label + '。请先检查可公开范围，确保不含私密信息。'
+          : '撤回后无法再安装，已安装的副本会保留。',
       )
     )
       return;
-    return act(enabled ? '发布到组织商店' : '正在撤回', async () => {
-      await api(root + '/editions/' + item.id + '/share?enabled=' + enabled, post());
-      report(enabled ? '已发布到组织商店。' : '已从组织商店撤回。');
+    return act(enabled ? '正在发布到' + label : '正在撤回', async () => {
+      await api(root + '/editions/' + item.id + '/share?enabled=' + enabled + '&scope=' + level, post());
+      report(enabled ? '已发布到' + label + '。' : '已撤回分享。');
     });
   }
   function install(item: Shared) {
@@ -282,6 +314,9 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
   function edit(item: Edition) {
     switchTab(0);
     change({
+      profile: item.settings.profile ?? '',
+      actions: item.settings.actions?.join('\n') ?? '',
+      origins: item.settings.origins?.join('\n') ?? '',
       mode: item.settings.mode ?? 'static',
       wait: String(item.settings.wait ?? 900),
       selector: item.settings.selector ?? '',
@@ -324,7 +359,7 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
       <div className="bar">
         <div>
           <h1>Spider 采集</h1>
-          <p className="hint">从公开网站提取结构化数据，保存到工作区或交给 ChatBI。</p>
+          <p className="hint">从公开或已授权的网站提取结构化数据，保存到工作区或交给 ChatBI。</p>
         </div>
         <Link href={dashboardLink({ ...base, view: 'crawlers' })}>
           已授权配方 <ArrowRight size={14} />
@@ -436,6 +471,139 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
                   </>
                 )}
               </div>
+              <details className="spider-grants">
+                <summary>
+                  授权登录态与跨域交互{form.profile ? ' · 已选授权' : ''}
+                  {form.actions ? ' · 已设步骤' : ''}
+                </summary>
+                <label>
+                  登录授权
+                  <select value={form.profile} onChange={(e) => change({ profile: e.target.value })}>
+                    <option value="">匿名访问</option>
+                    {grants.data?.items.map((item) => (
+                      <option key={item.id} value={item.id} disabled={item.expires * 1000 <= grants.dataUpdatedAt}>
+                        {item.name} · {item.origin} · {new Date(item.expires * 1000).toLocaleString('zh-CN')} 到期
+                      </option>
+                    ))}
+                    {form.profile && grants.data && !grants.data.items.some((g) => g.id === form.profile) && (
+                      <option value={form.profile} disabled>
+                        已撤销，请重新选择
+                      </option>
+                    )}
+                  </select>
+                </label>
+                {grants.error && <p role="alert">{grants.error.message}</p>}
+                <p className="hint">授权仅发送到对应 HTTPS 来源。授权版本只在当前工作区使用，样本不发送给模型。</p>
+                {grants.data?.admin && (
+                  <details>
+                    <summary>管理工作区授权</summary>
+                    {grants.data.items.map((item) => (
+                      <div key={item.id} className="actions">
+                        <small>
+                          {item.name} · {item.origin} · {item.kind}
+                        </small>
+                        <button
+                          disabled={!!busy}
+                          onClick={() => {
+                            if (window.confirm('撤销后关联任务将无法再使用该授权，继续吗？'))
+                              void act('正在撤销', async () => {
+                                await api(root + '/profiles/' + item.id + '/revoke', post());
+                                if (form.profile === item.id) change({ profile: '' });
+                                report('已撤销授权。');
+                              });
+                          }}
+                        >
+                          撤销
+                        </button>
+                      </div>
+                    ))}
+                    <form
+                      autoComplete="off"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const element = e.currentTarget;
+                        const fields = new FormData(element);
+                        void act('正在保存授权', async () => {
+                          const result = await api<{ id: string }>(
+                            root + '/profiles',
+                            post({ ...Object.fromEntries(fields.entries()), hours: Number(fields.get('hours')) }),
+                          );
+                          element.reset();
+                          change({ profile: result.id });
+                          report('已加密保存并选中授权。');
+                        });
+                      }}
+                    >
+                      <p className="hint">
+                        仅使用有权共享的专用只读会话。工作区编辑者可在该来源的所有路径采集，结果可由成员查看。请勿使用个人主账号。
+                      </p>
+                      <div className="grant-grid">
+                        <label>
+                          授权名称
+                          <input name="name" required maxLength={60} placeholder="例如 供应商目录" />
+                        </label>
+                        <label>
+                          授权来源
+                          <input name="origin" required type="url" maxLength={255} placeholder="https://example.org" />
+                        </label>
+                        <label>
+                          认证方式
+                          <select name="kind">
+                            <option value="cookie">Cookie</option>
+                            <option value="bearer">Bearer</option>
+                          </select>
+                        </label>
+                        <label>
+                          有效期（小时）
+                          <input name="hours" required type="number" defaultValue={24} min={1} max={720} />
+                        </label>
+                      </div>
+                      <label>
+                        会话凭据
+                        <input
+                          type="password"
+                          autoComplete="new-password"
+                          required
+                          name="secret"
+                          maxLength={4096}
+                          placeholder="仅填 Cookie 键值对或令牌，不含标头名"
+                        />
+                      </label>
+                      <button className="major" disabled={!!busy}>
+                        保存并使用授权
+                      </button>
+                    </form>
+                  </details>
+                )}
+                {form.mode !== 'static' && (
+                  <>
+                    <label>
+                      额外允许的 HTTPS 来源
+                      <textarea
+                        value={form.origins}
+                        placeholder={'https://cdn.example.org\nhttps://catalog.example.org'}
+                        onChange={(e) => change({ origins: e.target.value })}
+                      />
+                    </label>
+                    <p className="hint">
+                      每行一个来源，最多 5
+                      个。仅添加受信任的来源，页面脚本可以读取页面内容。跨域接口须允许当前来源访问。
+                    </p>
+                    <label>
+                      浏览器交互步骤
+                      <textarea
+                        value={form.actions}
+                        placeholder={'wait .catalog\nframe iframe\nclick .more\nwait .item'}
+                        onChange={(e) => change({ actions: e.target.value })}
+                      />
+                    </label>
+                    <p className="hint">
+                      每行一步，最多 12 步。支持 wait 等待、click 点击、frame 进入内嵌页，后接简单 CSS 选择器。scroll
+                      滚动，main 返回主页面。提取最后所在页面，只允许 GET 请求。
+                    </p>
+                  </>
+                )}
+              </details>
               {form.mode !== 'static' && query.data && !query.data.dynamic && (
                 <p role="alert">动态浏览器暂不可用，可选择静态请求。</p>
               )}
@@ -505,8 +673,8 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
                 </div>
               </details>
               <p className="hint">
-                仅限获准采集的公开页面。请勿填写密钥或私有链接。
-                {query.data?.ai
+                仅采集已获许可的页面。需求和网址中请勿填写密钥。
+                {!form.profile && query.data?.ai
                   ? '生成或直接采集时，常规提取失败会将裁剪后的公开 HTML 样本交给模型生成选择器。'
                   : '当前使用内置解析或自定义规则。'}
               </p>
@@ -612,7 +780,7 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
               </button>
             ))}
             <p className="hint">
-              支持动态列表、静态 HTML、RSS、Atom 和 JSON 列表。动态浏览器仅读取同源公开资源。最多 8 个字段、200 条、10
+              支持动态列表、静态 HTML、RSS、Atom 和 JSON 列表。动态浏览器默认只读同源资源。最多 8 个字段、200 条、10
               页。采集遵守站点 robots.txt。
             </p>
             <p className="hint">直接采集会优先匹配已上架的规则。新规则保存在工作区草稿中。</p>
@@ -637,15 +805,20 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
           </div>
           {tab === 1 && (
             <div className="organization">
-              <h2>组织商店 · 跨工作区</h2>
+              <div className="bar">
+                <h2>公共商店与组织商店</h2>
+                <select aria-label="商店范围" value={scope} onChange={(e) => choose(e.target.value)}>
+                  <option value="all">全部共享规则</option>
+                  <option value="public">公共商店 · 跨组织</option>
+                  <option value="tenant">组织商店 · 跨工作区</option>
+                </select>
+              </div>
               <p className="hint">
-                同一组织内的管理员主动分享规则。安装会重新试采，生成独立副本，原任务数据和计划不会复制。
+                公共版本对所有组织开放，组织版本仅在本组织可见。请先检查站点与规则。安装会重新试采，仅复制规则到草稿。
               </p>
               {shared.length === 0 && (
                 <p className="hint">
-                  {search
-                    ? '未匹配组织模板。'
-                    : '还没有来自其他工作区的模板。管理员可在下方已上架的规则中选择「发布到组织」。'}
+                  {search ? '未匹配共享模板。' : '当前范围暂无可安装版本。管理员可在下方选择已上架的无授权版本发布。'}
                 </p>
               )}
               <div className="catalog">
@@ -654,7 +827,7 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
                     <div className="title">
                       <Store size={17} />
                       <h2>{item.title}</h2>
-                      <span className="tag">{item.publisher}</span>
+                      <span className="tag">{item.scope === 'public' ? '公共 · 跨组织' : item.publisher}</span>
                     </div>
                     <small>{item.settings.url}</small>
                     <p>{item.description}</p>
@@ -686,10 +859,15 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
                   <Globe size={17} />
                   <h2>{item.title}</h2>
                   <span className="tag">
+                    {item.settings.profile ? '授权 · ' : ''}
                     {item.settings.mode === 'dynamic' ? '动态 · ' : ''}
                     {item.spec.kind}
                   </span>
-                  {exchange.data?.some((v) => v.id === item.id) && <span className="tag">组织可见</span>}
+                  {exchange.data?.some((v) => v.id === item.id) && (
+                    <span className="tag">
+                      {exchange.data.find((v) => v.id === item.id)?.scope === 'public' ? '全平台公开' : '组织可见'}
+                    </span>
+                  )}
                 </div>
                 <small>{item.settings.url}</small>
                 {item.description && <p>{item.description}</p>}
@@ -701,7 +879,7 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
                 </small>
                 <details>
                   <summary>规则清单</summary>
-                  <pre>{JSON.stringify(item.spec, null, 2)}</pre>
+                  <pre>{JSON.stringify({ settings: item.settings, spec: item.spec }, null, 2)}</pre>
                 </details>
                 {!!item.listed && (
                   <label>
@@ -734,18 +912,25 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
                       <Play size={14} />
                       运行
                     </button>
-                    {!!item.listed &&
-                      workspace.role === 'admin' &&
-                      exchange.data &&
-                      (exchange.data.some((v) => v.id === item.id) ? (
-                        <button disabled={!!busy} onClick={() => share(item, false)}>
-                          撤回组织分享
-                        </button>
-                      ) : (
-                        <button disabled={!!busy} onClick={() => share(item, true)}>
-                          发布到组织
-                        </button>
-                      ))}
+                    {!!item.listed && workspace.role === 'admin' && !item.settings.profile && exchange.data && (
+                      <>
+                        {exchange.data.some((v) => v.id === item.id) && (
+                          <button disabled={!!busy} onClick={() => share(item, false)}>
+                            撤回分享
+                          </button>
+                        )}
+                        {!exchange.data.some((v) => v.id === item.id && v.scope === 'tenant') && (
+                          <button disabled={!!busy} onClick={() => share(item, true)}>
+                            发布到组织
+                          </button>
+                        )}
+                        {!exchange.data.some((v) => v.id === item.id && v.scope === 'public') && (
+                          <button disabled={!!busy} onClick={() => share(item, true, 'public')}>
+                            发布到公共商店
+                          </button>
+                        )}
+                      </>
+                    )}
                     <button disabled={!!busy} onClick={() => edit(item)}>
                       另存新版本
                     </button>
