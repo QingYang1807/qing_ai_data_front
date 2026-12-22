@@ -124,7 +124,8 @@ function Connection({ workspace, path, current }: { workspace: Workspace; path: 
     },
   });
 
-  useUnsavedWarning(changed);
+  const submitted = action.isPending && action.variables !== 'test';
+  useUnsavedWarning(changed, submitted);
   function reset(profile: ModelProfile) {
     if (key.current) key.current.value = '';
     setEntered(false);
@@ -155,6 +156,8 @@ function Connection({ workspace, path, current }: { workspace: Workspace; path: 
     <div className="model-layout">
       <form
         className="model-connection"
+        data-unsaved={changed}
+        data-submitted={submitted}
         autoComplete="off"
         onSubmit={(event) => {
           event.preventDefault();
@@ -376,9 +379,9 @@ function Connection({ workspace, path, current }: { workspace: Workspace; path: 
   );
 }
 
-function useUnsavedWarning(changed: boolean) {
+function useUnsavedWarning(changed: boolean, submitted: boolean) {
   useEffect(() => {
-    if (!changed) return;
+    if (!changed && !submitted) return;
     function unload(event: BeforeUnloadEvent) {
       event.preventDefault();
       event.returnValue = true;
@@ -389,7 +392,9 @@ function useUnsavedWarning(changed: boolean) {
       if (link instanceof HTMLAnchorElement) {
         if (link.target === '_blank' || link.pathname !== location.pathname || link.search === location.search) return;
       } else if (!event.target.closest('.ops-logout')) return;
-      if (window.confirm('模型设置尚未保存。放弃修改并离开？')) return;
+      if (window.confirm(submitted
+        ? '请求已提交，离开后仍可能生效。确定离开？'
+        : '模型设置尚未保存。放弃修改并离开？')) return;
       event.preventDefault();
       event.stopPropagation();
     }
@@ -399,5 +404,5 @@ function useUnsavedWarning(changed: boolean) {
       window.removeEventListener('beforeunload', unload);
       document.removeEventListener('click', navigate, true);
     };
-  }, [changed]);
+  }, [changed, submitted]);
 }

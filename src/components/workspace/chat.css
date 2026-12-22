@@ -89,7 +89,10 @@
 .qc-compose textarea:focus {outline:none}
 .qc-actions {gap:3px}
 .qc-model {font-size:12px;color:var(--ops-muted);margin-left:auto;margin-right:8px;min-width:0}
-.qc-model a:hover {color:var(--ops-primary)}
+.qc-model button {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qy-chat .qc-model button {font-size:inherit;color:inherit}
+.qc-model button:hover {color:var(--ops-primary)}
+.qc-module-content .model-settings > header > a {display:none}
 .qy-chat .qc-actions .qc-send {border-radius:11px;background:var(--ops-primary);color:white;width:36px;height:36px;flex-shrink:0}
 .qy-chat .qc-actions .qc-send:hover {background:#183fbb;color:white}
 .qc-room>footer {margin:10px auto 16px;padding:0 10px;text-align:center;font-size:11px}

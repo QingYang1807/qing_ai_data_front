@@ -3,7 +3,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpRight, ChevronRight, Database, GalleryVerticalEnd, Play, X } from 'lucide-react';
 import Link from 'next/link';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import {
   api, formatDate, operations, outputNames, submitJob,
@@ -84,18 +84,27 @@ export function ModuleSheet({ workspace, target, renderSection, close }: {
   workspace: Workspace; target: Target; renderSection: RenderSection; close: () => void;
 }) {
   const [current, navigate] = useState(target);
+  const body = useRef<HTMLDivElement>(null);
+  function dismiss() {
+    const form = body.current?.querySelector<HTMLElement>('.model-connection');
+    const pending = form?.dataset.submitted === 'true';
+    if ((pending || form?.dataset.unsaved === 'true') && !window.confirm(pending
+      ? '请求已提交，返回对话后仍可能生效。确定离开？'
+      : '模型设置尚未保存。放弃修改并返回对话？')) return;
+    close();
+  }
   if (!canOpenView(workspace, current.view)) return null;
   const title = menuNames[current.view];
   return (
-    <ModalOverlay isOpen isDismissable onOpenChange={open => { if (!open) close(); }} className="qc-overlay">
+    <ModalOverlay isOpen isDismissable onOpenChange={open => { if (!open) dismiss(); }} className="qc-overlay">
       <Modal className="studio qc-module">
         <Dialog aria-label={title} className="qc-dialog">
           <header>
             <strong>{title}</strong>
             <FullLink href={current.href} />
-            <button className="ops-button ops-icon" aria-label="返回对话" onClick={close}><X size={18} /></button>
+            <button className="ops-button ops-icon" aria-label="返回对话" onClick={dismiss}><X size={18} /></button>
           </header>
-          <div key={current.href} className="qc-module-content" onClickCapture={event => {
+          <div ref={body} key={current.href} className="qc-module-content" onClickCapture={event => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
             const link = event.target instanceof Element && event.target.closest('a');
             if (!link || link.target || link.hasAttribute('download')) return;

@@ -969,7 +969,10 @@ function Room({
               </button>
               <div className="qc-model">
                 {canOpenView(workspace, 'model-settings') ? (
-                  <Link href={link}>{model.data?.model ?? '配置模型'}</Link>
+                  <button type="button" title="选择或配置模型" aria-haspopup="dialog"
+                    onClick={() => open({ view: 'model-settings', href: link })}>
+                    {model.data?.model ?? '配置模型'}
+                  </button>
                 ) : (
                   (model.data?.model ?? '未配置模型')
                 )}
