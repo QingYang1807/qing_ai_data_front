@@ -109,6 +109,21 @@ export function pending(board: Workbench) {
   return board.busy || [board.full, board.trial].some(run => run?.status === 'queued' || run?.status === 'running');
 }
 
+export function execution(board: Workbench): Change | undefined {
+  if (pending(board) || board.report?.quality_status === 'failed') return;
+  const revision = board.revision;
+  const run = board.full ?? board.trial;
+  if (board.error || run?.status === 'failed' || board.trial?.status === 'cancelled') {
+    return { action: 'retry', body: { revision } };
+  }
+  if (board.question || board.trial?.status !== 'succeeded') return;
+  // Cancelled full runs have no report. The server rechecks the original successful trial on approval.
+  if (board.full?.status !== 'cancelled' && board.report?.quality_status !== 'passed') return;
+  return { action: 'approve', body: {
+    revision, trial_id: board.trial.id, confirm_execution: true, ...(board.full && { again: true }),
+  } };
+}
+
 // A poll for an older set of rules can return after a revision's refresh.
 export function acceptSnapshot(previous: unknown, incoming: unknown) {
   const prior = previous as Workbench | undefined;

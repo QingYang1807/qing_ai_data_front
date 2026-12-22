@@ -44,16 +44,29 @@ export function Blocks(props: Props) {
 }
 
 type BlockProps = Props & { block: Block };
+type RuleProps = Pick<Props, 'board' | 'locked' | 'edit'>;
 
-export function EvidenceSummary({ board }: { board: Workbench }) {
+export function EvidenceSummary({ board, locked, edit, change }: Omit<Props, 'path'>) {
   const blocks = board.spec.blocks;
   const controls = new Set(blocks.flatMap(item => item.type === 'rules' ? item.fields ?? Object.keys(board.params) : []));
   const hidden = Object.fromEntries(Object.entries(board.params).filter(entry => !controls.has(entry[0])));
   const quality = board.report && !blocks.some(block => block.type === 'quality') ? board.report : null;
+  const result = board.report && !blocks.some(block => block.type === 'metrics' && block.ref !== 'source')
+    ? board.report : null;
+  const removed = blocks.filter(block => block.type === 'table' && block.ref === 'removed');
   const summary = describe(hidden);
-  if (!summary && !quality) return null;
+  if (!summary && !quality && !result) return null;
   return <div className="wb-summary">
     {!!summary && <p>{summary}</p>}
+    {(summary || result) && <details className="wb-plan">
+      <summary>方案详情</summary>
+      <div className="wb-panel">
+        {summary && <Rules board={board} locked={locked} edit={edit} bindings={Object.keys(hidden)} />}
+        {result && (removed.length === 1
+          ? <Metrics board={board} report={result} locked={locked} change={change} target={removed[0].id} reference="dataset" />
+          : <StepCounts steps={result.steps} />)}
+      </div>
+    </details>}
     {quality && (quality.quality_status === 'failed' ? <Quality report={quality} /> :
       <details>
         <summary>质量核验通过 · 查看 {quality.checks.length} 项检查</summary>
@@ -65,7 +78,7 @@ export function EvidenceSummary({ board }: { board: Workbench }) {
 function Content(props: BlockProps) {
   const board = props.board;
   const block = props.block;
-  if (block.type === 'rules') return <Rules {...props} />;
+  if (block.type === 'rules') return <Rules {...props} bindings={block.fields} />;
   if (block.type === 'downloads') {
     if (board.report?.quality_status === 'failed') return <p className="wb-fail">质量未通过，已阻止交付。</p>;
     if (!board.downloads.length || board.full?.status !== 'succeeded') {
@@ -75,7 +88,7 @@ function Content(props: BlockProps) {
   }
   if (!board.report) return <p className="wb-muted">尚无可查看的结果</p>;
   if (block.type === 'quality') return <Quality report={board.report} />;
-  if (block.type === 'metrics') return <Metrics {...props} locked={props.locked || board.report.quality_status === 'failed'} report={board.report} />;
+  if (block.type === 'metrics') return <Metrics {...props} reference={block.ref} target={block.target} report={board.report} />;
   if (board.report.quality_status === 'failed') return <p className="wb-muted">请根据质量核验结果调整规则后重新试跑。</p>;
   const filter = board.view.filters?.[block.id];
   const sort = board.view.sorts?.[block.id];
@@ -110,8 +123,8 @@ export function describe(params: Params, compare?: Params) {
   }).join(' · ');
 }
 
-function Rules({ board, block, locked, edit }: BlockProps) {
-  const fields = (block.fields ?? Object.keys(board.params)).filter((key): key is keyof Params =>
+function Rules({ board, bindings, locked, edit }: RuleProps & { bindings?: string[] }) {
+  const fields = (bindings ?? Object.keys(board.params)).filter((key): key is keyof Params =>
     Object.keys(names).includes(key) && board.params[key as keyof Params] !== undefined);
   return <>
     <p className="wb-muted">改动规则会直接重新试跑，原数据保持不变。</p>
@@ -151,10 +164,11 @@ function setFilter(view: View, target: string, column: string, value: unknown) {
   return { filters: { ...view.filters, [target]: { column, value: value === null ? null : String(value) } } };
 }
 
-function Metrics({ board, block, locked, change, report }: BlockProps & { report: Report }) {
-  const target = block.target;
+function Metrics({ board, reference, target, locked, change, report }: Pick<Props, 'board' | 'locked' | 'change'> & {
+  reference?: Block['ref']; target?: string; report: Report;
+}) {
   const nonempty = report.original_nonempty;
-  if (block.ref === 'source') return <>
+  if (reference === 'source') return <>
     <div className="wb-metrics">
       <div>输入<strong>{report.input_rows.toLocaleString()}</strong></div>
       {nonempty != null && <>
@@ -167,19 +181,23 @@ function Metrics({ board, block, locked, change, report }: BlockProps & { report
   </>;
   return <>
     <div className="wb-metrics">
-      {block.ref !== 'dataset' && <div>输入<strong>{report.input_rows.toLocaleString()}</strong></div>}
+      {reference !== 'dataset' && <div>输入<strong>{report.input_rows.toLocaleString()}</strong></div>}
       <div>输出<strong>{report.output_rows.toLocaleString()}</strong></div>
-      {block.ref !== 'dataset' && report.changed_cells != null && <div>标准化变更<strong>{report.changed_cells.toLocaleString()} 处</strong></div>}
+      {reference !== 'dataset' && report.changed_cells != null && <div>标准化变更<strong>{report.changed_cells.toLocaleString()} 处</strong></div>}
       {Object.entries(report.reasons).map(([reason, count]) => target
-        ? <button key={reason} disabled={locked} title="只筛选当前视图" aria-pressed={board.view.filters?.[target]?.value === reason}
+        ? <button key={reason} disabled={locked || report.quality_status === 'failed'} title="只筛选当前视图" aria-pressed={board.view.filters?.[target]?.value === reason}
           onClick={() => change(setFilter(board.view, target, 'reason', reason))}>
           {reason}<strong>{count} 行 <Filter size={13} /></strong>
         </button>
         : <div key={reason}>{reason}<strong>{count} 行</strong></div>)}
     </div>
-    <ol className="wb-steps">{report.steps.map((step, index) =>
-      <li key={index}>{step.label} <b>{step.rows}</b> 行</li>)}</ol>
+    <StepCounts steps={report.steps} />
   </>;
+}
+
+function StepCounts({ steps }: { steps: Report['steps'] }) {
+  return <ol className="wb-steps" aria-label="各步骤行数">{steps.map((step, index) =>
+    <li key={index}>{step.label} <b>{step.rows}</b> 行</li>)}</ol>;
 }
 
 export function Quality({ report }: { report: Report }) {

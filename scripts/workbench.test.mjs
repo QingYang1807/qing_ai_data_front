@@ -33,7 +33,7 @@ function load() {
   }
 }
 
-const { Blocks, EvidenceSummary, acceptSnapshot, pageOptions, researchSearch } = load();
+const { Blocks, EvidenceSummary, acceptSnapshot, execution, pageOptions, researchSearch } = load();
 const state = {
   id: 'task', asset_id: 'asset', revision: 3, trial: { id: 'sample-3', status: 'succeeded' },
   columns: ['area', 'value'], params: { field: 'value', group_by: 'area', blank_missing: true },
@@ -168,5 +168,49 @@ test('summary exposes unbound rules and verification details once', () => {
   assert.match(summary(), /分组字段 area.*纯空格计入缺失 是.*<details>.*覆盖总量/s);
   assert.doesNotMatch(summary(), /目标字段/);
   board.spec.blocks.push({ id: 'checks', type: 'quality' });
-  assert.doesNotMatch(summary(), /<details>|覆盖总量/);
+  assert.doesNotMatch(summary(), /质量核验通过|覆盖总量/);
+  assert.match(summary(), /方案详情.*data-param="group_by".*data-param="blank_missing"/s);
+  assert.doesNotMatch(summary(), /data-param="field"/);
+});
+
+test('plan details cover missing steps and controls without inserting or duplicating generated blocks', () => {
+  const table = { id: 'rows', type: 'table', ref: 'removed' };
+  const chart = { id: 'plot', type: 'bar', ref: 'reasons', dimension: 'reason', measure: 'record_count', target: 'rows' };
+  const board = { ...state, params: { field: 'value', keep: 'earliest' }, spec: { blocks: [table, chart] },
+    report: { ...state.report, steps: [{ label: '读取原表', rows: 8 }, { label: '去重', rows: 5 }] } };
+  const summary = () => renderToStaticMarkup(createElement(EvidenceSummary, { board }));
+  assert.match(summary(), /方案详情.*保留策略.*value="earliest" selected="".*读取原表.*8.*去重.*5/s);
+  const html = summary() + render(board.spec.blocks, board);
+  assert.deepEqual([...html.matchAll(/data-block-id="(.*?)"/g)].map(match => match[1]), ['rows', 'plot']);
+  board.spec.blocks.push({ id: 'original', type: 'metrics', ref: 'source' });
+  assert.match(summary(), /读取原表/);
+  board.spec.blocks.push({ id: 'result', type: 'metrics', ref: 'dataset' });
+  assert.doesNotMatch(summary(), /读取原表/);
+});
+
+test('a cancelled preview retries, a cancelled full run needs a new explicit approval', () => {
+  const cancelled = { id: 'cancelled', status: 'cancelled', error: '已取消' };
+  const preview = { ...state, trial: cancelled, report: null };
+  assert.deepEqual(execution(preview), { action: 'retry', body: { revision: 3 } });
+  const full = { ...state, full: cancelled, report: null };
+  assert.deepEqual(execution(full), {
+    action: 'approve', body: { revision: 3, trial_id: 'sample-3', confirm_execution: true, again: true },
+  });
+  assert.equal(execution({ ...full, busy: true }), undefined);
+  assert.equal(execution({ ...full, report: { quality_status: 'failed' } }), undefined);
+  assert.equal(execution({ ...full, trial: null }), undefined);
+});
+
+test('supplemental metrics link reasons only to an unambiguous removed table', () => {
+  const removed = { id: 'rejected', type: 'table', ref: 'removed' };
+  const board = {
+    ...state, spec: { blocks: [removed] }, view: { filters: { rejected: { column: 'reason', value: '无效' } } },
+    report: { ...state.report, reasons: { '无效': 3 }, steps: [{ label: '已保留', rows: 5 }] },
+  };
+  const summary = () => renderToStaticMarkup(createElement(EvidenceSummary, { board }));
+  assert.match(summary(), /方案详情.*button[^>]+aria-pressed="true".*无效.*3 行.*已保留/s);
+  assert.doesNotMatch(summary(), /data-block-id/);
+  board.spec.blocks.push({ ...removed, id: 'other' });
+  assert.doesNotMatch(summary(), /button/);
+  assert.match(summary(), /已保留/);
 });

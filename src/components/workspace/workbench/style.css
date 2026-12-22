@@ -102,6 +102,9 @@
 .wb-panel section { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--ops-line); }
 .wb-summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--ops-muted); }
 .wb-summary summary { color: #137455; cursor: pointer; font-weight: 600; }
+.wb-summary details { min-width: 0; }
+.wb-summary .wb-plan summary { color: var(--ops-blue); }
+.wb-plan .wb-panel { margin-top: 8px; color: var(--ops-text); }
 .wb-summary details[open] { flex-basis: 100%; }
 .wb-summary .wb-checks { flex: 1 1 100%; padding: 12px 0; }
 .wb-blocks {

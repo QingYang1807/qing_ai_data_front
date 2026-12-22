@@ -10,7 +10,7 @@ import { dashboardLink } from '../navigation';
 import { FieldSelect } from '../select';
 import { Busy, ErrorNotice } from '../shared';
 import { Blocks, describe, Downloads, EvidenceSummary } from './blocks';
-import { acceptSnapshot, type Change, pending, type Revision, type Task, update, type Workbench } from './contract';
+import { acceptSnapshot, type Change, execution, type Params, pending, type Revision, type Task, update, type View, type Workbench } from './contract';
 import './style.css';
 
 type Source = { workspace: string; asset: string; dataset?: string; version?: string };
@@ -88,6 +88,12 @@ function Session({ source, id }: { source: Source; id: string }) {
   function revise(value: Revision) {
     send({ action: 'revisions', body: { revision, ...value } });
   }
+  function edit(params: Params) {
+    revise({ params });
+  }
+  function change(view: View) {
+    if (board) send({ action: 'view', body: { revision, view: { ...board.view, ...view } } });
+  }
   function submit() {
     const text = message.trim();
     if (locked || !text) return;
@@ -100,7 +106,7 @@ function Session({ source, id }: { source: Source; id: string }) {
   const last = board?.messages.filter(entry => entry.role === 'user').at(-1)?.text;
   const error = board?.error || board?.full?.error || board?.trial?.error;
   const failed = board?.report?.quality_status === 'failed';
-  const retry = !!error || [board?.trial, board?.full].some(run => run?.status === 'failed' || run?.status === 'cancelled');
+  const action = board && execution(board);
   return <section className={'wb' + (!id ? ' wb-new' : '')} aria-label="数据处理工作台" data-workbench={id}
     data-revision={board?.revision} data-stage={board?.stage} data-trial-id={board?.trial?.id} data-full-id={board?.full?.id}>
     {board && <header className="wb-title">
@@ -110,16 +116,11 @@ function Session({ source, id }: { source: Source; id: string }) {
         <Scope board={board} />
       </div>
       <div className="ops-actions">
-        <span className={'wb-status' + (failed || retry ? ' wb-fail' : '')} role="status">{board.stage}</span>
-        {retry && !failed
-          ? <button className="ops-button ops-primary" disabled={locked} onClick={() => send({ action: 'retry', body: { revision } })}>
-            <RefreshCw size={15} />重试
-          </button>
-          : board.trial && <button className="ops-button ops-primary"
-            disabled={locked || pending(board) || board.trial.status !== 'succeeded' || board.report?.quality_status !== 'passed' || !!board.question}
-            onClick={() => board.trial && send({ action: 'approve', body: {
-              revision, trial_id: board.trial.id, confirm_execution: true, ...(board.full && { again: true }),
-            } })}><Play size={15} />{board.full ? '再次运行' : '确认执行'}</button>}
+        <span className={'wb-status' + (failed || action?.action === 'retry' ? ' wb-fail' : '')} role="status">{board.stage}</span>
+        {(action || board.trial) && <button className="ops-button ops-primary" disabled={locked || !action}
+          onClick={() => action && send(action)}>
+          {action?.action === 'retry' ? <><RefreshCw size={15} />重试</> : <><Play size={15} />{board.full ? '再次运行' : '确认执行'}</>}
+        </button>}
       </div>
     </header>}
     <div className="wb-tools">
@@ -186,9 +187,8 @@ function Session({ source, id }: { source: Source; id: string }) {
     {conflict && board && <p role="alert">已重新读取方案 v{revision}。请核对当前规则后再次修改。
       {attempted && 'params' in attempted && <>刚才选择了 {describe(attempted.params)}。</>}当前为 {describe(board.params)}。</p>}
     {board && <>
-      <EvidenceSummary board={board} />
-      <Blocks path={path} board={board} locked={locked} edit={params => revise({ params })}
-        change={view => send({ action: 'view', body: { revision, view: { ...board.view, ...view } } })} />
+      <EvidenceSummary board={board} locked={locked} edit={edit} change={change} />
+      <Blocks path={path} board={board} locked={locked} edit={edit} change={change} />
     </>}
   </section>;
 }
