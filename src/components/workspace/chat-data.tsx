@@ -10,6 +10,7 @@ import {
   type Asset, type Dataset, type Job, type Page, type Version, type Workspace,
 } from './api';
 import type { DataPanel, DataSource, Exchange } from './chat-api';
+import { ActionCard, ChatTable } from './chat-action';
 import { destination, operatorRequest, type ChatBoard } from './chat-context';
 import { canOpenView, consoleSections, dashboardLink, menuNames, type ConsoleView } from './navigation';
 import type { Operator } from './operators';
@@ -21,7 +22,9 @@ type Choose = (source: DataSource) => void;
 export type RenderSection = (view: ConsoleView, params: Pick<URLSearchParams, 'get'>) => ReactNode;
 export type Target = NonNullable<ReturnType<typeof destination>>;
 
-export function DatasetPicker({ workspace, choose, disabled }: { workspace: string; choose: Choose; disabled: boolean }) {
+export function DatasetPicker({ workspace, choose, disabled, exclude }: {
+  workspace: string; choose: Choose; disabled: boolean; exclude: string[];
+}) {
   const [dataset, select] = useState('');
   const path = '/workspaces/' + workspace + '/datasets';
   const catalog = useInfiniteQuery({
@@ -57,18 +60,20 @@ export function DatasetPicker({ workspace, choose, disabled }: { workspace: stri
           event.preventDefault();
           const version = new FormData(event.currentTarget).get('version');
           const selected = versions.data.versions.find(item => item.id === version);
-          if (selected) choose({ asset_id: selected.asset_id, dataset, version: selected.id });
+          if (selected && !exclude.includes(selected.asset_id)) choose({ asset_id: selected.asset_id, dataset, version: selected.id });
         }}>
           <label>选择数据版本
             <select name="version" aria-label="选择数据版本" required defaultValue={versions.data.current_version_id}>
               {[...versions.data.versions].reverse().map(item => (
-                <option key={item.id} value={item.id}>
+                <option key={item.id} value={item.id} disabled={exclude.includes(item.asset_id)}>
                   {item.id.slice(0, 8)} · {formatDate(item.created_at)}{item.id === versions.data.current_version_id ? ' · 当前' : ''}
+                  {exclude.includes(item.asset_id) && ' · 已添加'}
                 </option>
               ))}
             </select>
           </label>
-          <button className="ops-button ops-primary" disabled={disabled || !versions.data.versions.length}>用此数据</button>
+          <button className="ops-button ops-primary"
+            disabled={disabled || !versions.data.versions.some(item => !exclude.includes(item.asset_id))}>用此数据</button>
         </form>
       )}
     </>
@@ -126,8 +131,9 @@ type Actions = {
   open: (target: Target) => void;
 };
 
-export function ChatPanels({ workspace, row, boards, active, fallback, choose, disabled, open, suggest }: Actions & {
+export function ChatPanels({ workspace, row, boards, active, latest, fallback, choose, disabled, open, suggest }: Actions & {
   row: Exchange;
+  latest: boolean;
   boards: Map<string, ChatBoard>;
   active?: string;
   fallback?: ChatBoard;
@@ -166,7 +172,16 @@ export function ChatPanels({ workspace, row, boards, active, fallback, choose, d
         if (panel.kind === 'list') {
           return <Catalog key={index} panel={panel} workspace={workspace} choose={choose} disabled={disabled} open={open} />;
         }
-        if (panel.kind === 'table') return <Preview key={index} panel={panel} />;
+        if (panel.kind === 'table') return (
+          <section key={index} className="qc-data">
+            <div className="qc-data-head"><strong>{panel.title}</strong><small>{panel.rows.length} 行</small></div>
+            <ChatTable title={panel.title} columns={panel.columns} rows={panel.rows} />
+          </section>
+        );
+        if (panel.kind === 'action' && row.status === 'done') {
+          return <ActionCard key={row.id} workspace={workspace} exchange={row.id} title={panel.title}
+            disabled={disabled} choose={choose} latest={latest} suggest={suggest} />;
+        }
         if (panel.kind === 'operator' && canOpenView(workspace, 'jobs')) {
           if (panel.version && !canOpenView(workspace, 'datasets')) return null;
           return <OperatorCard key={index} panel={panel} workspace={workspace} requestId={'chat-' + row.id + '-' + index}
@@ -209,25 +224,6 @@ function Catalog({ panel, workspace, choose, disabled, open }: Actions & { panel
         <small>{panel.total && panel.total > panel.items.length ? '显示 ' + rows.length + ' / ' + panel.total : rows.length + ' 项'}</small>
       </div>
       {rows.length ? <ul>{rows}</ul> : <p>没有可显示的项目。</p>}
-    </section>
-  );
-}
-
-function Preview({ panel }: { panel: Extract<DataPanel, { kind: 'table' }> }) {
-  return (
-    <section className="qc-data">
-      <div className="qc-data-head"><strong>{panel.title}</strong><small>{panel.rows.length} 行</small></div>
-      <div className="ops-table-wrap">
-        <table className="ops-table" aria-label={panel.title}>
-          <thead><tr>{panel.columns.map((column, i) => <th key={i}>{column}</th>)}</tr></thead>
-          <tbody>{panel.rows.map((row, i) => (
-            <tr key={i}>{row.map((cell, j) => (
-              <td key={j}>{cell == null ? <span className="ops-muted">空值</span>
-                : typeof cell === 'object' ? JSON.stringify(cell) : String(cell)}</td>
-            ))}</tr>
-          ))}</tbody>
-        </table>
-      </div>
     </section>
   );
 }

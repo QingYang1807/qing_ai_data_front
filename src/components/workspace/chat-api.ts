@@ -8,6 +8,7 @@ export type Options = {
   mcp: string[];
   knowledge: boolean;
   asset_id: string | null;
+  additional_inputs?: { asset_id: string; dataset_version_id?: string }[];
   dataset_version_id?: string | null;
   workbench_id?: string | null;
 };
@@ -23,8 +24,36 @@ export type DataItem = DataSource & {
 export type DataPanel =
   | { kind: 'list'; title: string; items: DataItem[]; total?: number }
   | { kind: 'table'; title: string; columns: string[]; rows: unknown[][] }
+  | { kind: 'action'; title: string }
   | (DataSource & { kind: 'workbench'; title: string; workbench_id: string; asset_id: string })
   | (DataSource & { kind: 'operator'; title: string; asset_id: string; operator: string; params: Record<string, unknown> });
+export type ActionState = {
+  title: string;
+  action: 'workflow' | 'automation' | 'pause' | 'resume' | 'run' | 'inspect';
+  confirmed: boolean;
+  inputs: { key: string; name: string; asset_id: string; version?: string }[];
+  nodes: {
+    id: string;
+    operator: string;
+    title: string;
+    inputs: Record<string, string>;
+    params: Record<string, unknown>;
+    status?: string;
+    error?: string;
+  }[];
+  run_id?: string;
+  status?: string;
+  outputs: { name: string; asset_id: string; kind: string; rows?: number; truncated?: boolean }[];
+  schedule?: { name: string; trigger: 'interval' | 'upload'; interval_minutes: number | null; prefix: string };
+  rule?: {
+    name: string;
+    enabled: boolean;
+    next_run_at: string | null;
+    run_count: number;
+    last_error: string | null;
+    history: { status: string; trigger: string; run_id: string | null; created_at: string; error: string | null }[];
+  };
+};
 export type Exchange = {
   id: string;
   message: string;
