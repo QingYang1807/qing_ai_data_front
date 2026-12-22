@@ -81,9 +81,9 @@ const groups: { name: string; tools: Tool[] }[] = [
         view: 'factory',
         recipe: 'image.ocr',
         icon: ScanText,
-        title: '图片文字识别',
-        action: '用 OCR 从图片中提取中文或英文',
-        aliases: '图片转文字 识别文字 截图 扫描件 jpg png',
+        title: '高精度图片 OCR',
+        action: '提取图片和长截图中的中英文，逐行对照原图',
+        aliases: '图片文字识别 图片转文字 识别文字 长图 长截图 表格 扫描件 jpg png',
       },
       {
         view: 'factory',

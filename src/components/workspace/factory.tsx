@@ -63,6 +63,7 @@ import { canOpenView, dashboardLink } from './navigation';
 import { trainingPath, type TrainingProject } from './production-api';
 import { FieldSelect } from './select';
 import { Busy, Empty, ErrorNotice, Pager } from './shared';
+import { OcrHint, OcrResult } from './ocr';
 import './factory.css';
 
 type Step = { capability: string; params: Record<string, unknown> };
@@ -95,7 +96,7 @@ const recipes = [
   { id: 'document.extract', title: '文档提取', caption: 'PDF · Word · PPT', Icon: FileText, color: 'blue' },
   { id: 'table.workflow', title: '表格清洗', caption: 'Excel · CSV · JSONL', Icon: FileSpreadsheet, color: 'green' },
   { id: 'media.transcribe', title: '语音转写', caption: 'Whisper · 字幕', Icon: Mic, color: 'purple' },
-  { id: 'image.ocr', title: '图片识别', caption: 'OCR · 提取文字', Icon: ScanText, color: 'orange' },
+  { id: 'image.ocr', title: '高精度 OCR', caption: '图片 · 长截图', Icon: ScanText, color: 'orange' },
   { id: 'image.convert', title: '图片转换', caption: 'PNG · JPG · 缩放', Icon: ImageIcon, color: 'teal' },
 ];
 
@@ -856,7 +857,7 @@ function Composer({
             {recipe === 'table.workflow' && <span>按整行去重，生成画像和质量报告</span>}
             {['media.transcribe', 'image.ocr'].includes(recipe) && (
               <label>
-                语言
+                {recipe === 'image.ocr' ? '核对语言' : '语言'}
                 <select value={language} onChange={(e) => setLanguage(e.target.value)}>
                   <option value="auto">自动</option>
                   <option value="zh">中文</option>
@@ -864,6 +865,7 @@ function Composer({
                 </select>
               </label>
             )}
+            {recipe === 'image.ocr' && <OcrHint asset={asset} />}
             {!asset && <span>请上传或选择已有文件</span>}
           </div>
         )}
@@ -1153,7 +1155,10 @@ export function Result({ task, workspace, onChange }: { task: Task; workspace: W
         );
       })}
       {active(task) && <Busy label="正在运行工作流，离开页面后会继续加工" />}
-      {task.run?.error && <p role="alert">{task.run.error.message ?? task.run.error.code}</p>}
+      {task.run?.error &&
+        !(task.run.error.code === 'pipeline_node_failed' && Object.values(task.run.nodes).some(node => node.error?.message)) && (
+          <p role="alert">{task.run.error.message ?? task.run.error.code}</p>
+        )}
       {task.status === 'succeeded' && (
         <div className="studio-finished">
           <p role="status">
@@ -1178,6 +1183,10 @@ export function Result({ task, workspace, onChange }: { task: Task; workspace: W
       )}
       {task.status === 'succeeded' && task.run?.outputs.quality && (
         <Quality workspace={workspace} id={task.run.outputs.quality} />
+      )}
+      {task.status === 'succeeded' && task.run?.outputs.layout && (
+        <OcrResult key={task.run.outputs.layout} workspace={workspace.id} layout={task.run.outputs.layout}
+          source={task.steps.length === 1 ? task.asset_id ?? undefined : undefined} />
       )}
       {task.status === 'succeeded' && textCleaned && task.run?.outputs.text && (
         <CleanPreview workspace={workspace} id={task.run.outputs.text} />

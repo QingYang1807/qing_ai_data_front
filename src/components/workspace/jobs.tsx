@@ -9,6 +9,7 @@ import { FormEvent, useRef, useState } from 'react';
 import { api, ApiError, Asset, AssetPreview, Dataset, formatDate, Job, JobRequest, kindNames, operations, outputNames, Page, post, State, statusNames, submitJob, Workspace } from './api';
 import { Badge, Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
 import type { Operator } from './operators';
+import { OcrHint, OcrResult } from './ocr';
 import { FieldSelect } from './select';
 import { useAssetChoices } from './asset-choices';
 import { FieldRule, FieldRules, newFieldRule } from './fields';
@@ -222,8 +223,9 @@ function JobForm({ workspace, initialAsset }: { workspace: Workspace; initialAss
         <details><summary>参数 JSON Schema</summary><pre className="ops-text-preview">{JSON.stringify(selected.params_schema, null, 2)}</pre></details>
       </fieldset>}
       {selectedOperation === 'text.classify' && <label>分类标签<input name="labels" required maxLength={480} placeholder="例如 产品反馈, 售后问题, 其他" /></label>}
-      {selectedOperation === 'image.ocr' && <FieldSelect label="识别语言" name="language" defaultValue="auto"
+      {selectedOperation === 'image.ocr' && <FieldSelect label="核对语言" name="language" defaultValue="auto"
         options={[{ id: 'auto', label: '中英文' }, { id: 'zh', label: '简体中文' }, { id: 'en', label: '英文' }]} />}
+      {selectedOperation === 'image.ocr' && <OcrHint asset={source.data} />}
       {selectedOperation.startsWith('text.') && <p className="ops-muted">文本将发送到此部署配置的模型服务。仅提交经授权的数据。</p>}
       <ErrorNotice error={localError ?? submit.error} />
       <button type="submit" className="ops-button ops-primary ops-fit" disabled={!selectedOperation || submit.isPending}>
@@ -272,6 +274,8 @@ function JobDetail({ workspace, jobId }: { workspace: Workspace; jobId: string }
         <div><dt>提交时间</dt><dd>{formatDate(job.created_at)}</dd></div><div><dt>执行次数</dt><dd>{job.attempt}</dd></div>
         {job.finished_at && <div><dt>结束时间</dt><dd>{formatDate(job.finished_at)}</dd></div>}</dl>
       {job.error && <ErrorNotice error={new Error(job.error.message)} />}
+      {canAssets && job.outputs.layout && <OcrResult key={job.outputs.layout} workspace={workspace.id}
+        layout={job.outputs.layout} source={job.inputs.image} />}
       {quality.data && <section className="ops-result">
         <h3>{quality.data.quality_status === 'passed' ? '质量检查通过' : '质量检查未通过，结果未发布'}</h3>
         <p>原始 {quality.data.input_rows} 行 · 输出 {quality.data.output_rows} 行 · 剔除缺失 {quality.data.null_dropped_rows} 行 · 去重 {quality.data.duplicate_rows} 行</p>

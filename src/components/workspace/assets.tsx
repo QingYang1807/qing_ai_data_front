@@ -404,7 +404,7 @@ function Detail({
         )
       : [];
   const actions: Record<string, string> = {
-    'image.ocr': '识别文字',
+    'image.ocr': '高精度 OCR',
     'image.convert': '转换图片',
     'document.extract': '提取文字',
     'text.clean': '清洗文本',
