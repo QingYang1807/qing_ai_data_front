@@ -173,8 +173,12 @@ def approve(name, rev=1):
 
 
 def download(role, name):
+    link = work.locator('a[data-download="' + role + '"]').first
+    expect(link).to_be_attached()
+    if not link.is_visible():
+        work.locator(".wb-plan summary").click()
     with page.expect_download() as pending:
-        work.locator('a[data-download="' + role + '"]').first.click()
+        link.click()
     dest = out / (name + "-" + role + ".csv")
     pending.value.save_as(dest)
     with dest.open(encoding="utf-8-sig", newline="") as f:
@@ -217,8 +221,11 @@ def run():
     page.get_by_label("密码").fill(password)
     button("登录").click()
     page.wait_for_url(re.compile("/dashboard"))
+    page.goto(origin + "/dashboard?workspace=" + ws)
     page.get_by_role("link", name="数据集", exact=True).first.click(timeout=7500)
-    button("查看版本").first.click()
+    page.get_by_role("row").filter(has_text="companies").get_by_role(
+        "button", name="查看版本"
+    ).click()
     expect(page.get_by_label("输入版本")).to_have_value(sample["version"])
     snap("start")
     a = submit(0, "a-trial")
@@ -312,6 +319,10 @@ def run():
     button("解除筛选").click()
     expect(work.locator('[data-ref="removed"] tbody tr')).to_have_count(6)
     snap("c-restored")
+    assert download("dataset", "c-restored")
+    assert (out / "c-restored-dataset.csv").read_bytes() == (
+        out / "a-earliest-dataset.csv"
+    ).read_bytes()
     print("C passed", c["id"], flush=True)
     button("新建任务").click()
     b = submit(2, "b-regions")
@@ -448,6 +459,43 @@ def changed_input(prior):
     repaired = wait_ready("quality-recovered", 3, started)
     assert repaired["report"]["quality_status"] == "passed" and not repaired["full"]
     print("Quality block & repair passed", flush=True)
+    clarify()
+
+
+def clarify():
+    source = out / "ambiguous.csv"
+    source.write_text(
+        "uid,name,work_email,home_email,area\n1,A,aa@a.example,,华南\n2,B,bb@b.example,xx@example.org,华南\n"
+    )
+    page.goto(origin + "/dashboard?view=assets&workspace=" + ws)
+    expect(page.locator(".asset-library tbody tr").first).to_be_visible()
+    with page.expect_file_chooser() as pick:
+        button("选择文件").click()
+    pick.value.set_files(source)
+    button("上传文件").click()
+    page.wait_for_url(re.compile("asset="))
+    page.get_by_label("你想怎样处理这份数据？", exact=True).fill("按地区统计邮箱缺失率")
+    button("生成工作台").click()
+    page.wait_for_url(re.compile("workbench="))
+    expect(button("home_email")).to_be_visible(timeout=30000)
+    pending = board()
+    assert set(pending["options"]) == {"work_email", "home_email"}
+    assert not pending["trial"] and not pending["plan_id"]
+    record("question", pending)
+    snap("question")
+    started = time.monotonic()
+    button("home_email").click()
+    expect(work).to_have_attribute("data-revision", "1", timeout=30000)
+    resolved = wait_ready("answer", 1, started)
+    assert (
+        resolved["params"]["field"] == "home_email"
+        and resolved["report"]["original_nonempty"] == 1
+    )
+    assert get("/agent/workbenches/" + resolved["id"] + "/data/dataset")["rows"] == [
+        ["华南", 2, 1, 0.5]
+    ]
+    snap("answer")
+    print("Field clarification passed", flush=True)
 
 
 with sync_playwright() as pw:
@@ -483,5 +531,5 @@ with sync_playwright() as pw:
         print(page.locator("body").inner_text()[:1400], flush=True)
         raise
     finally:
-        record("network", dict(errors=errors, requests=events))
+        record("network", {"errors": errors, "requests": events})
         browser.close()
