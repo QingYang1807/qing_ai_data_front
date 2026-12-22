@@ -38,6 +38,7 @@ import {
 } from './api';
 import { dashboardLink, canOpenView } from './navigation';
 import { AssetViewer } from './asset-viewer';
+import { TableWorkbench } from './workbench';
 import type { Operator } from './operators';
 import { Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
 
@@ -396,6 +397,7 @@ function Detail({
   });
   const available = catalog.data?.items.filter((op) => op.can_execute).map((op) => op.id) ?? [];
   const factory = canOpenView(workspace, 'factory');
+  const workbench = useSearchParams().has('workbench');
   const quick =
     asset.data && factory
       ? optionsFor(asset.data).filter(
@@ -446,6 +448,8 @@ function Detail({
               下载文件
             </a>
           </header>
+          {asset.data.kind === 'table' && factory && writable && <TableWorkbench workspace={workspace.id} asset={id} />}
+          {workbench && (!factory || !writable) && <p className="ops-error" role="alert">你没有此工作台的访问权限。</p>}
           <div className="ops-actions asset-quick">
             {factory && (
               <Link

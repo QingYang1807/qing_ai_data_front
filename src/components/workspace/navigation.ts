@@ -137,9 +137,11 @@ export function resolveDashboard(params: Pick<URLSearchParams, 'get'>, tenants: 
 
 export function researchSearch(params: Pick<URLSearchParams, 'get'>) {
   const view = params.get('view');
-  if (view !== 'chatbi' && view !== 'spider' && view !== 'chat') return '';
+  const table = view === 'datasets' || view === 'assets';
+  if (!table && view !== 'chatbi' && view !== 'spider' && view !== 'chat') return '';
   const query = new URLSearchParams({ view });
-  for (const key of ['tenant', 'workspace', 'asset', 'chat']) {
+  const keys = table ? ['tenant', 'workspace', 'asset', 'dataset', 'version', 'workbench'] : ['tenant', 'workspace', 'asset', 'chat'];
+  for (const key of keys) {
     const value = params.get(key);
     if (value) query.set(key, value);
   }
@@ -152,6 +154,9 @@ export function dashboardLink(scope: {
   view?: View;
   console?: ConsoleView;
   asset?: string;
+  dataset?: string;
+  version?: string;
+  workbench?: string;
   job?: string;
   operator?: string;
   run?: string;

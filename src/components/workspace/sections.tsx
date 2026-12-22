@@ -3,13 +3,15 @@
 import { FieldSelect } from './select';
 
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Database, FolderOpen, ListChecks, UploadCloud } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import { api, Dataset, formatDate, Job, jsonRequest, Page, post, Role, roleNames, sizeLabel, State, type TenantRole, Version, Workspace } from './api';
 import { JobTable } from './jobs';
-import { dashboardLink } from './navigation';
+import { canOpenView, dashboardLink } from './navigation';
 import { Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
+import { TableWorkbench } from './workbench';
 
 type WorkspaceOverview = {
   assets?: number; datasets?: number; worker_ready?: boolean; jobs?: Partial<Record<State, number>>; recent_jobs?: Job[];
@@ -70,17 +72,51 @@ export function Overview({ workspace }: { workspace: Workspace }) {
 }
 
 export function Datasets({ workspace }: { workspace: Workspace }) {
-  const [selected, setSelected] = useState('');
+  const params = useSearchParams();
+  const router = useRouter();
+  const selected = params.get('dataset') ?? '';
   const [offset, setOffset] = useState(0);
   const path = '/workspaces/' + workspace.id + '/datasets';
   const canJobs = workspace.menus.includes('jobs');
   const canAssets = workspace.menus.includes('assets');
+  const writable = canOpenView(workspace, 'factory') && workspace.role !== 'viewer';
+  const link = (dataset?: string, version?: string) => dashboardLink({ workspace: workspace.id, view: 'datasets', dataset, version });
   const query = useQuery({ queryKey: [workspace.id, 'datasets', offset], queryFn: () => api<Page<Dataset>>(path + '?offset=' + offset) });
   const versions = useQuery({
     queryKey: [workspace.id, 'dataset', selected], enabled: !!selected,
     queryFn: () => api<Dataset & { versions: Version[] }>(path + '/' + encodeURIComponent(selected)),
   });
-  return <div className="ops-stack">
+  const version = params.get('version') ?? versions.data?.current_version_id;
+  const current = versions.data?.versions.find(item => item.id === version);
+  return <div className="ops-stack wb-datasets">
+    {selected && <div className="wb-source">
+      <Link className="ops-link" href={link()}>返回数据集列表</Link>
+      <strong>{selected}</strong>
+      {versions.data && writable && <label>输入版本
+        <select aria-label="输入版本" value={current?.id ?? ''} onChange={event => router.push(link(selected, event.target.value))}>
+          {!current && <option value="" disabled>请选择版本</option>}
+          {[...versions.data.versions].reverse().map(item => <option value={item.id} key={item.id}>
+            {item.id.slice(0, 8)} · {formatDate(item.created_at)}{item.id === versions.data?.current_version_id ? ' · 当前' : ''}
+          </option>)}
+        </select>
+      </label>}
+    </div>}
+    {writable && versions.data && !current && <p className="ops-error" role="alert">未找到所选版本，请重新选择。</p>}
+    {!writable && params.has('workbench') && <p className="ops-error" role="alert">你没有此工作台的访问权限。</p>}
+    {writable && current && <TableWorkbench workspace={workspace.id} dataset={selected} version={current.id} asset={current.asset_id} />}
+    {selected && <Panel title={selected + ' · 版本记录'}>
+      {versions.isPending && <Busy />}
+      <ErrorNotice error={versions.error} retry={() => void versions.refetch()} />
+      {versions.data && <div className="ops-table-wrap"><table className="ops-table">
+        <thead><tr><th>版本</th><th>发布时间</th>{canJobs && <th>来源任务</th>}{canAssets && <th>数据文件</th>}</tr></thead>
+        <tbody>{[...versions.data.versions].reverse().map(item => <tr key={item.id} className={current?.id === item.id ? 'ops-active-row' : undefined}>
+          <td className="ops-mono">{item.id.slice(0, 8)}{item.id === versions.data?.current_version_id && <span className="ops-row-note">当前版本</span>}</td>
+          <td>{formatDate(item.created_at)}</td>
+          {canJobs && <td><Link className="ops-link" href={dashboardLink({ view: 'jobs', workspace: workspace.id, job: item.job_id })}>{item.job_id.slice(0, 8)}</Link></td>}
+          {canAssets && <td><Link className="ops-link" href={dashboardLink({ view: 'assets', workspace: workspace.id, asset: item.asset_id })}>查看 Parquet</Link></td>}
+        </tr>)}</tbody>
+      </table></div>}
+    </Panel>}
     <Panel title="已发布数据集">
       {query.isPending && <Busy />}
       <ErrorNotice error={query.error} retry={() => void query.refetch()} />
@@ -91,24 +127,11 @@ export function Datasets({ workspace }: { workspace: Workspace }) {
         <thead><tr><th>数据集</th><th>当前版本</th><th><span className="sr-only">版本记录</span></th></tr></thead>
         <tbody>{query.data.items.map(item => <tr className={selected === item.name ? 'ops-active-row' : undefined} key={item.name}>
           <td><strong>{item.name}</strong></td><td className="ops-mono">{item.current_version_id.slice(0, 8)}</td>
-          <td><button className="ops-link" onClick={() => setSelected(item.name)}>查看版本</button></td>
+          <td><button className="ops-link" onClick={() => router.push(link(item.name, item.current_version_id))}>查看版本</button></td>
         </tr>)}</tbody>
       </table></div>}
       {query.data && <Pager offset={offset} next={query.data.next_offset} setOffset={setOffset} />}
     </Panel>
-    {selected && <Panel title={selected + ' · 版本记录'}>
-      {versions.isPending && <Busy />}
-      <ErrorNotice error={versions.error} retry={() => void versions.refetch()} />
-      {versions.data && <div className="ops-table-wrap"><table className="ops-table">
-        <thead><tr><th>版本</th><th>发布时间</th>{canJobs && <th>来源任务</th>}{canAssets && <th>数据文件</th>}</tr></thead>
-        <tbody>{[...versions.data.versions].reverse().map(item => <tr key={item.id}>
-          <td className="ops-mono">{item.id.slice(0, 8)}{item.id === versions.data?.current_version_id && <span className="ops-row-note">当前版本</span>}</td>
-          <td>{formatDate(item.created_at)}</td>
-          {canJobs && <td><Link className="ops-link" href={dashboardLink({ view: 'jobs', workspace: workspace.id, job: item.job_id })}>{item.job_id.slice(0, 8)}</Link></td>}
-          {canAssets && <td><Link className="ops-link" href={dashboardLink({ view: 'assets', workspace: workspace.id, asset: item.asset_id })}>查看 Parquet</Link></td>}
-        </tr>)}</tbody>
-      </table></div>}
-    </Panel>}
   </div>;
 }
 

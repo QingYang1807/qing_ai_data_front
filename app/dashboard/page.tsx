@@ -165,7 +165,7 @@ function Workbench() {
     mutationFn: () => api<void>('/logout', post()),
     onSuccess: () => {
       client.clear();
-      router.replace('/login');
+      router.replace(params.has('workbench') ? login : '/login');
     },
   });
   const invalid = [account.error, tenants.error, workspaces.error].some(
