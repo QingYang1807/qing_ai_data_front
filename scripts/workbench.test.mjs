@@ -214,3 +214,37 @@ test('supplemental metrics link reasons only to an unambiguous removed table', (
   assert.doesNotMatch(summary(), /button/);
   assert.match(summary(), /已保留/);
 });
+
+test('table URLs bind the displayed revision and switch from trial to full even at the same revision', () => {
+  const table = { id: 'rows', type: 'table', ref: 'removed' };
+  const page = board => new URL(pageOptions('/task', board, table, 0).queryKey.at(-1), 'http://localhost');
+  assert.equal(page(state).searchParams.get('revision'), '3');
+  assert.equal(page(state).searchParams.get('run_id'), 'sample-3');
+  assert.equal(page({ ...state, full: { id: 'full-3' } }).searchParams.get('run_id'), 'full-3');
+});
+
+test('plan details offer approved deliveries only when the generated view omits the download block', () => {
+  const blocks = [
+    { id: 'controls', type: 'rules' },
+    { id: 'counts', type: 'metrics' },
+    { id: 'checks', type: 'quality' },
+  ];
+  const board = {
+    ...state, full: { id: 'full-3', status: 'succeeded' }, spec: { blocks },
+    downloads: [{ label: '名单', role: 'dataset', url: '/api/dataops/workspaces/w/download?run_id=full-3' }],
+  };
+  const summary = current => renderToStaticMarkup(createElement(EvidenceSummary, { board: current }));
+  assert.match(summary(board), /方案详情.*data-download="dataset"/s);
+  assert.doesNotMatch(summary({ ...board, full: null }), /data-download/);
+  assert.doesNotMatch(summary({ ...board, report: { quality_status: 'failed', checks: [] } }), /data-download/);
+  blocks.push({ id: 'files', type: 'downloads' });
+  assert.doesNotMatch(summary(board), /data-download/);
+  assert.match(render(blocks, board), /data-download="dataset"/);
+});
+
+test('rule copy states whether day or timestamp determines a tie', () => {
+  const params = { field: 'value', keep: 'latest', order_by: 'when' };
+  const rules = [{ id: 'controls', type: 'rules' }];
+  assert.match(render(rules, { ...state, params: { ...params, tie_break: 'sequence' } }), /同日.*sequence.*数值升序/s);
+  assert.match(render(rules, { ...state, params }), /完整时间.*原表顺序/);
+});

@@ -136,7 +136,9 @@ export const pageSize = 50;
 export function pageOptions(path: string, board: Workbench, block: Block, offset: number) {
   const filter = board.view.filters?.[block.id];
   const sort = board.view.sorts?.[block.id];
-  const query = new URLSearchParams({ offset: String(offset), limit: String(pageSize) });
+  const run = board.full?.id ?? board.trial?.id;
+  const query = new URLSearchParams({ offset: String(offset), limit: String(pageSize), revision: String(board.revision) });
+  if (run) query.set('run_id', run);
   if (filter) {
     query.set('column', filter.column);
     if (filter.value !== null) query.set('value', filter.value);
@@ -147,7 +149,7 @@ export function pageOptions(path: string, board: Workbench, block: Block, offset
   }
   const url = path + '/data/' + block.ref + '?' + query;
   return queryOptions({
-    queryKey: ['workbench-page', board.asset_id, board.revision, board.full?.id ?? board.trial?.id, url],
+    queryKey: ['workbench-page', board.asset_id, url],
     queryFn: ({ signal }) => api<Rows>(url, { signal }),
     gcTime: 0,
   });

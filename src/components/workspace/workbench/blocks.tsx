@@ -51,20 +51,22 @@ export function EvidenceSummary({ board, locked, edit, change }: Omit<Props, 'pa
   const controls = new Set(blocks.flatMap(item => item.type === 'rules' ? item.fields ?? Object.keys(board.params) : []));
   const hidden = Object.fromEntries(Object.entries(board.params).filter(entry => !controls.has(entry[0])));
   const quality = board.report && !blocks.some(block => block.type === 'quality') ? board.report : null;
+  const downloads = canDownload(board) && !blocks.some(block => block.type === 'downloads');
   const result = board.report && !blocks.some(block => block.type === 'metrics' && block.ref !== 'source')
     ? board.report : null;
   const removed = blocks.filter(block => block.type === 'table' && block.ref === 'removed');
   const summary = describe(hidden);
-  if (!summary && !quality && !result) return null;
+  if (!summary && !quality && !result && !downloads) return null;
   return <div className="wb-summary">
     {!!summary && <p>{summary}</p>}
-    {(summary || result) && <details className="wb-plan">
+    {(summary || result || downloads) && <details className="wb-plan">
       <summary>方案详情</summary>
       <div className="wb-panel">
         {summary && <Rules board={board} locked={locked} edit={edit} bindings={Object.keys(hidden)} />}
         {result && (removed.length === 1
           ? <Metrics board={board} report={result} locked={locked} change={change} target={removed[0].id} reference="dataset" />
           : <StepCounts steps={result.steps} />)}
+        {downloads && <Downloads items={board.downloads} />}
       </div>
     </details>}
     {quality && (quality.quality_status === 'failed' ? <Quality report={quality} /> :
@@ -81,7 +83,7 @@ function Content(props: BlockProps) {
   if (block.type === 'rules') return <Rules {...props} bindings={block.fields} />;
   if (block.type === 'downloads') {
     if (board.report?.quality_status === 'failed') return <p className="wb-fail">质量未通过，已阻止交付。</p>;
-    if (!board.downloads.length || board.full?.status !== 'succeeded') {
+    if (!canDownload(board)) {
       return <p className="wb-muted">全量执行并通过质量核验后，可下载完整结果。</p>;
     }
     return <Downloads items={board.downloads} />;
@@ -93,6 +95,10 @@ function Content(props: BlockProps) {
   const filter = board.view.filters?.[block.id];
   const sort = board.view.sorts?.[block.id];
   return <DataBlock {...props} key={JSON.stringify([board.revision, filter, sort])} />;
+}
+
+function canDownload(board: Workbench) {
+  return board.full?.status === 'succeeded' && board.report?.quality_status === 'passed' && board.downloads.length > 0;
 }
 
 export function Downloads({ items, past }: { items: Delivery[]; past?: boolean }) {
@@ -108,7 +114,7 @@ export function Downloads({ items, past }: { items: Delivery[]; past?: boolean }
 
 const names = {
   field: '目标字段', trim: '去掉首尾空格', lower: '转为小写', email: '检查邮箱格式', drop_empty: '分出空值',
-  keep: '保留策略', order_by: '排序字段', tie_break: '同值时保留最小编号', group_by: '分组字段',
+  keep: '保留策略', order_by: '排序字段', tie_break: '同日保留最小编号', group_by: '分组字段',
   min_rows: '最少行数', blank_missing: '纯空格计入缺失',
 };
 
@@ -153,10 +159,9 @@ function Rules({ board, bindings, locked, edit }: RuleProps & { bindings?: strin
         </label>;
       })}
     </fieldset>
-    {(fields.includes('tie_break') || (fields.includes('email') && board.params.email)) && <p className="wb-muted">
-      {fields.includes('tie_break') && <>排序值相同时，按 {board.params.tie_break} 数值升序保留第一条。</>}
-      {fields.includes('email') && board.params.email && '仅检查邮箱格式，无法确认是否可投递。'}
-    </p>}
+    {fields.includes('tie_break') && <p className="wb-muted">按日期排序，忽略时分秒。同日按 {board.params.tie_break} 数值升序保留第一条。</p>}
+    {fields.includes('keep') && !board.params.tie_break && <p className="wb-muted">按完整时间排序，时间相同时按原表顺序保留第一条。</p>}
+    {fields.includes('email') && board.params.email && <p className="wb-muted">仅检查邮箱格式，无法确认是否可投递。</p>}
   </>;
 }
 
