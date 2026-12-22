@@ -29,7 +29,7 @@ export type DataPanel =
   | (DataSource & { kind: 'operator'; title: string; asset_id: string; operator: string; params: Record<string, unknown> });
 export type ActionState = {
   title: string;
-  action: 'workflow' | 'automation' | 'pause' | 'resume' | 'run' | 'inspect';
+  action: 'workflow' | 'automation' | 'update' | 'pause' | 'resume' | 'run' | 'inspect';
   confirmed: boolean;
   inputs: { key: string; name: string; asset_id: string; version?: string }[];
   nodes: {
@@ -51,7 +51,14 @@ export type ActionState = {
     next_run_at: string | null;
     run_count: number;
     last_error: string | null;
-    history: { status: string; trigger: string; run_id: string | null; created_at: string; error: string | null }[];
+    history: {
+      status: string;
+      trigger: string;
+      asset_name: string;
+      run_id: string | null;
+      created_at: string;
+      error: string | null;
+    }[];
   };
 };
 export type Exchange = {
