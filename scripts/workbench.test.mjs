@@ -13,7 +13,7 @@ const { QueryClient, QueryClientProvider } = require('@tanstack/react-query');
 const temp = mkdtempSync(join(import.meta.dirname, '.workbench-'));
 function load() {
   try {
-    for (const file of ['api.ts', 'navigation.ts', 'shared.tsx', 'workbench/contract.ts', 'workbench/blocks.tsx']) {
+    for (const file of ['api.ts', 'navigation.ts', 'chat-context.ts', 'shared.tsx', 'workbench/contract.ts', 'workbench/blocks.tsx']) {
       const source = new URL('../src/components/workspace/' + file, import.meta.url);
       const path = join(temp, file.replace(/\.tsx?$/, '.js'));
       const result = ts.transpileModule(readFileSync(source, 'utf8'), {
@@ -27,13 +27,17 @@ function load() {
       ...require(join(temp, 'workbench/blocks.js')),
       ...require(join(temp, 'workbench/contract.js')),
       ...require(join(temp, 'navigation.js')),
+      ...require(join(temp, 'chat-context.js')),
     };
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }
 }
 
-const { Blocks, EvidenceSummary, acceptSnapshot, execution, pageOptions, researchSearch } = load();
+const {
+  Blocks, Downloads, EvidenceSummary, acceptSnapshot, execution, pageOptions, researchSearch,
+  destination, lastSource, latestBoards, operatorRequest, sourceOptions,
+} = load();
 const state = {
   id: 'task', asset_id: 'asset', revision: 3, trial: { id: 'sample-3', status: 'succeeded' },
   columns: ['area', 'value'], params: { field: 'value', group_by: 'area', blank_missing: true },
@@ -247,4 +251,54 @@ test('rule copy states whether day or timestamp determines a tie', () => {
   const rules = [{ id: 'controls', type: 'rules' }];
   assert.match(render(rules, { ...state, params: { ...params, tie_break: 'sequence' } }), /同日.*sequence.*数值升序/s);
   assert.match(render(rules, { ...state, params }), /完整时间.*原表顺序/);
+});
+
+test('chat reuses the latest board for follow-ups and drops it on file change or removal', () => {
+  const source = { asset_id: 'file', dataset: '销售', version: 'v1' };
+  const first = { kind: 'workbench', title: '初稿', workbench_id: 'w1', ...source };
+  const next = { ...first, title: '已调整' };
+  const items = [first, next].map(panel => ({ options: {}, context: { panels: [panel] } }));
+  const boards = latestBoards(items);
+  assert.equal(boards.size, 1);
+  assert.equal(boards.get('w1'), next);
+  assert.deepEqual(sourceOptions(lastSource(items.at(-1))), {
+    asset_id: 'file', dataset_version_id: 'v1', workbench_id: 'w1',
+  });
+  assert.deepEqual(sourceOptions(lastSource({ options: { workbench_id: 'w1' }, context: { source } })), {
+    asset_id: 'file', dataset_version_id: 'v1', workbench_id: 'w1',
+  });
+  const cleared = { asset_id: null, dataset_version_id: null, workbench_id: null };
+  assert.deepEqual(sourceOptions({ asset_id: 'new' }), { ...cleared, asset_id: 'new' });
+  assert.deepEqual(sourceOptions({}), cleared);
+  assert.deepEqual(sourceOptions(lastSource()), cleared);
+});
+
+test('chat deep links are limited to accessible views and retain resource IDs', () => {
+  const workspace = { id: 'w', menus: ['assets', 'jobs', 'agent'], role: 'editor' };
+  const board = { asset_id: 'a', dataset: 'sales & costs', version: 'v', workbench_id: 'b' };
+  assert.equal(destination(workspace, board), undefined);
+  assert.equal(destination(workspace, { view: 'tenant' }), undefined);
+  assert.equal(destination(workspace, { view: 'model-settings' }), undefined);
+  workspace.menus.push('datasets');
+  assert.equal(destination(workspace, board).href,
+    '/dashboard?workspace=w&view=datasets&asset=a&dataset=sales+%26+costs&version=v&workbench=b');
+  assert.equal(destination(workspace, { operator: 'image.ocr' }).href,
+    '/dashboard?workspace=w&view=operators&operator=image.ocr');
+  assert.equal(destination(workspace, { job: 'id' }).href, '/dashboard?workspace=w&view=jobs&job=id');
+});
+
+test('confirmed operators submit exactly one input, preserving the dataset permission check', () => {
+  const panel = { kind: 'operator', operator: 'table.profile', params: {}, asset_id: 'file' };
+  assert.deepEqual(operatorRequest(panel), { capability: 'table.profile', params: {}, asset_id: 'file' });
+  assert.deepEqual(operatorRequest({ ...panel, version: 'version' }),
+    { capability: 'table.profile', params: {}, dataset_version_id: 'version' });
+});
+
+test('Excel downloads retain the same approved run and distinguish history', () => {
+  const url = '/api/dataops/workspaces/w/agent/workbenches/b/download/dataset?run_id=r1';
+  const items = [{ role: 'dataset', label: '名单', url }];
+  const html = past => renderToStaticMarkup(createElement(Downloads, { items, past }));
+  assert.match(html(false), /run_id=r1&amp;format=xlsx.*data-download-xlsx="dataset"/s);
+  assert.match(html(true), /run_id=r1&amp;format=xlsx.*data-past-download-xlsx="dataset"/s);
+  assert.doesNotMatch(html(true), /data-download-xlsx=/);
 });

@@ -17,9 +17,9 @@ type QueryRequest = { asset_id: string; right_asset_id?: string; sql: string; li
 type Bookmark = { id: string; kind: 'query' | 'chart'; title: string; job_id: string };
 type ResultPage = AssetPreview & { next_offset: number | null };
 
-export function SqlWorkbench({ workspace }: { workspace: Workspace }) {
+export function SqlWorkbench({ workspace, initialAsset }: { workspace: Workspace; initialAsset?: string | null }) {
   const base = '/workspaces/' + workspace.id;
-  const [first, setFirst] = useState('');
+  const [first, setFirst] = useState(initialAsset ?? '');
   const [second, setSecond] = useState('');
   const [jobId, setJobId] = useState('');
   const [offset, setOffset] = useState(0);

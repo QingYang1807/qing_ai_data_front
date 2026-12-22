@@ -13,12 +13,23 @@ import { Blocks, describe, Downloads, EvidenceSummary } from './blocks';
 import { acceptSnapshot, type Change, execution, type Params, pending, type Revision, type Task, update, type View, type Workbench } from './contract';
 import './style.css';
 
-type Source = { workspace: string; asset: string; dataset?: string; version?: string };
+type Source = {
+  workspace: string;
+  asset: string;
+  dataset?: string;
+  version?: string;
+  inline?: {
+    id: string;
+    copy: (asset: string, id: string) => void;
+    edit: (message: string) => void;
+  };
+};
 const prompt = '你想怎样处理这份数据？';
 const followup = '追问或调整工作台';
 
 export function TableWorkbench(source: Source) {
-  const id = useSearchParams().get('workbench') ?? '';
+  const params = useSearchParams();
+  const id = source.inline?.id ?? params.get('workbench') ?? '';
   return <Session key={[source.workspace, source.asset, source.version, id].join('/')} source={source} id={id} />;
 }
 
@@ -31,6 +42,7 @@ function Session({ source, id }: { source: Source; id: string }) {
   const path = id ? base + '/' + encodeURIComponent(id) : base;
   const list = useQuery({
     queryKey: [source.workspace, 'workbenches', source.asset],
+    enabled: !source.inline,
     queryFn: ({ signal }) => api<{ items: Task[] }>(base + '?asset_id=' + encodeURIComponent(source.asset), { signal }),
     gcTime: 0,
   });
@@ -69,7 +81,10 @@ function Session({ source, id }: { source: Source; id: string }) {
     request.mutate(change, {
       onSuccess: result => {
         if (change.action === 'create') return open(result.id);
-        if (change.action === 'copy') return open(result.id, change.body.asset_id);
+        if (change.action === 'copy') {
+          if (source.inline) return source.inline.copy(change.body.asset_id, result.id);
+          return open(result.id, change.body.asset_id);
+        }
         if (change.action === 'revisions') {
           if ('message' in change.body) {
             const sent = change.body.message;
@@ -125,8 +140,8 @@ function Session({ source, id }: { source: Source; id: string }) {
     </header>}
     <div className="wb-tools">
       {!id && <h2><Sparkles size={19} />{prompt}</h2>}
-      {!!id && <button className="ops-link" onClick={() => open()}><Plus size={15} />新建任务</button>}
-      {!!tasks?.length && <select aria-label="历史任务" value={id} onChange={event => open(event.target.value)}>
+      {!source.inline && !!id && <button className="ops-link" onClick={() => open()}><Plus size={15} />新建任务</button>}
+      {!source.inline && !!tasks?.length && <select aria-label="历史任务" value={id} onChange={event => open(event.target.value)}>
         <option value="" disabled>历史任务 · {tasks.length}</option>
         {tasks.map(item => <option key={item.id} value={item.id}>{item.id === id && board ? board.title : item.title} · {item.id.slice(0, 8)}</option>)}
       </select>}
@@ -142,7 +157,7 @@ function Session({ source, id }: { source: Source; id: string }) {
         </button>}
       </>}
     </div>
-    <ErrorNotice error={list.error} retry={() => void list.refetch()} />
+    {!source.inline && <ErrorNotice error={list.error} retry={() => void list.refetch()} />}
     <ErrorNotice error={task.error} retry={() => void task.refetch()} />
     {id && task.isPending && <Busy label="正在打开工作台" />}
     {board && panel === 'messages' && <div className="wb-panel">
@@ -162,11 +177,11 @@ function Session({ source, id }: { source: Source; id: string }) {
     </div>}
     {board && error && <div className="ops-error" role="alert">
       <span>{failed ? '请核对未通过的质量检查并调整规则。' : error}</span>
-      {last && <button className="ops-link" onClick={() => write(last)}>
+      {last && <button className="ops-link" onClick={() => source.inline ? source.inline.edit(last) : write(last)}>
         修改上次要求
       </button>}
     </div>}
-    {(!id || board) && <form className="wb-compose" onSubmit={event => { event.preventDefault(); submit(); }}>
+    {!source.inline && (!id || board) && <form className="wb-compose" onSubmit={event => { event.preventDefault(); submit(); }}>
       <textarea aria-label={id ? followup : prompt} maxLength={3500} rows={id ? 1 : 2}
         placeholder={id ? '说说要改的规则、图表或明细…' : '描述要处理的字段、保留规则或统计口径…'}
         value={message} onChange={event => write(event.target.value)}

@@ -1,8 +1,30 @@
 import { api, post } from './api';
 import type { Task } from './factory';
+import type { ConsoleView } from './navigation';
 
 export type Conversation = { id: string; title: string; updated_at: string; archived: boolean };
-export type Options = { memory: boolean; mcp: string[]; knowledge: boolean; asset_id: string | null };
+export type Options = {
+  memory: boolean;
+  mcp: string[];
+  knowledge: boolean;
+  asset_id: string | null;
+  dataset_version_id?: string | null;
+  workbench_id?: string | null;
+};
+export type DataSource = { asset_id?: string; dataset?: string; version?: string; workbench_id?: string };
+export type DataItem = DataSource & {
+  name: string;
+  detail: string;
+  view?: ConsoleView;
+  operator?: string;
+  job?: string;
+  run?: string;
+};
+export type DataPanel =
+  | { kind: 'list'; title: string; items: DataItem[]; total?: number }
+  | { kind: 'table'; title: string; columns: string[]; rows: unknown[][] }
+  | (DataSource & { kind: 'workbench'; title: string; workbench_id: string; asset_id: string })
+  | (DataSource & { kind: 'operator'; title: string; asset_id: string; operator: string; params: Record<string, unknown> });
 export type Exchange = {
   id: string;
   message: string;
@@ -12,7 +34,15 @@ export type Exchange = {
   error: string | null;
   created_at: string;
   options: Options;
-  context: { recent?: number; recipes?: number; older?: number; memory_ids?: string[] };
+  context: {
+    recent?: number;
+    recipes?: number;
+    older?: number;
+    memory_ids?: string[];
+    panels?: DataPanel[];
+    dataset?: string;
+    source?: DataSource;
+  };
   trace: { name: string; arguments?: string; result?: string }[];
   sources: Task['sources'];
   task: Task | null;

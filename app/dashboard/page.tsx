@@ -218,9 +218,6 @@ function Workbench() {
 
   const isConsole = consoleSections.find((item) => item === route?.view);
   const asset = route?.workspace?.menus.includes('assets') ? params.get('asset') : null;
-  const job = route?.workspace?.menus.includes('jobs') ? params.get('job') : null;
-  const operator = canOpenView(route?.workspace, 'operators') ? params.get('operator') : null;
-  const run = canOpenView(route?.workspace, 'workflows') ? params.get('run') : null;
 
   return (
     <div
@@ -293,9 +290,6 @@ function Workbench() {
           username={account.data.username}
           logoutError={logout.error}
           asset={asset}
-          job={job}
-          operator={operator}
-          run={run}
           section={isConsole}
         />
       ) : (
@@ -318,9 +312,6 @@ function DashboardContent({
   username,
   logoutError,
   asset,
-  job,
-  operator,
-  run,
   section,
 }: {
   drawer: boolean;
@@ -330,9 +321,6 @@ function DashboardContent({
   username: string;
   logoutError: Error | null;
   asset: string | null;
-  job: string | null;
-  operator: string | null;
-  run: string | null;
   section: ConsoleView | undefined;
 }) {
   const router = useRouter();
@@ -345,6 +333,71 @@ function DashboardContent({
   const canCreateWorkspace = !!tenant && tenant.role !== 'viewer';
   const creatingTenant = creating?.kind === 'tenant';
   const creatingWorkspace = creating?.kind === 'workspace' && canCreateWorkspace && creating.tenant === tenant.id;
+
+  function renderSection(section: ConsoleView, params: Pick<URLSearchParams, 'get'>) {
+    if (!workspace || !canOpenView(workspace, section)) return null;
+    const asset = workspace.menus.includes('assets') ? params.get('asset') : null;
+    const job = workspace.menus.includes('jobs') ? params.get('job') : null;
+    const operator = canOpenView(workspace, 'operators') ? params.get('operator') : null;
+    const run = canOpenView(workspace, 'workflows') ? params.get('run') : null;
+    return (
+      <>
+        {section === 'expert' && <Agent workspace={workspace} initialAsset={asset} active />}
+        {section === 'tools' && <ToolLibrary workspace={workspace} />}
+        {section === 'model-settings' && <ModelSettings workspace={workspace} />}
+        {section === 'steward' && <Steward workspace={workspace} />}
+        {section === 'automations' && (
+          <Automations workspace={workspace} ruleId={params.get('rule')} taskId={params.get('task')} />
+        )}
+        {section === 'messages' && <Collaboration workspace={workspace} clientId={params.get('client')} />}
+        {section === 'factory' && (
+          <Factory
+            key={[params.get('fresh'), params.get('recipe')].join(':')}
+            workspace={workspace}
+            recipe={params.get('recipe')}
+            taskId={params.get('task')}
+            assetId={asset}
+            knowledge={params.get('knowledge') === '1'}
+          />
+        )}
+        {section === 'production' && (
+          <Production
+            workspace={workspace}
+            username={username}
+            projectId={params.get('project')}
+            assetId={asset}
+          />
+        )}
+        {section === 'spider' && <Spider workspace={workspace} />}
+        {section === 'chatbi' && <ChatBI workspace={workspace} assetId={asset} />}
+        {section === 'video' && <VideoLibrary workspace={workspace} assetId={asset} />}
+        {section === 'knowledge' && <Knowledge workspace={workspace} assetId={asset} />}
+        {section === 'integrations' && <Integrations workspace={workspace} />}
+        {section === 'overview' && <Overview workspace={workspace} />}
+        {section === 'assets' && <Assets workspace={workspace} assetId={asset} />}
+        {section === 'jobs' && <Jobs workspace={workspace} initialAsset={asset} jobId={job} />}
+        {section === 'operators' && <Operators workspace={workspace} operatorId={operator} />}
+        {section === 'workflows' && <Workflows workspace={workspace} runId={run} />}
+        {section === 'products' && <Products workspace={workspace} />}
+        {section === 'datasets' && <Datasets workspace={workspace} />}
+        {section === 'crawlers' && <Crawlers workspace={workspace} />}
+        {section === 'schedules' && <Schedules workspace={workspace} />}
+        {section === 'private-media' && <PrivateMedia workspace={workspace} />}
+        {section === 'sources' && <Sources workspace={workspace} />}
+        {section === 'annotations' && <Annotations workspace={workspace} username={username} />}
+        {section === 'sql' && <SqlWorkbench key={asset} workspace={workspace} initialAsset={asset} />}
+        {section === 'analysis' && (
+          <div className="ops-stack">
+            <Analysis workspace={workspace} />
+            {workspace.role !== 'viewer' && <TrainingExport workspace={workspace} />}
+          </div>
+        )}
+        {section === 'governance' && (
+          <Governance workspace={workspace} username={username} tenantAdmin={canManageTenant} />
+        )}
+      </>
+    );
+  }
 
   function toggleWorkspaceCreation() {
     if (tenant) setCreating(creatingWorkspace ? undefined : { kind: 'workspace', tenant: tenant.id });
@@ -563,59 +616,9 @@ function DashboardContent({
               </div>
             )}
             <div key={workspace.id + ':' + section}>
-              {section === 'tools' && <ToolLibrary workspace={workspace} />}
-              {section === 'model-settings' && <ModelSettings workspace={workspace} />}
-              {section === 'steward' && <Steward workspace={workspace} />}
-              {section === 'automations' && (
-                <Automations workspace={workspace} ruleId={params.get('rule')} taskId={params.get('task')} />
-              )}
-              {section === 'messages' && <Collaboration workspace={workspace} clientId={params.get('client')} />}
-              {section === 'chat' && <Chat workspace={workspace} id={params.get('chat')} />}
-              {section === 'factory' && (
-                <Factory
-                  key={[params.get('fresh'), params.get('recipe')].join(':')}
-                  workspace={workspace}
-                  recipe={params.get('recipe')}
-                  taskId={params.get('task')}
-                  assetId={asset}
-                  knowledge={params.get('knowledge') === '1'}
-                />
-              )}
-              {section === 'production' && (
-                <Production
-                  workspace={workspace}
-                  username={username}
-                  projectId={params.get('project')}
-                  assetId={asset}
-                />
-              )}
-              {section === 'spider' && <Spider workspace={workspace} />}
-              {section === 'chatbi' && <ChatBI workspace={workspace} assetId={asset} />}
-              {section === 'video' && <VideoLibrary workspace={workspace} assetId={asset} />}
-              {section === 'knowledge'  && <Knowledge workspace={workspace} assetId={asset} />}
-              {section === 'integrations' && <Integrations workspace={workspace} />}
-              {section === 'overview' && <Overview workspace={workspace} />}
-              {section === 'assets' && <Assets workspace={workspace} assetId={asset} />}
-              {section === 'jobs' && <Jobs workspace={workspace} initialAsset={asset} jobId={job} />}
-              {section === 'operators' && <Operators workspace={workspace} operatorId={operator} />}
-              {section === 'workflows' && <Workflows workspace={workspace} runId={run} />}
-              {section === 'products' && <Products workspace={workspace} />}
-              {section === 'datasets' && <Datasets workspace={workspace} />}
-              {section === 'crawlers' && <Crawlers workspace={workspace} />}
-              {section === 'schedules' && <Schedules workspace={workspace} />}
-              {section === 'private-media' && <PrivateMedia workspace={workspace} />}
-              {section === 'sources' && <Sources workspace={workspace} />}
-              {section === 'annotations' && <Annotations workspace={workspace} username={username} />}
-              {section === 'sql' && <SqlWorkbench workspace={workspace} />}
-              {section === 'analysis' && (
-                <div className="ops-stack">
-                  <Analysis workspace={workspace} />
-                  {workspace.role !== 'viewer' && <TrainingExport workspace={workspace} />}
-                </div>
-              )}
-              {section === 'governance' && (
-                <Governance workspace={workspace} username={username} tenantAdmin={canManageTenant} />
-              )}
+              {section === 'chat' ? (
+                <Chat workspace={workspace} id={params.get('chat')} renderSection={renderSection} />
+              ) : !agentMode && renderSection(section, params)}
             </div>
           </>
         )}

@@ -104,10 +104,16 @@ function canDownload(board: Workbench) {
 export function Downloads({ items, past }: { items: Delivery[]; past?: boolean }) {
   return <div className="ops-actions">
     {items.filter(item => item.url.startsWith(apiRoot + '/workspaces/')).map(item => (
-      <a key={item.role} href={item.url} download className="ops-button"
-        data-download={past ? undefined : item.role} data-past-download={past ? item.role : undefined}>
-        <Download size={15} />{item.label} · 全量 CSV
-      </a>
+      <div key={item.role} className="ops-actions">
+        <a href={item.url} download className="ops-button"
+          data-download={past ? undefined : item.role} data-past-download={past ? item.role : undefined}>
+          <Download size={15} />{item.label} · 全量 CSV
+        </a>
+        <a href={item.url + '&format=xlsx'} download className="ops-button"
+          data-download-xlsx={past ? undefined : item.role} data-past-download-xlsx={past ? item.role : undefined}>
+          <Download size={15} />{item.label} · 全量 Excel
+        </a>
+      </div>
     ))}
   </div>;
 }

@@ -9,10 +9,12 @@ import {
   Brain,
   Check,
   Copy,
+  Database,
   File,
   FolderOpen,
+  GalleryVerticalEnd,
   History,
-  MessageSquareText,
+  ListChecks,
   Paperclip,
   Pencil,
   Plus,
@@ -37,11 +39,14 @@ import {
   askChat,
   importTask,
   type Conversation,
+  type DataSource,
   type Exchange,
   type Note,
   type Options,
   type Transcript,
 } from './chat-api';
+import { lastSource, latestBoards, sourceOptions } from './chat-context';
+import { ChatPanels, DatasetPicker, ModuleSheet, type RenderSection, type Target } from './chat-data';
 import { Result } from './factory';
 import { canOpenView, dashboardLink } from './navigation';
 import { FieldSelect } from './select';
@@ -50,6 +55,15 @@ import './chat.css';
 
 const toolNames: Record<string, string> = {
   workspace_status: '查询工作区进度',
+  data_catalog: '查找工作区数据',
+  data_profile: '分析数据概况',
+  data_tools: '查看数据工具',
+  data_workbench: '生成或调整工作台',
+  data_result: '读取处理结果',
+  data_query: '查询数据',
+  data_operations: '查看处理记录',
+  open_module: '打开工作区工具',
+  plan_operator: '准备算子参数',
   preview_file: '读取文件预览',
   plan_file: '生成加工方案',
   recall_plan: '复用成功方案',
@@ -61,7 +75,9 @@ const kinds = { preference: '偏好与事实', correction: '纠正', example: '�
 const initial: Note = { kind: 'preference', text: '' };
 const defaults: Options = { memory: true, knowledge: false, mcp: [], asset_id: null };
 
-export default function Chat({ workspace, id }: { workspace: Workspace; id: string | null }) {
+type ChatProps = { workspace: Workspace; id: string | null; renderSection: RenderSection };
+
+export default function Chat({ workspace, id, renderSection }: ChatProps) {
   const [show, setShow] = useState(false);
   const [tab, setTab] = useState('recent');
   const legacy = tab === 'legacy';
@@ -188,6 +204,7 @@ export default function Chat({ workspace, id }: { workspace: Workspace; id: stri
         key={id ?? 'empty' + fresh}
         workspace={workspace}
         id={id}
+        renderSection={renderSection}
         onHistory={() => setShow(true)}
         onNew={newChat}
       />
@@ -198,11 +215,10 @@ export default function Chat({ workspace, id }: { workspace: Workspace; id: stri
 function Room({
   workspace,
   id,
+  renderSection,
   onHistory,
   onNew,
-}: {
-  workspace: Workspace;
-  id: string | null;
+}: ChatProps & {
   onHistory: () => void;
   onNew: () => void;
 }) {
@@ -217,10 +233,27 @@ function Room({
   const input = useRef<HTMLTextAreaElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const intent = useRef<{ body: string; id: string } | null>(null);
-  const [panel, setPanel] = useState<'memory' | 'tools' | 'files' | null>(null);
+  const [panel, setPanel] = useState<'memory' | 'tools' | 'files' | 'datasets' | null>(null);
+  const [target, open] = useState<Target>();
   const [note, setNote] = useState<Note>(initial);
   const [draft, setDraft] = useState('');
   const [prefs, setPrefs] = useState<Partial<Options>>({});
+  const storage = 'dataops.source.' + workspace.id + '.' + id;
+  const [pending, pick] = useState<{ after?: string; source: DataSource } | undefined>(() => {
+    if (!id) return;
+    const saved = sessionStorage.getItem(storage);
+    if (!saved) return;
+    const params = new URLSearchParams(saved);
+    return {
+      after: params.get('after') ?? undefined,
+      source: {
+        asset_id: params.get('asset') ?? undefined,
+        dataset: params.get('dataset') ?? undefined,
+        version: params.get('version') ?? undefined,
+        workbench_id: params.get('board') ?? undefined,
+      },
+    };
+  });
   const [older, setOlder] = useState<Exchange[]>([]);
   const [cursor, setCursor] = useState<string | null>();
   const [copied, setCopied] = useState('');
@@ -257,8 +290,23 @@ function Room({
   });
   useEffect(() => {
     const el = feed.current;
-    if (el && follow.current) el.scrollTop = el.scrollHeight;
+    if (!el || !follow.current || !chat) return;
+    const output = el.querySelector('.qc-pair:last-child :is(.qc-board, .qc-data)');
+    if (!output) {
+      el.scrollTop = el.scrollHeight;
+      return;
+    }
+    // Keep the beginning of a long interactive result visible as its data arrives.
+    el.scrollTop += output.getBoundingClientRect().top - el.getBoundingClientRect().top - 44;
   }, [chat, panel]);
+  const previous = lastSource(last);
+  const board = previous.workbench_id;
+  useEffect(() => {
+    if (board && !running) {
+      void cache.invalidateQueries({ queryKey: [workspace.id, 'workbench'] });
+      void cache.invalidateQueries({ queryKey: [workspace.id, 'workbenches'] });
+    }
+  }, [cache, workspace.id, last?.id, running, board]);
   const notes = useQuery({
     queryKey: [workspace.id, 'chat-memory'],
     queryFn: () => api<{ items: Note[] }>(path + '/memory'),
@@ -269,7 +317,31 @@ function Room({
     queryFn: () => api<{ servers: { name: string; tools: string[] }[] }>(path + '/tools'),
     enabled: panel === 'tools',
   });
-  const options = { ...defaults, ...last?.options, ...prefs };
+  const chosen = pending && pending.after === last?.id ? pending.source : previous;
+  const source = chosen.version && !canOpenView(workspace, 'datasets') ? {} : chosen;
+  const options = { ...defaults, ...last?.options, ...prefs, ...sourceOptions(source) };
+  const rows = [...older, ...(chat?.items ?? [])];
+  const boards = latestBoards(rows);
+  const active = source.workbench_id;
+  const fallback = active && source.asset_id && !boards.has(active)
+    ? { ...source, kind: 'workbench' as const, title: '当前工作台', asset_id: source.asset_id, workbench_id: active }
+    : undefined;
+  function choose(source: DataSource) {
+    pick({ after: last?.id, source });
+    if (id && last) {
+      const params = new URLSearchParams({ after: last.id });
+      if (source.asset_id) params.set('asset', source.asset_id);
+      if (source.dataset) params.set('dataset', source.dataset);
+      if (source.version) params.set('version', source.version);
+      if (source.workbench_id) params.set('board', source.workbench_id);
+      sessionStorage.setItem(storage, params.toString());
+    }
+    setPanel(null);
+    input.current?.focus({ preventScroll: true });
+    if (source.workbench_id) requestAnimationFrame(() => {
+      feed.current?.querySelector('.qc-board .wb')?.scrollIntoView({ block: 'start' });
+    });
+  }
   const selected = useQuery({
     queryKey: [workspace.id, 'asset', options.asset_id],
     queryFn: () => api<Asset>(base + '/assets/' + options.asset_id),
@@ -281,9 +353,7 @@ function Room({
     onSuccess: (item) => {
       cache.setQueryData([workspace.id, 'asset', item.id], item);
       void cache.invalidateQueries({ queryKey: [workspace.id, 'assets'] });
-      setPrefs({ ...prefs, asset_id: item.id });
-      setPanel(null);
-      input.current?.focus();
+      choose({ asset_id: item.id });
     },
   });
   function refresh() {
@@ -332,6 +402,8 @@ function Room({
       setCursor(undefined);
       if (!id) router.push(dashboardLink({ workspace: workspace.id, view: 'chat', chat: result.id }));
       await refresh();
+      if (id) sessionStorage.removeItem(storage);
+      pick(undefined);
       input.current?.focus();
     },
   });
@@ -349,7 +421,10 @@ function Room({
   const link = dashboardLink({ workspace: workspace.id, view: 'model-settings' });
   const toggle = (mode: typeof panel) => setPanel(panel === mode ? null : mode);
   return (
-    <section className="qc-room">
+    <section className={'qc-room' + (!id ? ' qc-empty' : '')}>
+      {target && (
+        <ModuleSheet workspace={workspace} target={target} renderSection={renderSection} close={() => open(undefined)} />
+      )}
       <header className="qc-head">
         <button className="qc-mobile" aria-label="对话历史" onClick={onHistory}>
           <History size={18} />
@@ -439,17 +514,19 @@ function Room({
             <div className="qc-logo">
               <Sparkles size={26} />
             </div>
-            <h2>今天想聊点什么？</h2>
-            <p>可以直接提问，也可以带上文件，从一段对话开始分析。</p>
+            <h2>今天想处理什么数据？</h2>
+            <p>直接提问，或选择文件、数据集开始分析。先核对方案，再确认执行。</p>
             <div>
-              <button onClick={() => suggest('用一个简单例子解释，什么是数据质量？')}>
-                <MessageSquareText size={17} /> 解释一个概念
+              {canOpenView(workspace, 'datasets') && (
+                <button disabled={busy} onClick={() => send.mutate({ message: '当前工作区有哪些数据集？', settings: options })}>
+                  <Database size={17} /> 查看数据集
+                </button>
+              )}
+              <button disabled={busy} onClick={() => send.mutate({ message: '你都有哪些数据工具？', settings: options })}>
+                <Wrench size={17} /> 查看数据能力
               </button>
-              <button onClick={() => suggest('查询工作区进度，列出需要我确认的事项。')}>
-                <Wrench size={17} /> 查工作区进度
-              </button>
-              <button onClick={() => suggest('记住：回答时先给结论，再列出依据。')}>
-                <Brain size={17} /> 记住我的偏好
+              <button onClick={() => suggest('检查这张表的缺失值和重复记录，先给我看清洗方案和试跑结果。')}>
+                <ListChecks size={17} /> 检查表格质量
               </button>
             </div>
           </div>
@@ -459,11 +536,17 @@ function Room({
             加载更早的消息
           </button>
         )}
-        {[...older, ...(chat?.items ?? [])].map((row) => (
+        {rows.map((row) => (
           <article className="qc-pair" key={row.id}>
             <div className="qc-user">
               {row.message}
-              {row.options.asset_id && (
+              {row.options.dataset_version_id && row.context.dataset && canOpenView(workspace, 'datasets') ? (
+                <Link href={dashboardLink({
+                  workspace: workspace.id, view: 'datasets', dataset: row.context.dataset, version: row.options.dataset_version_id,
+                })}>
+                  <Database size={13} /> {row.context.dataset} · {row.options.dataset_version_id.slice(0, 8)}
+                </Link>
+              ) : row.options.asset_id && (
                 <Link
                   href={dashboardLink({ workspace: workspace.id, view: 'assets', asset: row.options.asset_id })}
                 >
@@ -517,6 +600,17 @@ function Room({
                 </details>
               ))}
               {row.task && <Result task={row.task} workspace={workspace} onChange={() => void refresh()} />}
+              <ChatPanels
+                row={row}
+                workspace={workspace}
+                boards={boards}
+                active={active}
+                fallback={row === last ? fallback : undefined}
+                choose={choose}
+                suggest={suggest}
+                disabled={busy || !!chat?.archived}
+                open={open}
+              />
               {row.status !== 'running' && (
                 <div className="qc-meta">
                   {row.answer && (
@@ -637,7 +731,7 @@ function Room({
             </button>
           </header>
           <p>
-            模型可查询工作区统计、预览所选文件、提出加工方案。执行加工需要你确认。设置随本次对话保留。选好文件后，发送「按上次成功方案处理」可以复用之前确认执行成功的步骤。
+            模型可查看有权限访问的目录名称、元数据及所选数据的预览。生成工作台时会先试跑，确认后才会全量执行。选好文件后，发送「按上次成功方案处理」可以复用成功的步骤。
           </p>
           <label>
             <input
@@ -677,19 +771,21 @@ function Room({
             searchable
             placeholder="搜索文件名"
             loading={choice.loading}
+            disabled={busy}
             onOpenChange={choice.setOpen}
             options={(choice.items ?? []).map((f) => ({
               id: f.id,
               label: f.name,
               detail: formatDate(f.created_at),
             }))}
-            onChange={(value) => {
-              setPrefs({ ...prefs, asset_id: value });
-              setPanel(null);
-              input.current?.focus();
-            }}
+            onChange={(value) => choose({ asset_id: value })}
           />
           <ErrorNotice error={choice.error} />
+        </section>
+      )}
+      {panel === 'datasets' && canOpenView(workspace, 'datasets') && (
+        <section className="qc-panel qc-datasets">
+          <DatasetPicker workspace={workspace.id} choose={choose} disabled={busy} />
         </section>
       )}
       {chat?.archived ? (
@@ -706,17 +802,22 @@ function Room({
             }}
           >
             <ErrorNotice error={send.error ?? upload.error ?? selected.error ?? model.error} />
-            {options.asset_id && (
-              <button
-                type="button"
-                className="qc-file"
-                title="取消引用"
-                onClick={() => setPrefs({ ...prefs, asset_id: null })}
-              >
-                <File size={14} />
-                {selected.data?.name ?? '已选文件'}
-                <X size={14} />
-              </button>
+            {(source.asset_id || source.version) && (
+              <div className="qc-context">
+                <button type="button" className="qc-file" title="取消引用" aria-label="取消引用"
+                  disabled={busy} onClick={() => choose({})}>
+                  {source.version ? <Database size={14} /> : <File size={14} />}
+                  <span>{source.dataset ?? selected.data?.name ?? '已选文件'}</span>
+                  {source.version && <small>版本 {source.version.slice(0, 8)}</small>}
+                  <X size={14} />
+                </button>
+                {active && (
+                  <button type="button" className="qc-file" title="退出工作台，保留所选数据" aria-label="退出工作台"
+                    disabled={busy} onClick={() => choose({ ...source, workbench_id: undefined })}>
+                    <GalleryVerticalEnd size={14} /> 正在追问工作台 <X size={14} />
+                  </button>
+                )}
+              </div>
             )}
             <textarea
               ref={input}
@@ -724,7 +825,7 @@ function Room({
               aria-label="输入消息"
               disabled={send.isPending}
               value={draft}
-              placeholder="输入消息，Enter 发送，Shift + Enter 换行"
+              placeholder={active ? '追问或调整当前工作台，例如按地区分组统计…' : '输入消息，Enter 发送，Shift + Enter 换行'}
               maxLength={12000}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
@@ -752,7 +853,7 @@ function Room({
                     type="button"
                     aria-label="上传文件"
                     title="上传文件"
-                    disabled={upload.isPending}
+                    disabled={busy}
                     onClick={() => file.current?.click()}
                   >
                     <Paperclip size={17} />
@@ -763,11 +864,20 @@ function Room({
                 type="button"
                 aria-label="选已有文件"
                 title="选已有文件"
+                disabled={busy}
                 aria-pressed={panel === 'files'}
                 onClick={() => toggle('files')}
               >
                 <FolderOpen size={17} />
+                <span>文件</span>
               </button>
+              {canOpenView(workspace, 'datasets') && (
+                <button type="button" aria-label="选择数据集" title="选择数据集" disabled={busy}
+                  aria-pressed={panel === 'datasets'} onClick={() => toggle('datasets')}>
+                  <Database size={16} />
+                  <span>数据集</span>
+                </button>
+              )}
               <button
                 type="button"
                 aria-label="知识库"
@@ -811,9 +921,8 @@ function Room({
       )}
       {!chat?.archived && (
         <footer>
-          {upload.isPending ? '上传中…' : '模型可接收本次对话和所需统计'}
+          {upload.isPending ? '上传中…' : '模型可接收本次对话、授权目录名称与元数据、所选数据预览'}
           {options.memory ? '、相关记忆' : ''}
-          {options.asset_id ? '、文件预览' : ''}
           {options.knowledge ? '、知识库片段' : ''}
           {options.mcp.length ? '、MCP 结果' : ''}
         </footer>

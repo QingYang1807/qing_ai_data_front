@@ -40,7 +40,7 @@ export function uploadAsset(path: string, file: File) {
   return api<Asset>(path + '?name=' + encodeURIComponent(file.name), { method: 'POST', body: file });
 }
 
-export function submitJob(path: string, request: JobRequest, key: string) {
+export function submitJob(path: string, request: JobRequest | VersionJobRequest, key: string) {
   const init = post(request);
   const headers = new Headers(init.headers);
   headers.set('Idempotency-Key', key);
@@ -65,6 +65,7 @@ export type Job = {
   error: { code: string; message: string } | null; cancel_requested: boolean;
 };
 export type JobRequest = { capability: string; asset_id: string; params: Record<string, unknown> };
+type VersionJobRequest = Omit<JobRequest, 'asset_id'> & { dataset_version_id: string };
 export type Capability = { id: string; title: string; kinds: string[]; available: boolean };
 export type Page<T> = { items: T[]; next_offset: number | null };
 export type Dataset = { name: string; current_version_id: string };
