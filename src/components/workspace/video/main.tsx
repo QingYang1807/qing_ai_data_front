@@ -497,10 +497,7 @@ function Library({assetId}:{assetId:string|null}) {
               refs.map(ref => ({...ref,end_ms:ref.end_ms ?? null})))}
             video={{id:v.id,title:v.title,attribution,
               cover:d.manifest.assets["cover.jpg"] ? fileUrl(v.id,"cover.jpg") : ""}}/>}
-          {section === "AI 分析" && (insights ? <CriticalAnalysis analysis={insights.analysis} seek={seekEvidence}/> :
-            k ? <div className="summary">{Object.entries({作者论证:"author_arguments",AI推论:"inference",条件与局限:"limitations",待核实问题:"further_questions"}).map(([label,key]) =>
-              k.summary[key] && <section key={key}><h3>{label}</h3><p>{k.summary[key]}</p></section>)}</div> :
-              <p className="reader-empty">暂时没有可阅读的分析。</p>)}
+          {section === "AI 分析" && <CriticalAnalysis analysis={insights?.analysis ?? []} summary={k?.summary} seek={seekEvidence}/>}
           {section === "AI 问答" && <VideoQuestions key={v.id} videoId={v.id}
             available={!!d.can_ask_questions} hasTranscript={!!d.transcript?.segments.length}
             onEvidence={showSources} onPlay={seekEvidence}/>}

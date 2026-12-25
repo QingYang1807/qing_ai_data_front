@@ -13,8 +13,8 @@ function load() {
   const temp = mkdtempSync(join(import.meta.dirname, '.video-notes-'));
   try {
     mkdirSync(join(temp, 'video'));
-    const components = ['api.ts', 'files.tsx', 'note-options.tsx', 'note-reader.tsx', 'video-reading.tsx', 'archive-assets.tsx'];
-    const video = [...components, 'insights.tsx', 'timestamps.ts', 'evidence-excerpt.tsx', 'knowledge-v2.ts'];
+    const components = ['api.ts', 'files.tsx', 'note-options.tsx', 'note-reader.tsx', 'video-reading.tsx', 'archive-assets.tsx', 'insights.tsx'];
+    const video = [...components, 'timestamps.ts', 'evidence-excerpt.tsx', 'knowledge-v2.ts'];
     for (const file of ['api.ts', 'navigation.ts', 'asset-choices.ts', ...video.map(name => 'video/' + name)]) {
       const url = new URL('../src/components/workspace/' + file, import.meta.url);
       const result = ts.transpileModule(readFileSync(url, 'utf8'), {
@@ -32,7 +32,7 @@ function load() {
   }
 }
 
-const { VideoWorkspace, NoteOptions, NoteReader, ArchiveAssets, readingSections, commentStatus, commentBadge, saveOptions, audioFile } = load();
+const { CriticalAnalysis, VideoWorkspace, NoteOptions, NoteReader, ArchiveAssets, readingSections, commentStatus, commentBadge, saveOptions, audioFile } = load();
 const share = '我的周末读书笔记📚 https://xhslink.com/o/AbCdEf01234 去【小红书】看看这篇宝藏笔记吧！';
 const manifest = (...files) => ({ assets: Object.fromEntries(files.map(name => [name, { size: 1024 }])), missing: {} });
 
@@ -118,4 +118,22 @@ test('cleanup names the audio files and only requires transcription when a speec
   assert.match(pending, /将删除 asr\.wav、soundtrack\.mp3/);
   assert.match(pending, /完成语音转写/);
   assert.doesNotMatch(render('soundtrack.aac', 'asr.wav', 'transcript.raw.json'), /完成语音转写/);
+});
+
+test('a short note without cited analysis shows the four archived sections and labels their limits', () => {
+  const summary = { author_arguments: '作者提出的理由', inference: '<模型推论>', limitations: '原片很短', further_questions: '如何核实？' };
+  const html = renderToStaticMarkup(createElement(CriticalAnalysis, { analysis: [], summary }));
+  for (const text of ['作者提出的理由', '&lt;模型推论&gt;', '原片很短', '如何核实？', '没有逐条原文引用']) {
+    assert.ok(html.includes(text), text);
+  }
+  assert.doesNotMatch(html, /原文依据|insight-empty/);
+});
+
+test('cited analysis remains primary, and missing summary fields do not create blank sections', () => {
+  const render = (analysis, summary) => renderToStaticMarkup(createElement(CriticalAnalysis, { analysis, summary }));
+  const html = render([{ kind: 'boundary', title: '片中证据', text: '来自对话', evidence: [] }], { inference: '摘要推论' });
+  assert.match(html, /来自对话/);
+  assert.doesNotMatch(html, /摘要推论|没有逐条原文引用/);
+  assert.match(render([], { inference: '  ', one_sentence: '一句话摘要' }), /insight-empty/);
+  assert.doesNotMatch(render([], { limitations: '片段有限' }), /作者论证|待核实问题/);
 });
