@@ -5,10 +5,17 @@ import { sourceRefs } from "./knowledge-v2"
 import { time } from "./insights"
 import type { Topic } from "./insights"
 import { EvidenceExcerpt } from "./evidence-excerpt"
+import type { NoteFields } from "./note-reader"
 import "./video-reading.css"
 
-export const sections = ["摘要","知识卡片","观点树","思维导图","AI 问答","AI 分析","逐字稿","文稿","资产"] as const
+const videoSections = ["摘要","知识卡片","观点树","思维导图","AI 问答","AI 分析","逐字稿","文稿","资产"] as const
+export const sections = ["笔记",...videoSections] as const
 export type Section = (typeof sections)[number]
+
+export function readingSections(note:NoteFields):readonly Section[] {
+  if (!note.note_type) return videoSections
+  return note.note_type === "image" || note.note_type === "text" || note.audio_tracks === 0 ? ["笔记","资产"] : sections
+}
 
 export function Menu({label,children,className=""}:{label:string;children:ReactNode;className?:string}) {
   return <details className={"reader-menu " + className}
@@ -24,9 +31,9 @@ export function Menu({label,children,className=""}:{label:string;children:ReactN
   </details>
 }
 
-export function ReadingNavigation({section,onSelect}:{section:Section;onSelect:(name:Section)=>void}) {
-  return <nav className="reader-nav" aria-label="视频档案">
-    {sections.map(name => <button key={name} aria-current={name===section ? "page" : undefined}
+export function ReadingNavigation({section,metadata,onSelect}:{section:Section;metadata:NoteFields;onSelect:(name:Section)=>void}) {
+  return <nav className="reader-nav" aria-label={metadata.note_type ? "笔记档案" : "视频档案"}>
+    {readingSections(metadata).map(name => <button key={name} aria-current={name===section ? "page" : undefined}
       onClick={() => onSelect(name)}>{name}</button>)}
   </nav>
 }
@@ -100,13 +107,13 @@ export function VideoSource({platform,author,duration,title,url}:{
   const dialog = useRef<HTMLDialogElement>(null)
   const label = useId()
   return <div className="reader-credit">
-    <button type="button" className="reader-origin" aria-label={`查看视频来源 · ${platform}`} aria-haspopup="dialog"
+    <button type="button" className="reader-origin" aria-label={`查看来源 · ${platform}`} aria-haspopup="dialog"
       onClick={() => dialog.current?.showModal()}>{platform} <span aria-hidden="true">⌄</span></button>
     {author && <span className="reader-author">{author}</span>}
-    <time>{duration}</time>
+    {duration && <time>{duration}</time>}
     <dialog className="reader-source-dialog" ref={dialog} aria-labelledby={label}>
       <header className="reader-dialog-bar">
-        <h2 id={label}>视频来源</h2>
+        <h2 id={label}>原始来源</h2>
         <button type="button" autoFocus onClick={() => dialog.current?.close()}>关闭</button>
       </header>
       <div className="reader-source-body">
@@ -122,12 +129,12 @@ const scopes:Record<KnowledgeScope,string> = {full:"完整知识档案",summary:
 
 export function ReaderActions({exportUrl,hasV2,supported,busy,onGenerate,onSearch,onAssets,onGraph}:{
   exportUrl:string;hasV2:boolean;supported:boolean;busy:boolean;onGenerate:(scope:KnowledgeScope)=>void;onSearch?:()=>void;
-  onAssets:()=>void;onGraph:()=>void
+  onAssets:()=>void;onGraph?:()=>void
 }) {
   return <Menu label="档案操作 ▾">
     {onSearch && <button onClick={onSearch}>搜索知识库</button>}
-    <button onClick={onGraph}>在图谱查看视频概念</button>
-    <button onClick={onAssets}>管理视频资产</button>
+    {onGraph && <button onClick={onGraph}>在图谱查看概念</button>}
+    <button onClick={onAssets}>管理档案资产</button>
     <a href={exportUrl}>导出档案 ZIP</a>
     {supported && (hasV2 ? (Object.keys(scopes) as KnowledgeScope[]).map(scope =>
       <button key={scope} disabled={busy} onClick={() => onGenerate(scope)}>重新生成{scopes[scope]}</button>) :

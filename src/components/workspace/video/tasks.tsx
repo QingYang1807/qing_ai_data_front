@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react"
 import type { FormEvent, ReactNode } from "react"
 import { useVideo } from "./api"
 import { Icon } from "./ui"
+import { commentPreference, NoteOptions, sharePlatforms } from "./note-options"
 import "./tasks.css"
 
 export type Job = {
-  id:string; kind:"local"|"douyin"|"kuaishou"|"twitter"|"youtube"|"knowledge"; title?:string; display_title?:string; input:string; status:string;
+  id:string; kind:"local"|"douyin"|"kuaishou"|"twitter"|"youtube"|"xiaohongshu"|"knowledge"; title?:string; display_title?:string; input:string; status:string;
+  include_comments?:boolean;
   stage:string; control?:string; attempts:number; created:number; updated:number; video_id?:string;
   error?:string; error_code?:string; rerun_requested?:number
 }
@@ -16,7 +18,7 @@ type Editor = {mode:"create"} | {mode:"edit"|"detail"; job:Job} | {mode:"delete"
 type BatchResult = {succeeded:string[]; errors:{id:string;message:string}[]}
 export const jobStates: Record<string,string> = {
   queued:"排队中",running:"处理中",completed:"已完成",partially_completed:"部分完成",failed:"失败",
-  cancelled:"已取消",paused:"已暂停",resolving:"解析链接",fetching_metadata:"查询作品详情",downloading:"保存视频",
+  cancelled:"已取消",paused:"已暂停",resolving:"解析链接",fetching_metadata:"查询作品详情",downloading:"保存素材",
   validating_media:"校验媒体",extracting_audio:"提取音频",preparing:"整理资产",transcribing:"语音识别",
   analyzing:"提取知识",regenerating:"重新生成总结",building_insights:"生成深读",indexing:"建立索引",
 }
@@ -24,7 +26,7 @@ const date = new Intl.DateTimeFormat("zh-CN",{dateStyle:"short",timeStyle:"short
 const pageSize = 20
 const titleOf = (job:Job) => job.display_title || job.title || (job.kind === "local" ? "本地视频" : job.input)
 const payload = (method:string,body:unknown):RequestInit => ({method,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
-const platformLabels:Record<string,string> = {douyin:"抖音", kuaishou:"快手", twitter:"X（推特）", youtube:"YouTube", knowledge:"知识档案"}
+const platformLabels:Record<string,string> = {xiaohongshu:"小红书", douyin:"抖音", kuaishou:"快手", twitter:"X（推特）", youtube:"YouTube", knowledge:"知识档案"}
 export const platformName = (platform:string) => platformLabels[platform] ?? "本地视频"
 
 export function jobProgress(job:Job) {
@@ -50,21 +52,23 @@ function TaskDialog({title,onClose,children}: {title:string; onClose:()=>void; c
   </dialog>
 }
 
-function TaskForm({job,onSubmit,busy}: {job?:Job; onSubmit:(title:string,source?:string)=>void; busy:boolean}) {
+function TaskForm({job,onSubmit,busy}: {job?:Job; onSubmit:(title:string,source?:string,comments?:boolean)=>void; busy:boolean}) {
   const [title,setTitle] = useState(job?.title ?? "")
   const [source,setSource] = useState(job?.input ?? "")
   const canEditSource = !job || (job.kind !== "local" && !job.video_id && job.status !== "running")
-  function submit(event:FormEvent) {
+  function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    onSubmit(title.trim(),canEditSource ? source.trim() : undefined)
+    onSubmit(title.trim(),canEditSource && source.trim() !== job?.input ? source.trim() : undefined,
+      commentPreference(event.currentTarget))
   }
   return <form className="task-form" onSubmit={submit}>
     <label htmlFor="task-title">任务名称 <small>选填</small></label>
     <input id="task-title" value={title} maxLength={180} placeholder="例如：端午习俗资料" onChange={event => setTitle(event.target.value)}/>
     {canEditSource ? <>
-      <label htmlFor="task-source">抖音、快手、X 或 YouTube 分享链接</label>
+      <label htmlFor="task-source">{sharePlatforms} 分享链接</label>
       <textarea id="task-source" required maxLength={8192} value={source} onChange={event => setSource(event.target.value)}
         placeholder="也可以粘贴完整分享文字"/>
+      <NoteOptions source={source} checked={source === job?.input && !!job.include_comments} disabled={busy}/>
     </> : job && job.kind !== "local" && job.kind !== "knowledge" && <div className="task-source"><span>来源</span><a href={job.input} target="_blank" rel="noreferrer">{job.input}</a></div>}
     <div className="task-dialog-actions"><button className="primary" disabled={busy || (canEditSource && !source.trim())}>
       {busy ? "正在保存…" : job ? "保存修改" : "加入采集队列"}
@@ -136,12 +140,13 @@ export function TaskCenter({initialGroup,onArchive,onAssets,onImport,onChange}: 
     } catch (failure) {setError((failure as Error).message)} finally {setBusy(false)}
   }
 
-  async function save(title:string,source?:string) {
+  async function save(title:string,source?:string,comments?:boolean) {
     const adding = editor?.mode === "create"
     setBusy(true);setError("");setNotice("")
     try {
-      if (adding) await request("/ingestions",payload("POST",{source,title}))
-      if (editor?.mode === "edit") await request(`/jobs/${editor.job.id}`,payload("PATCH",{source,title}))
+      const body = {source,title,include_comments:comments}
+      if (adding) await request("/ingestions",payload("POST",body))
+      if (editor?.mode === "edit") await request(`/jobs/${editor.job.id}`,payload("PATCH",body))
       if (adding) filter("all","")
       setEditor(null)
       setNotice(adding ? "任务已加入采集队列。" : "任务已更新。")
@@ -186,7 +191,7 @@ export function TaskCenter({initialGroup,onArchive,onAssets,onImport,onChange}: 
           onClick={() => {if (key !== group) filter(key as TaskGroup,query)}}>{label} <span>{results?.counts[key as TaskGroup] ?? 0}</span></button>)}
       </nav>
       <div className="task-search">
-        <input aria-label="搜索任务" value={query} maxLength={180} placeholder="搜索任务名、视频标题或链接"
+        <input aria-label="搜索任务" value={query} maxLength={180} placeholder="搜索任务名、标题或链接"
           onChange={event => filter(group,event.target.value)}/>
         {query && <button aria-label="清空任务搜索" onClick={() => filter(group,"")}>×</button>}
       </div>
@@ -211,7 +216,7 @@ export function TaskCenter({initialGroup,onArchive,onAssets,onImport,onChange}: 
           <div className="task-title-line"><button title={titleOf(job)} className="task-title"
             onClick={() => {setError("");setEditor({mode:"detail",job})}}>{titleOf(job)}</button>
             <span className={"job-state state-" + job.status}>{jobStates[job.status] ?? job.status}</span></div>
-          <p>{[platformName(job.kind),jobProgress(job),date.format(job.updated*1000)].filter(Boolean).join(" · ")}</p>
+          <p>{[platformName(job.kind),job.include_comments && "采集公开评论",jobProgress(job),date.format(job.updated*1000)].filter(Boolean).join(" · ")}</p>
           {job.error && <p className="job-error">{job.error}</p>}
         </div>
         <div className="actions task-actions">
@@ -227,7 +232,7 @@ export function TaskCenter({initialGroup,onArchive,onAssets,onImport,onChange}: 
                 <button disabled={busy} onClick={() => void control(job,"cancel")}>取消任务</button>
               </>}
               {job.status === "paused" && <button disabled={busy} onClick={() => void control(job,"resume")}>恢复</button>}
-              {job.video_id && <button onClick={() => onAssets(job.video_id!)}>管理视频资产</button>}
+              {job.video_id && <button onClick={() => onAssets(job.video_id!)}>管理档案资产</button>}
               <button className="task-danger" disabled={job.status === "running"}
                 onClick={event => {event.currentTarget.closest("details")?.removeAttribute("open");setError("");setEditor({mode:"delete",ids:[job.id]})}}>删除任务</button>
             </div>
@@ -245,9 +250,9 @@ export function TaskCenter({initialGroup,onArchive,onAssets,onImport,onChange}: 
       editor.mode === "delete" ? "删除任务" : "任务详情"} onClose={() => {if (!busy) {setEditor(null);setError("")}}}>
       {error && <div className="alert" role="alert">{error}</div>}
       {(editor.mode === "create" || editor.mode === "edit") && <TaskForm busy={busy}
-        job={editor.mode === "edit" ? editor.job : undefined} onSubmit={(name,source) => void save(name,source)}/>}
+        job={editor.mode === "edit" ? editor.job : undefined} onSubmit={save}/>}
       {editor.mode === "delete" && <>
-        <p className="task-delete-copy">删除这 {editor.ids.length} 个任务记录？已归档的视频、逐字稿和知识内容会保留。</p>
+        <p className="task-delete-copy">删除这 {editor.ids.length} 个任务记录？已归档的素材、逐字稿和知识内容会保留。</p>
         <div className="task-dialog-actions"><button disabled={busy} onClick={() => setEditor(null)}>取消</button>
           <button className="task-delete-confirm" disabled={busy} onClick={() => void batch("delete",editor.ids)}>
             {busy ? "正在删除…" : "确认删除"}</button></div>
@@ -256,6 +261,7 @@ export function TaskCenter({initialGroup,onArchive,onAssets,onImport,onChange}: 
         <h3>{titleOf(editor.job)}</h3>
         <dl><div><dt>状态</dt><dd>{jobStates[editor.job.status]}</dd></div><div><dt>阶段</dt><dd>{jobStates[editor.job.stage]}</dd></div>
           <div><dt>本轮尝试</dt><dd>{editor.job.attempts}</dd></div><div><dt>更新时间</dt><dd>{date.format(editor.job.updated*1000)}</dd></div>
+          {editor.job.kind === "xiaohongshu" && <div><dt>公开评论</dt><dd>{editor.job.include_comments ? "已选择采集" : "不采集"}</dd></div>}
           <div><dt>任务编号</dt><dd>{editor.job.id}</dd></div>
         </dl>
         {editor.job.kind !== "local" && <a href={editor.job.input} target="_blank" rel="noreferrer">{editor.job.input}</a>}

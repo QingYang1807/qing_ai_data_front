@@ -125,8 +125,8 @@ const groups: { name: string; tools: Tool[] }[] = [
       {
         view: 'video',
         icon: Film,
-        action: '粘贴视频链接或导入 MP4，生成逐字稿、知识卡片和图谱',
-        aliases: '视频知识库 抖音 快手 X 推特 Twitter YouTube 字幕 下载 视频转文字 思维导图 问答',
+        action: '导入视频生成逐字稿和知识卡片，或下载小红书笔记与公开评论',
+        aliases: '视频知识库 小红书 xhslink 图文 音频 评论 抖音 快手 X 推特 Twitter YouTube 字幕 下载 视频转文字 思维导图 问答',
         readOnly: '搜索视频、阅读笔记、回看原片与复习卡片',
       },
       {

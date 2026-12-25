@@ -15,6 +15,7 @@ const paths = {
   paste: "M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M10 3h4a2 2 0 0 1 0 4h-4a2 2 0 0 1 0-4ZM9 12h6m-6 4h4",
   upload: "M12 16V3m-5 5 5-5 5 5M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4",
   video: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM10 9l5 3-5 3Z",
+  audio: "M3 10v4M7 6v12M12 3v18M17 6v12M21 10v4",
   clock: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 6.8V12l3.5 2",
   grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   list: "M3 5h3v3H3zM10 6.5h11M3 15h3v3H3zM10 16.5h11",

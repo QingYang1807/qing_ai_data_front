@@ -50,20 +50,33 @@ export function ImportFile({assetId, maxBytes, onImport}:{assetId:string|null; m
 }
 
 const labels:Record<string,string> = {
-  "original.mp4":"原视频", "transcript.txt":"逐字稿", "transcript.timestamp.md":"带时间码的逐字稿",
+  "original.mp4":"原视频", "note.txt":"笔记正文", "comments.json":"公开评论", "audio.m4a":"视频音轨",
+  "transcript.txt":"逐字稿", "transcript.timestamp.md":"带时间码的逐字稿",
   "article.md":"整理文稿", "summary.md":"摘要", "analysis.md":"分析", "knowledge.md":"知识文档",
   "insights.md":"深读笔记", "subtitles.srt":"SRT 字幕", "subtitles.vtt":"VTT 字幕",
+}
+
+export function saveOptions({assets}:AssetManifest) {
+  const options = {...labels}
+  for (const name of Object.keys(assets).sort()) {
+    const image = /^(image|comment)-(\d{3})\.(jpg|png|gif|webp)$/.exec(name)
+    if (image) options[name] = (image[1] === "image" ? "笔记图片 " : "评论附图 ") + Number(image[2])
+    const live = /^live-(\d{3})\.mp4$/.exec(name)
+    if (live) options[name] = "实况照片 " + Number(live[1])
+    if (/^soundtrack\.(m4a|mp3|aac)$/.test(name)) options[name] = "原始音频"
+  }
+  return Object.keys(options).filter(name => assets[name]).map(name => ({name,label:options[name]}))
 }
 
 export function SaveFile({id, manifest}:{id:string;manifest:AssetManifest}) {
   const video = useVideo()
   const client = useQueryClient()
-  const names = Object.keys(labels).filter(name => manifest.assets[name])
+  const options = saveOptions(manifest)
   const [selected, setSelected] = useState("")
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState<Asset>()
   const [error, setError] = useState("")
-  const name = names.includes(selected) ? selected : names[0]
+  const name = options.some(item => item.name === selected) ? selected : options[0]?.name
   if (!name || !video.writable) return null
   async function save() {
     setBusy(true)
@@ -81,7 +94,7 @@ export function SaveFile({id, manifest}:{id:string;manifest:AssetManifest}) {
   const workspace = video.workspace.id
   return <div className="actions save-video-file">
     <select aria-label="选择要保存的文件" disabled={busy} value={name} onChange={event => {setSelected(event.target.value); setSaved(undefined); setError("")}}>
-      {names.map(item => <option key={item} value={item}>{labels[item]} · {sizeLabel(manifest.assets[item].size)}</option>)}
+      {options.map(item => <option key={item.name} value={item.name}>{item.label} · {sizeLabel(manifest.assets[item.name].size)}</option>)}
     </select>
     {saved ? <>
       <Link href={dashboardLink({workspace,view:"assets",asset:saved.id})}>在我的文件中查看</Link>

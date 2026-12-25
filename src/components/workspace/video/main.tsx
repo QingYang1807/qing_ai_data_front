@@ -15,7 +15,9 @@ import { EvidenceDrawer } from "./evidence-drawer"
 import { EvidenceTranscript } from "./evidence-excerpt"
 import { ArchiveAssets } from "./archive-assets"
 import type { AssetManifest } from "./archive-assets"
-import { CopyTranscript, KnowledgeSummary, ReaderActions, ReaderTitle, ReadingNavigation, sections, VideoSource } from "./video-reading"
+import { CopyTranscript, KnowledgeSummary, ReaderActions, ReaderTitle, ReadingNavigation, readingSections, sections, VideoSource } from "./video-reading"
+import { commentPreference, NoteOptions, sharePlatforms } from "./note-options"
+import { audioFile, commentBadge, noteLabel, NoteReader, type NoteFields } from "./note-reader"
 import { VideoQuestions } from "./video-questions"
 import type { Section } from "./video-reading"
 import { readingCards, sourceRefs } from "./knowledge-v2"
@@ -27,7 +29,7 @@ import { jobProgress, jobStates, platformName, TaskCenter } from "./tasks"
 import type { Job, TaskGroup } from "./tasks"
 import "./style.css"
 
-type Video = {id:string; title:string; platform:string; duration_seconds:number; canonical_url?:string; share_url?:string; author?:{name?:string}; collected_at:string; favorite?:boolean}
+type Video = NoteFields & {id:string; title:string; platform:string; duration_seconds:number; canonical_url?:string; share_url?:string; author?:{name?:string}; collected_at:string; favorite?:boolean}
 type Usage = {workspace: string; library: {items: number; duration_seconds: number}; daily: {used: number; limit: number | null; reset_at: number}; queue: {used: number; limit: number | null}; max_upload_bytes: number}
 type Segment = {segment_id:string; text:string; start_ms:number; end_ms:number; speaker?:string|null}
 type Chapter = {title:string; summary:string; start_ms:number}
@@ -37,7 +39,15 @@ type Detail = {metadata:Video; manifest:AssetManifest; transcript:null|{segments
   can_ask_questions?:boolean;
   job:(Pick<Job,"id"|"status"|"stage"|"error"> & {knowledge_scope?:KnowledgeScope})|null}
 type Hit = {video_id:string; title:string; kind:string; start_ms:number|null; text:string}
-const labels: Record<string,string> = {title:"标题",transcript:"逐字稿",article:"整理文稿",claims:"观点",cards:"知识卡片",summary:"分析与摘要",analysis:"AI 分析",concepts:"图谱概念"}
+const labels: Record<string,string> = {title:"标题与正文",comment:"公开评论",transcript:"逐字稿",article:"整理文稿",claims:"观点",cards:"知识卡片",summary:"分析与摘要",analysis:"AI 分析",concepts:"图谱概念"}
+function playable(d:Detail) {
+  return !!(d.manifest.assets["original.mp4"] || audioFile(d.metadata,d.manifest))
+}
+
+function mediaLabel(v:Video) {
+  if (v.note_type === "image" || v.note_type === "text" || (v.note_type && !v.duration_seconds)) return noteLabel(v)
+  return (v.note_type === "audio" ? "音频 · " : "") + time(v.duration_seconds)
+}
 const navigation = [
   ["home","采集","collect"], ["library","视频库","library"], ["graph","图谱","graph"], ["jobs","任务","tasks"],
 ] as const
@@ -94,7 +104,7 @@ function Library({assetId}:{assetId:string|null}) {
   const [jobFilter, setJobFilter] = useState<TaskGroup>("all")
   const shareField = useRef<HTMLTextAreaElement>(null)
   const searchField = useRef<HTMLInputElement>(null)
-  const player = useRef<HTMLVideoElement>(null)
+  const player = useRef<HTMLMediaElement|null>(null)
   const pendingSeek = useRef<{ms:number;play:boolean}|null>(null)
   const mobilePlayer = useRef<HTMLDialogElement>(null)
   const watchButton = useRef<HTMLButtonElement>(null)
@@ -180,18 +190,21 @@ function Library({assetId}:{assetId:string|null}) {
   async function openVideo(id:string, start:number|null = null, tab?:Section,target?:string) {
     try {
       if (view === "library") libraryScroll.current = window.scrollY
-      const name = tab ?? (start === null ? "摘要" : "逐字稿")
-      setError("");setTranscriptQuery("");setSection(name);setTargetId(target);setSeconds(0);setMediaError(false)
+      setError("");setTranscriptQuery("");setSeconds(0);setMediaError(false)
       setEvidenceOpen([])
       setReaderSearch(false)
       const loaded = await request<Detail>("/videos/" + id)
-      const playable = start !== null && !!loaded.manifest.assets["original.mp4"]
-      const segment = start !== null && !playable ? cueAt(loaded,start)?.segment_id : target
-      setTargetId(segment);setVideoOpen(playable)
-      pendingSeek.current = playable ? {ms:start,play:false} : null
+      const available = readingSections(loaded.metadata)
+      const preferred = tab ?? (start === null ? available[0] : "逐字稿")
+      const name = available.includes(preferred) ? preferred : available[0]
+      const showPlayer = start !== null && playable(loaded)
+      const segment = start !== null && !showPlayer ? cueAt(loaded,start)?.segment_id : target
+      setSection(name);setTargetId(segment);setVideoOpen(showPlayer)
+      pendingSeek.current = showPlayer ? {ms:start,play:false} : null
       setDetail(loaded);setView("detail")
-      readerUrl(id,name,segment,playable ? start : null)
+      readerUrl(id,name,segment,showPlayer ? start : null)
       window.scrollTo(0,0)
+      if (name === "笔记" && target === "comments") requestAnimationFrame(() => document.getElementById("note-comments")?.scrollIntoView())
     } catch (e) {setError((e as Error).message)}
   }
 
@@ -201,11 +214,12 @@ function Library({assetId}:{assetId:string|null}) {
     requestAnimationFrame(() => window.scrollTo(0,libraryScroll.current))
   }
 
-  async function submit(event:FormEvent) {
+  async function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(""); setBusy(true)
     try {
-      await request<Job>("/ingestions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({source:share})})
+      const body = {source:share,include_comments:commentPreference(event.currentTarget)}
+      await request<Job>("/ingestions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
       setShare(""); setJobFilter("all"); await load(); setView("jobs")
     } catch (e) {setError((e as Error).message)} finally {setBusy(false)}
   }
@@ -214,7 +228,7 @@ function Library({assetId}:{assetId:string|null}) {
     try {
       const clipboard = await navigator.clipboard.readText()
       if (!clipboard.trim()) {
-        setError("剪贴板没有文字，先复制抖音、快手、X 或 YouTube 分享内容。")
+        setError(`剪贴板没有文字，先复制${sharePlatforms} 分享内容。`)
         return
       }
       setShare(clipboard.slice(0, 8192))
@@ -299,16 +313,18 @@ function Library({assetId}:{assetId:string|null}) {
   function videoRows(rows:Video[]) {
     if (!rows.length) return <div className="empty video-empty" role="status">
       <Icon name={favorites ? "star" : "video"} size={30}/>
-      {loading ? "正在加载…" : favorites ? "暂无收藏" : "采集的视频会出现在这里"}
+      {loading ? "正在加载…" : favorites ? "暂无收藏" : "采集的视频和笔记会出现在这里"}
     </div>
     return <div className={view === "home" ? "video-grid recent" : grid ? "video-grid" : "video-list"}>
       {rows.map(v => <article className="video-row" key={v.id}>
         <button className="video-open" onClick={() => openVideo(v.id)}>
           <span className="cover">
-            <Icon name="video" size={28}/>
-            {/* eslint-disable-next-line @next/next/no-img-element -- Session-protected media and local previews must load directly in the browser. */}
-            <img alt="" loading="lazy" src={fileUrl(v.id,"cover.jpg")} onError={e => {e.currentTarget.hidden = true}}/>
-            <span>{time(v.duration_seconds)}</span>
+            <Icon name={v.note_type === "image" ? "grid" : v.note_type === "text" ? "list" : v.note_type === "audio" ? "audio" : "video"} size={28}/>
+            {(!v.note_type || v.note_type === "video" || !!v.xhs_assets?.images.length) &&
+              // eslint-disable-next-line @next/next/no-img-element -- Session-protected workspace previews load directly in the browser.
+              <img alt="" loading="lazy" src={fileUrl(v.id,"cover.jpg")} onError={e => {e.currentTarget.hidden = true}}/>}
+            {v.note_type && v.comments && <span className="note-comment-badge">{commentBadge(v.comments)}</span>}
+            <span>{mediaLabel(v)}</span>
           </span>
           <span className="video-text">
             <strong title={v.title}>{v.title}</strong>
@@ -360,7 +376,7 @@ function Library({assetId}:{assetId:string|null}) {
 
   function seekEvidence(ms:number) {
     setEvidenceOpen([])
-    if (detail && !detail.manifest.assets["original.mp4"]) {
+    if (detail && !playable(detail)) {
       setSeconds(ms/1000);setTranscriptQuery("")
       selectSection("逐字稿",cueAt(detail,ms)?.segment_id)
       return
@@ -384,7 +400,7 @@ function Library({assetId}:{assetId:string|null}) {
 
   function detailView(d:Detail) {
     const v = d.metadata, k = d.knowledge, insights = d.insights, doc = d.knowledge_document
-    const headline = doc?.title || insights?.thesis?.title || v.title
+    const headline = section === "笔记" ? v.title : doc?.title || insights?.thesis?.title || v.title
     const selected = (d.transcript?.segments ?? []).filter(row => !transcriptQuery ||
       row.text.toLocaleLowerCase().includes(transcriptQuery.toLocaleLowerCase()))
     const running = d.job?.status === "queued" || d.job?.status === "running"
@@ -394,20 +410,25 @@ function Library({assetId}:{assetId:string|null}) {
     const argumentTitles = Object.fromEntries((doc?.argument.nodes ?? []).map(node => [node.id,node.title]))
     const showCard = (id:string) => selectSection("知识卡片",id)
     const showNode = (id:string) => selectSection("观点树",id)
-    const attribution = [platformName(v.platform),v.author?.name,time(v.duration_seconds)].filter(Boolean).join(" · ")
+    const attribution = [platformName(v.platform),v.author?.name,mediaLabel(v)].filter(Boolean).join(" · ")
     const sourcePlatform = v.platform === "local" ? "本地导入" : platformName(v.platform)
     const source = v.share_url || v.canonical_url
-    const canPlay = !!d.manifest.assets["original.mp4"]
+    const canPlay = playable(d)
+    const audio = audioFile(v,d.manifest)
+    const playerLabel = audio ? "音频" : "原视频"
     const showSources = (refs:SourceEvidence[]) => setEvidenceOpen(refs)
     const mediaContent = <div className="media-panel">
-      <video key={v.id} data-id={v.id} ref={player} controls playsInline preload="metadata"
+      {audio ? <audio key={v.id} ref={node => {player.current = node}} controls preload="metadata"
+        src={fileUrl(v.id,audio)} aria-label="笔记音频" onError={() => setMediaError(true)}
+        onTimeUpdate={event => setSeconds(event.currentTarget.currentTime)} onLoadedMetadata={resumeSeek}/>
+        : <video key={v.id} data-id={v.id} ref={node => {player.current = node}} controls playsInline preload="metadata"
         poster={d.manifest.assets["cover.jpg"] ? fileUrl(v.id,"cover.jpg") : undefined} src={base(v.id) + "/media"}
         onError={() => setMediaError(true)}
         onTimeUpdate={event => setSeconds(event.currentTarget.currentTime)}
         onLoadedMetadata={resumeSeek}>
         {d.transcript && <track kind="subtitles" src={fileUrl(v.id,"subtitles.vtt")} label="逐字稿" srcLang={d.transcript.language || "zh"}/>}
-      </video>
-      {mediaError && <div className="reader-media-error" role="alert">视频暂时无法播放。 <button onClick={() => {
+      </video>}
+      {mediaError && <div className="reader-media-error" role="alert">{playerLabel}暂时无法播放。 <button onClick={() => {
         setMediaError(false);player.current?.load()
       }}>重试</button></div>}
       <div className="actions media-actions">
@@ -415,7 +436,7 @@ function Library({assetId}:{assetId:string|null}) {
           {["0.75","1","1.25","1.5","2"].map(value => <option key={value} value={value}>{value}×</option>)}
         </select></label>
         {(v.share_url || v.canonical_url) && <a href={v.share_url || v.canonical_url} target="_blank" rel="noreferrer">原始链接 ↗</a>}
-        <a href={fileUrl(v.id,"original.mp4") + "?download=true"}>下载 MP4 ↓</a>
+        <a href={fileUrl(v.id,audio ?? "original.mp4") + "?download=true"}>下载 {audio ? "音频" : "MP4"} ↓</a>
       </div>
     </div>
     return <EvidenceTranscript segments={d.transcript?.segments} duration={v.duration_seconds} canPlay={canPlay}><div className="archive article-reader">
@@ -424,19 +445,19 @@ function Library({assetId}:{assetId:string|null}) {
         <div className="reader-heading">
           <ReaderTitle title={headline}/>
           <div className="reader-heading-meta">
-            <VideoSource platform={sourcePlatform} author={v.author?.name} duration={time(v.duration_seconds)}
+            <VideoSource platform={sourcePlatform} author={v.author?.name} duration={mediaLabel(v) ?? ""}
               title={v.title} url={source}/>
             <div className="reader-heading-actions">
               {canPlay ? <button ref={watchButton} className="reader-watch" aria-expanded={videoOpen}
                 onClick={() => {
                   if (videoOpen) closeVideo()
                   else {setMediaError(false);setVideoOpen(true)}
-                }}>{videoOpen ? "隐藏原片" : "▶ 看原片"}</button> : source ?
+                }}>{audio ? (videoOpen ? "隐藏音频" : "▶ 听音频") : (videoOpen ? "隐藏原片" : "▶ 看原片")}</button> : source ?
                 <a className="reader-watch" href={source} target="_blank" rel="noreferrer">打开原始链接 ↗</a> :
                 d.manifest.missing["original.mp4"]==="USER_REMOVED" && <span className="muted">原片已清理</span>}
               <ReaderActions exportUrl={base(v.id)+"/export"} hasV2={doc?.source==="generated"}
                 supported={writable && !!d.can_regenerate_knowledge && !!d.transcript} busy={running || building}
-                onAssets={() => selectSection("资产")} onGraph={() => void openGraph(v.id)}
+                onAssets={() => selectSection("资产")} onGraph={v.note_type && !d.transcript ? undefined : () => void openGraph(v.id)}
                 onGenerate={scope => void buildKnowledge(v.id,scope)} onSearch={mobile ? () => {
                   setReaderSearch(true)
                   requestAnimationFrame(() => {searchField.current?.scrollIntoView({block:"start"});searchField.current?.focus()})
@@ -445,15 +466,16 @@ function Library({assetId}:{assetId:string|null}) {
           </div>
         </div>
       </header>
-      <div id="reader-navigation"><ReadingNavigation section={section} onSelect={selectSection}/></div>
+      <div id="reader-navigation"><ReadingNavigation section={section} metadata={v} onSelect={selectSection}/></div>
       <div className="reader-grid">
         <div className="reading">
           {(running || building) && <p className="reader-job-state" role="status">
-            {doc ? "正在更新知识内容，可继续阅读当前版本。" : "视频正在处理，可以先查看原片。"}
+            {doc ? "正在更新知识内容，可继续阅读当前版本。" : v.note_type ? "正在处理，可以先查看笔记。" : "视频正在处理，可以先查看原片。"}
           </p>}
           {hasJobError && <div className="reader-job-state" role="alert">{d.job?.error}
             {writable && d.can_regenerate_knowledge && d.transcript && <button onClick={() => void buildKnowledge(v.id,d.job?.knowledge_scope ?? "full")}>重试生成</button>}
           </div>}
+          {section === "笔记" && <NoteReader key={v.id} id={v.id} note={v} manifest={d.manifest}/>}
           {section === "摘要" && (doc ? <KnowledgeSummary doc={doc} chapterTopics={d.chapter_map?.topics}
             onCard={showCard} onEvidence={showSources} onPlay={seekEvidence}/> :
             <p className="reader-empty">摘要目前不可用。可以查看原片或逐字稿。</p>)}
@@ -505,18 +527,18 @@ function Library({assetId}:{assetId:string|null}) {
             <button key={row.segment_id} className="quote" onClick={() => seekEvidence(row.start_ms)}><time>{time(row.start_ms/1000)}</time><span>{row.text}</span></button>)}</div> :
             <p className="reader-empty">文稿暂不可用。</p>)}
           {section === "资产" && <ArchiveAssets key={v.id} id={v.id} manifest={d.manifest} active={running || building} source={source}
-            onUpdate={manifest => {if (!manifest.assets["original.mp4"]) closeVideo();setDetail(previous => previous?.metadata.id===v.id ? {...previous,manifest} : previous)}}
+            onUpdate={manifest => {if (!manifest.assets["original.mp4"] && (!audio || !manifest.assets[audio])) closeVideo();setDetail(previous => previous?.metadata.id===v.id ? {...previous,manifest} : previous)}}
             onRemove={() => {backToLibrary();setDetail(null);setVideos(previous => previous.filter(item => item.id!==v.id));void load().catch(() => {})}}/>}
         </div>
-        {!mobile && videoOpen && <aside className="media-side" aria-label="原视频">
-          <div className="reader-dialog-bar"><strong>原视频</strong>
+        {!mobile && videoOpen && <aside className="media-side" aria-label={playerLabel}>
+          <div className="reader-dialog-bar"><strong>{playerLabel}</strong>
             <button onClick={() => closeVideo(true)}>关闭播放器</button></div>
           {mediaContent}
         </aside>}
       </div>
       {mobile && videoOpen && <dialog ref={mobilePlayer} className="reader-video-dialog" aria-labelledby="reader-video-label"
         onClose={() => closeVideo()}>
-        <div className="reader-dialog-bar"><strong id="reader-video-label">原视频</strong>
+        <div className="reader-dialog-bar"><strong id="reader-video-label">{playerLabel}</strong>
           <button onClick={() => mobilePlayer.current?.close()}>关闭播放器</button></div>
         {mediaContent}
       </dialog>}
@@ -543,7 +565,7 @@ function Library({assetId}:{assetId:string|null}) {
         </nav>
         <form className={"search"+(readerSearch ? " reader-search-open" : "")} onSubmit={search}>
           <div className="search-field">
-            <input ref={searchField} aria-label="搜索视频和逐字稿" placeholder="搜索视频和逐字稿" value={query} onChange={e => setQuery(e.target.value)}/>
+            <input ref={searchField} aria-label="搜索视频、笔记和逐字稿" placeholder="搜索视频、笔记和逐字稿" value={query} onChange={e => setQuery(e.target.value)}/>
             <button aria-label="执行搜索" title="搜索"><Icon name="search"/></button>
           </div>
         </form>
@@ -553,17 +575,18 @@ function Library({assetId}:{assetId:string|null}) {
       {error && <div className="alert" role="alert">{error}<button onClick={() => setError("")} aria-label="关闭错误">×</button></div>}
       {view === "home" && <>
         <div className="intake">
-          <section className="intake-main" aria-label="提交视频">
-            <h1>采集视频</h1>
-            <p>生成逐字稿和摘要，按时间戳回看原片。</p>
+          <section className="intake-main" aria-label="提交视频或笔记">
+            <h1>采集视频与笔记</h1>
+            <p>生成视频逐字稿和摘要，下载小红书图文、视频和音频。</p>
             <form onSubmit={submit}>
               <div className="share-field">
                 <Icon name="link" size={20}/>
-                <textarea id="share-input" ref={shareField} aria-label="抖音、快手、X 或 YouTube 分享链接"
-                  placeholder="粘贴抖音、快手、X 或 YouTube 链接或文字" rows={2} value={share}
+                <textarea id="share-input" ref={shareField} aria-label={sharePlatforms + " 分享链接"}
+                  placeholder={`粘贴${sharePlatforms} 分享内容`} rows={2} value={share}
                   onChange={e => setShare(e.target.value)} maxLength={8192} required/>
                 <button type="button" disabled={busy} onClick={pasteShare}><Icon name="paste" size={16}/>粘贴</button>
               </div>
+              <NoteOptions source={share} disabled={busy}/>
               <div className="actions intake-actions">
                 <button className="primary" disabled={busy || !share.trim()}>{busy ? "正在提交…" : "开始采集"}<Icon name="arrow"/></button>
                 <label className="upload"><Icon name="upload"/>导入本地视频<input type="file" aria-label="导入本地视频" disabled={busy}
@@ -576,7 +599,7 @@ function Library({assetId}:{assetId:string|null}) {
           <aside className="workspace-usage" aria-label="工作区用量">
             <h2 className="workspace-name">{workspace.name}</h2>
             <dl>
-              <div><dt><Icon name="video"/>已收录视频</dt><dd>{usage?.library?.items ?? videos.length}</dd></div>
+              <div><dt><Icon name="video"/>已收录档案</dt><dd>{usage?.library?.items ?? videos.length}</dd></div>
               <div><dt><Icon name="clock"/>已收录时长</dt><dd>{time(usage?.library?.duration_seconds ?? duration)}</dd></div>
               <div><dt><Icon name="tasks"/>待处理任务</dt><dd>{queue?.used ?? current.length}{queue?.limit != null ? " / " + queue.limit : ""}</dd></div>
               {daily?.limit != null && <div><dt title="每天 UTC 00:00 重置"><Icon name="collect"/>本周期采集</dt><dd>{daily.used} / {daily.limit}</dd></div>}
@@ -607,7 +630,12 @@ function Library({assetId}:{assetId:string|null}) {
         openSource={(id,ms) => void openVideo(id,ms)} clearScope={() => void openGraph()} refresh={() => loadGraph(graphScope)}/> :
         <div className="empty" role="status">正在加载知识图谱…</div>)}
       {view === "detail" && detail && detailView(detail)}
-      {view === "search" && <><h1>“{searched}”</h1><p className="muted">{hits.length} 个相关片段</p>{hits.length === 0 && <div className="empty search-empty">试试更短的关键词，或检索视频标题。</div>}<div className="hits">{hits.map((hit,i) => <button key={i} onClick={() => openVideo(hit.video_id,hit.start_ms)}><strong>{hit.title}</strong><small>{labels[hit.kind]}{hit.start_ms !== null && " · " + time(hit.start_ms / 1000)}</small><span>{hit.text.slice(0,180)}</span></button>)}</div></>}
+      {view === "search" && <><h1>“{searched}”</h1><p className="muted">{hits.length} 个相关片段</p>
+        {hits.length === 0 && <div className="empty search-empty">试试更短的关键词，或检索标题。</div>}
+        <div className="hits">{hits.map((hit,i) => <button key={i} onClick={() => hit.kind === "comment"
+          ? openVideo(hit.video_id,null,"笔记","comments") : openVideo(hit.video_id,hit.start_ms)}>
+          <strong>{hit.title}</strong><small>{labels[hit.kind]}{hit.start_ms !== null && " · " + time(hit.start_ms / 1000)}</small>
+          <span>{hit.text.slice(0,180)}</span></button>)}</div></>}
     </div>
   </>
 }
