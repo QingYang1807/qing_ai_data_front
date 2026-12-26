@@ -61,7 +61,7 @@ import { Busy, Empty, ErrorNotice, Pager } from './shared';
 import { OcrHint, OcrResult } from './ocr';
 import { FrequentTools } from './frequent-tools';
 import { isRecipe } from './tool-library';
-import { recordOpen } from './tool-usage';
+import type { ToolUsage } from './tool-usage';
 import './factory.css';
 
 type Step = { capability: string; params: Record<string, unknown> };
@@ -97,14 +97,14 @@ function active(task?: Task) {
 
 export function Factory({
   workspace,
-  storageKey,
+  usage,
   taskId,
   recipe,
   assetId,
   knowledge,
 }: {
   workspace: Workspace;
-  storageKey: string;
+  usage: ToolUsage;
   taskId: string | null;
   recipe: string | null;
   assetId: string | null;
@@ -305,7 +305,7 @@ export function Factory({
         <Composer
           key={[taskId, assetId, knowledge, recipe].join(':')}
           workspace={workspace}
-          storageKey={storageKey}
+          usage={usage}
           tasks={firstPage.isPending || (writable && caps.isPending) ? undefined : latest}
           first={!latest.length}
           initialRecipe={recipe}
@@ -575,7 +575,7 @@ export function Factory({
 
 function Composer({
   workspace,
-  storageKey,
+  usage,
   tasks,
   initialRecipe,
   first,
@@ -589,7 +589,7 @@ function Composer({
   writable,
 }: {
   workspace: Workspace;
-  storageKey: string;
+  usage: ToolUsage;
   tasks?: Task[];
   assetId: string | null;
   first: boolean;
@@ -635,8 +635,8 @@ function Composer({
   const available = (id: string) => caps?.some((item) => item.id === id && item.available);
   const activeRecipe = writable && recipe && isRecipe(recipe) && available(recipe) ? recipe : null;
   useEffect(() => {
-    if (activeRecipe) recordOpen(storageKey, activeRecipe);
-  }, [storageKey, activeRecipe]);
+    if (activeRecipe) void usage.open(activeRecipe);
+  }, [usage, activeRecipe]);
   const choices = asset ? optionsFor(asset).filter(available) : [];
   const excel = asset?.name.toLowerCase().endsWith('.xlsx');
   const upload = useMutation({
@@ -760,7 +760,7 @@ function Composer({
   return (
     <div className="fx-work">
       {!parent && !asset && (!assetId || removed) && !recipe && (
-        <FrequentTools key={storageKey} storageKey={storageKey} workspace={workspace} tasks={tasks}
+        <FrequentTools key={usage.key} usage={usage} workspace={workspace} tasks={tasks}
           caps={caps} working={working} choose={choose} />
       )}
       <form

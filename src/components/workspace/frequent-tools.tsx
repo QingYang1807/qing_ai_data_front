@@ -2,12 +2,12 @@
 
 import { Blocks, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { Capability, Workspace } from './api';
 import type { Task } from './factory';
 import { dashboardLink, menuNames } from './navigation';
 import { availableGroups, description, toolHref } from './tool-library';
-import { rankTools, recentOpens } from './tool-usage';
+import { rankTools, type ToolUsage, type UsageSnapshot } from './tool-usage';
 
 const shortNames: Record<string, string> = {
   'document.extract': '文档提取',
@@ -25,20 +25,39 @@ const colors: Record<string, string> = {
   'image.convert': 'teal', chatbi: 'teal', knowledge: 'teal', spider: 'teal',
 };
 
-export function FrequentTools({ workspace, storageKey, caps, tasks, working, choose }: {
+export function FrequentTools({ workspace, usage, caps, tasks, working, choose }: {
   workspace: Workspace;
-  storageKey: string;
+  usage: ToolUsage;
   caps?: Capability[];
   tasks?: Task[];
   working: boolean;
   choose: (id: string) => void;
 }) {
-  const [now] = useState(Date.now);
-  const [visits] = useState(() => recentOpens(storageKey, now));
+  const [history, setHistory] = useState<UsageSnapshot>();
+  useEffect(() => {
+    let active = true;
+    function refresh() {
+      if (document.visibilityState !== 'hidden') {
+        void usage.refresh().then(snapshot => { if (active) setHistory(snapshot); });
+      }
+    }
+    refresh();
+    const timer = window.setInterval(refresh, 30_000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    window.addEventListener('online', refresh);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('online', refresh);
+    };
+  }, [usage]);
   const tools = new Map(availableGroups(workspace, caps).flatMap((group) =>
     group.tools.map((tool) => [tool.href ?? tool.recipe ?? tool.view, tool] as const),
   ));
-  const ids = tasks && rankTools([...tools.keys()], visits, tasks, now);
+  const ids = history && tasks && rankTools([...tools.keys()], history.visits, tasks, history.now);
   return (
     <section className="fx-frequent" aria-label="常用工具与应用">
       <header>

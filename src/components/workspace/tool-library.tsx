@@ -348,6 +348,8 @@ const groups: { name: string; tools: Tool[] }[] = [
   },
 ];
 
+export const toolIds = new Set(groups.flatMap(group => group.tools.map(tool => tool.href ?? tool.recipe ?? tool.view)));
+
 export function isRecipe(id: string) {
   return groups.some((group) => group.tools.some((tool) => tool.recipe === id));
 }

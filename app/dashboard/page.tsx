@@ -35,7 +35,7 @@ import {
   Sparkles,
   Workflow,
 } from 'lucide-react';
-import { type FormEvent, Suspense, useEffect, useRef, useState } from 'react';
+import { type FormEvent, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   api,
   ApiError,
@@ -45,8 +45,8 @@ import {
   tenantRoleNames,
   type Workspace,
 } from '@/components/workspace/api';
-import { ToolLibrary, ToolGuide } from '@/components/workspace/tool-library';
-import { recordOpen, usageKey } from '@/components/workspace/tool-usage';
+import { ToolLibrary, ToolGuide, toolIds } from '@/components/workspace/tool-library';
+import { createUsage, usageKey, type ToolUsage, type UsageSnapshot } from '@/components/workspace/tool-usage';
 import { Automations, Collaboration, WorkspacePulse } from '@/components/workspace/operations';
 import '@/components/workspace/studio.css';
 import { Steward, StewardPulse } from '@/components/workspace/steward';
@@ -305,11 +305,11 @@ function Workbench() {
   );
 }
 
-function SectionVisit({ storageKey, section }: { storageKey: string; section: ConsoleView }) {
+function SectionVisit({ usage, section }: { usage: ToolUsage; section: ConsoleView }) {
   useEffect(() => {
     // Count entering a section, including a tool opened inside chat, not its internal tabs.
-    if (section !== 'factory' && section !== 'tools') recordOpen(storageKey, section);
-  }, [storageKey, section]);
+    if (section !== 'factory' && section !== 'tools') void usage.open(section);
+  }, [usage, section]);
   return null;
 }
 
@@ -336,7 +336,15 @@ function DashboardContent({
   const params = useSearchParams();
   const [creating, setCreating] = useState<{ kind: 'tenant' } | { kind: 'workspace'; tenant: string }>();
   const { tenant, workspace, tenantWorkspaces, view, notice } = route;
-  const storageKey = workspace && usageKey(username, workspace);
+  const key = workspace && usageKey(username, workspace);
+  const workspaceId = workspace?.id;
+  const usage = useMemo(() => key && createUsage(username, key, toolIds, visits =>
+    api<UsageSnapshot>('/workspaces/' + workspaceId + '/tool-usage', {
+      ...(visits ? post({ username, visits }) : {}),
+      keepalive: true,
+      signal: AbortSignal.timeout(5000),
+    }),
+  ), [username, workspaceId, key]);
   const scope = { tenant: tenant?.id, workspace: workspace?.id };
   const agentMode = view === 'expert' || view === 'agent';
   const canManageTenant = tenant?.role === 'admin';
@@ -345,14 +353,14 @@ function DashboardContent({
   const creatingWorkspace = creating?.kind === 'workspace' && canCreateWorkspace && creating.tenant === tenant.id;
 
   function renderSection(section: ConsoleView, params: Pick<URLSearchParams, 'get'>) {
-    if (!workspace || !storageKey || !canOpenView(workspace, section)) return null;
+    if (!workspace || !usage || !canOpenView(workspace, section)) return null;
     const asset = workspace.menus.includes('assets') ? params.get('asset') : null;
     const job = workspace.menus.includes('jobs') ? params.get('job') : null;
     const operator = canOpenView(workspace, 'operators') ? params.get('operator') : null;
     const run = canOpenView(workspace, 'workflows') ? params.get('run') : null;
     return (
       <>
-        <SectionVisit storageKey={storageKey} section={section} />
+        <SectionVisit usage={usage} section={section} />
         {section === 'expert' && <Agent workspace={workspace} initialAsset={asset} active />}
         {section === 'tools' && <ToolLibrary workspace={workspace} />}
         {section === 'model-settings' && <ModelSettings workspace={workspace} />}
@@ -365,7 +373,7 @@ function DashboardContent({
           <Factory
             key={[params.get('fresh'), params.get('recipe')].join(':')}
             workspace={workspace}
-            storageKey={storageKey}
+            usage={usage}
             recipe={params.get('recipe')}
             taskId={params.get('task')}
             assetId={asset}
@@ -418,8 +426,8 @@ function DashboardContent({
   return (
     <div className="ops-layout" onClickCapture={(event) => {
       // The standalone subtitle editor has no account context.
-      if (storageKey && event.target instanceof Element && event.target.closest('a[href="/subtitles"], a[href^="/subtitles?"]')) {
-        recordOpen(storageKey, '/subtitles');
+      if (usage && event.target instanceof Element && event.target.closest('a[href="/subtitles"], a[href^="/subtitles?"]')) {
+        void usage.open('/subtitles');
       }
     }}>
       <aside
@@ -633,7 +641,7 @@ function DashboardContent({
               </div>
             )}
             <div key={workspace.id + ':' + section}>
-              {storageKey && (section === 'chat' || agentMode) && <SectionVisit storageKey={storageKey} section={section} />}
+              {usage && (section === 'chat' || agentMode) && <SectionVisit usage={usage} section={section} />}
               {section === 'chat' ? (
                 <Chat workspace={workspace} id={params.get('chat')} renderSection={renderSection} />
               ) : !agentMode && renderSection(section, params)}

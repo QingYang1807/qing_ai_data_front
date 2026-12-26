@@ -5,7 +5,7 @@ import ts from 'typescript';
 
 const source = readFileSync(new URL('../src/components/workspace/tool-usage.ts', import.meta.url), 'utf8');
 const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } });
-const { rankTools, usageKey, recentOpens, recordOpen } = await import('data:text/javascript,' + encodeURIComponent(outputText));
+const { rankTools, usageKey, recentOpens, recordOpen, createUsage } = await import('data:text/javascript,' + encodeURIComponent(outputText));
 const now = Date.UTC(2026, 11, 26);
 const day = 86400000;
 const defaults = ['video', 'table.workflow', 'image.ocr', 'document.extract', '/subtitles', 'chatbi'];
@@ -61,4 +61,47 @@ test('visits are scoped, bounded, and safe with corrupt or unavailable browser s
   } finally {
     delete globalThis.localStorage;
   }
+});
+
+test('two devices share visits and drain only confirmed legacy entries, including after an offline attempt', async () => {
+  const store = new Map();
+  globalThis.localStorage = { getItem: k => store.get(k), setItem: (k,v) => store.set(k,v) };
+  let online = false;
+  const server = [];
+  const key = usageKey('user', { tenant_id: 't', id: 'w' });
+  const request = async visits => {
+    if (!online) throw Error('offline');
+    if (visits) server.push(...visits);
+    return { username: 'user', now: Date.now(), visits: [...server] };
+  };
+  try {
+    store.set(key, JSON.stringify([{id:'sql', at: Date.now()-60000, private:'never send'}, {id:'file.mp4', at:Date.now()}]));
+    const desktop = createUsage('user', key, new Set(allowed), request);
+    const phone = createUsage('user', 'another-device', new Set(allowed), request);
+    assert.deepEqual((await desktop.refresh()).visits.map(v => v.id), ['sql']);
+    online = true;
+    await desktop.refresh();
+    await desktop.refresh();
+    assert.equal(server.length, 1);
+    assert.deepEqual(Object.keys(server[0]).sort(), ['at','id']);
+    await phone.open('spider');
+    assert.deepEqual((await desktop.refresh()).visits.map(v=>v.id), ['sql','spider']);
+    assert.deepEqual((await phone.refresh()).visits, server);
+    assert.deepEqual(recentOpens(key), []);
+  } finally { delete globalThis.localStorage; }
+});
+
+test('server time corrects a fast client and a different session never supplies a ranking', async () => {
+  const serverTime = Date.now()-300000;
+  let received = [];
+  let user = 'user';
+  const usage = createUsage('user', 'no-storage', new Set(allowed), async visits => {
+    if (visits) received = visits;
+    return {username:user, now:serverTime, visits:user==='user' ? received : [visit('video')]};
+  });
+  await usage.open('sql');
+  assert.equal(received.length, 1);
+  assert.ok(Math.abs(received[0].at-serverTime)<1000);
+  user = 'someone-else';
+  assert.ok(!(await usage.refresh()).visits.some(v=>v.id==='video'));
 });
