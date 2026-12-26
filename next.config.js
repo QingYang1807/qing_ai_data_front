@@ -9,7 +9,21 @@ const nextConfig = {
     return [{ source: '/api/dataops/:path*', destination: backend.replace(/\/$/, '') + '/api/dataops/:path*' }];
   },
   async redirects() {
+    // Only browser pages on the alias move to the host that owns the login cookie.
+    const aliasPages = [
+      ['/', '/dashboard'],
+      ['/welcome', '/login'],
+      ['/login', '/login'],
+      ['/dashboard/:path*', '/dashboard/:path*'],
+      ['/subtitles', '/subtitles'],
+    ];
     return [
+      ...aliasPages.map(([source, target]) => ({
+        source,
+        has: [{ type: 'host', value: 'dataops[.]qingyang[.]ai' }],
+        destination: 'https://data.qingyang.ai' + target,
+        permanent: false,
+      })),
       { source: '/dashboard/dataset/:path*', destination: '/dashboard?view=datasets', permanent: false },
       { source: '/dashboard/processing/:path*', destination: '/dashboard?view=jobs', permanent: false },
       { source: '/dashboard/:path+', destination: '/dashboard', permanent: false },
