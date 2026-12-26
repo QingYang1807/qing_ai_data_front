@@ -175,6 +175,12 @@ const groups: { name: string; tools: Tool[] }[] = [
         readOnly: '向 Agent 询问进度，查看历史委托和产物',
       },
       {
+        view: 'chat',
+        icon: Sparkles,
+        action: '开始对话，或打开历史会话继续分析',
+        aliases: 'AI 对话 聊天 历史记录 Agent',
+      },
+      {
         view: 'steward',
         icon: Radar,
         action: '查看自动巡检、异常修复与应用协作，只处理需要你决定的事项',
@@ -342,7 +348,28 @@ const groups: { name: string; tools: Tool[] }[] = [
   },
 ];
 
-function description(tool: Tool, workspace: Workspace) {
+export function isRecipe(id: string) {
+  return groups.some((group) => group.tools.some((tool) => tool.recipe === id));
+}
+
+export function availableGroups(workspace: Workspace, caps?: Capability[]) {
+  return groups
+    .map((group) => ({
+      name: group.name,
+      tools: group.tools.filter(
+        (tool) =>
+          canOpenView(workspace, tool.view) &&
+          (!tool.recipe || (workspace.role !== 'viewer' && caps?.some((item) => item.id === tool.recipe && item.available))),
+      ),
+    }))
+    .filter((group) => group.tools.length);
+}
+
+export function toolHref(workspace: Workspace, tool: Tool) {
+  return tool.href ?? dashboardLink({ workspace: workspace.id, view: tool.view, recipe: tool.recipe });
+}
+
+export function description(tool: Tool, workspace: Workspace) {
   if (tool.view === 'expert' && !canOpenView(workspace, 'factory')) return tool.readOnly;
   if (!workspace.menus.includes('assets')) {
     if (tool.view === 'workflows' || tool.view === 'jobs') return tool.readOnly;
@@ -377,16 +404,7 @@ export function ToolLibrary({ workspace }: { workspace: Workspace }) {
     queryFn: () => api<{ items: Capability[] }>('/capabilities'),
     enabled: canRun,
   });
-  const available = groups
-    .map((group) => ({
-      name: group.name,
-      tools: group.tools.filter(
-        (tool) =>
-          canOpenView(workspace, tool.view) &&
-          (!tool.recipe || (canRun && caps.data?.items.some((item) => item.id === tool.recipe && item.available))),
-      ),
-    }))
-    .filter((group) => group.tools.length);
+  const available = availableGroups(workspace, caps.data?.items);
   const selected = available.some((group) => group.name === category) ? category : '';
   const terms = search.trim().toLowerCase().split(/\s+/);
   const matches = available
@@ -469,7 +487,7 @@ export function ToolLibrary({ workspace }: { workspace: Workspace }) {
             <ul>
               {group.tools.map((tool) => (
                 <li key={tool.href ?? tool.recipe ?? tool.view}>
-                  <Link href={tool.href ?? dashboardLink({ workspace: workspace.id, view: tool.view, recipe: tool.recipe })}>
+                  <Link href={toolHref(workspace, tool)}>
                     <tool.icon size={18} strokeWidth={1.8} aria-hidden="true" />
                     <span>
                       <strong>{tool.title ?? menuNames[tool.view]}</strong>

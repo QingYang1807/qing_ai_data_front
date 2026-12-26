@@ -6,8 +6,6 @@ import {
   ArrowLeft,
   Search,
   Zap,
-  Blocks,
-  Captions,
   ArrowDownToLine,
   ArrowRight,
   ArrowUp,
@@ -21,19 +19,16 @@ import {
   FileText,
   FolderOpen,
   ImageIcon,
-  Layers3,
-  Mic,
   Paperclip,
   Play,
   Plus,
-  ScanText,
   Settings,
   Sparkles,
   X,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   api,
   apiRoot,
@@ -64,6 +59,9 @@ import { trainingPath, type TrainingProject } from './production-api';
 import { FieldSelect } from './select';
 import { Busy, Empty, ErrorNotice, Pager } from './shared';
 import { OcrHint, OcrResult } from './ocr';
+import { FrequentTools } from './frequent-tools';
+import { isRecipe } from './tool-library';
+import { recordOpen } from './tool-usage';
 import './factory.css';
 
 type Step = { capability: string; params: Record<string, unknown> };
@@ -92,13 +90,6 @@ export type Task = {
 };
 
 const states = { ...statusNames, proposed: '待确认', answered: '已回复' };
-const recipes = [
-  { id: 'document.extract', title: '文档提取', caption: 'PDF · Word · PPT', Icon: FileText, color: 'blue' },
-  { id: 'table.workflow', title: '表格清洗', caption: 'Excel · CSV · JSONL', Icon: FileSpreadsheet, color: 'green' },
-  { id: 'media.transcribe', title: '语音转写', caption: 'Whisper · 字幕', Icon: Mic, color: 'purple' },
-  { id: 'image.ocr', title: '高精度 OCR', caption: '图片 · 长截图', Icon: ScanText, color: 'orange' },
-  { id: 'image.convert', title: '图片转换', caption: 'PNG · JPG · 缩放', Icon: ImageIcon, color: 'teal' },
-];
 
 function active(task?: Task) {
   return task?.status === 'queued' || task?.status === 'running';
@@ -106,12 +97,14 @@ function active(task?: Task) {
 
 export function Factory({
   workspace,
+  storageKey,
   taskId,
   recipe,
   assetId,
   knowledge,
 }: {
   workspace: Workspace;
+  storageKey: string;
   taskId: string | null;
   recipe: string | null;
   assetId: string | null;
@@ -312,6 +305,8 @@ export function Factory({
         <Composer
           key={[taskId, assetId, knowledge, recipe].join(':')}
           workspace={workspace}
+          storageKey={storageKey}
+          tasks={firstPage.isPending || (writable && caps.isPending) ? undefined : latest}
           first={!latest.length}
           initialRecipe={recipe}
           assetId={assetId}
@@ -580,6 +575,8 @@ export function Factory({
 
 function Composer({
   workspace,
+  storageKey,
+  tasks,
   initialRecipe,
   first,
   assetId,
@@ -592,6 +589,8 @@ function Composer({
   writable,
 }: {
   workspace: Workspace;
+  storageKey: string;
+  tasks?: Task[];
   assetId: string | null;
   first: boolean;
   parent?: Task;
@@ -613,7 +612,7 @@ function Composer({
   const [file, setFile] = useState<Asset>();
   const [recipe, setRecipe] = useState(
     initialRecipe &&
-      (recipes.some((r) => r.id === initialRecipe) ||
+      (isRecipe(initialRecipe) ||
         (assetId && ['table.xlsx_to_csv', 'table.profile', 'text.clean'].includes(initialRecipe)))
       ? initialRecipe
       : '',
@@ -634,6 +633,10 @@ function Composer({
   });
   const asset = file ?? (!removed ? existing.data : undefined);
   const available = (id: string) => caps?.some((item) => item.id === id && item.available);
+  const activeRecipe = writable && recipe && isRecipe(recipe) && available(recipe) ? recipe : null;
+  useEffect(() => {
+    if (activeRecipe) recordOpen(storageKey, activeRecipe);
+  }, [storageKey, activeRecipe]);
   const choices = asset ? optionsFor(asset).filter(available) : [];
   const excel = asset?.name.toLowerCase().endsWith('.xlsx');
   const upload = useMutation({
@@ -741,6 +744,13 @@ function Composer({
     ? dashboardLink({ workspace: workspace.id, view: 'model-settings' })
     : null;
   function choose(id: string) {
+    if (!id && initialRecipe && params.get('recipe') === initialRecipe && !asset && !assetId && !parent && !working) {
+      // Leaving a tool opened from the catalog should also survive a refresh.
+      const query = new URLSearchParams(params);
+      query.delete('recipe');
+      router.replace('/dashboard?' + query.toString(), { scroll: false });
+      return;
+    }
     setRecipe(id);
     setPick(false);
     create.reset();
@@ -749,6 +759,10 @@ function Composer({
 
   return (
     <div className="fx-work">
+      {!parent && !asset && (!assetId || removed) && !recipe && (
+        <FrequentTools key={storageKey} storageKey={storageKey} workspace={workspace} tasks={tasks}
+          caps={caps} working={working} choose={choose} />
+      )}
       <form
         className={'fx-composer' + (drag ? ' is-drag' : '')}
         onSubmit={(e) => {
@@ -996,53 +1010,6 @@ function Composer({
           </small>
         )}
       </form>
-      {!parent && !asset && !recipe && writable && (
-        <section aria-label="常用加工" className="fx-recipes">
-          <Link href="/subtitles">
-            <span className="fx-tool blue"><Captions size={20} /></span>
-            <span><strong>视频字幕</strong><small>识别 · 校对 · 压制</small></span>
-          </Link>
-          {recipes
-            .filter((r) => available(r.id))
-            .map((r) => (
-              <button
-                type="button"
-                key={r.id}
-                aria-pressed={recipe === r.id}
-                disabled={working}
-                onClick={() => choose(recipe === r.id ? '' : r.id)}
-              >
-                <span className={'fx-tool ' + r.color}>
-                  <r.Icon size={21} />
-                </span>
-                <span>
-                  <strong>{r.title}</strong>
-                  <small>{r.caption}</small>
-                </span>
-              </button>
-            ))}
-          {canOpenView(workspace, 'production') && (
-            <Link href={dashboardLink({ workspace: workspace.id, view: 'production' })}>
-              <span className="fx-tool purple">
-                <Layers3 size={19} />
-              </span>
-              <span>
-                <strong>制作训练集</strong>
-                <small>标注 · 复核 · 交付</small>
-              </span>
-            </Link>
-          )}
-          <Link href={dashboardLink({ workspace: workspace.id, view: 'tools' })}>
-            <span className="fx-tool blue">
-              <Blocks size={19} />
-            </span>
-            <span>
-              <strong>全部工具</strong>
-              <small>搜索更多操作</small>
-            </span>
-          </Link>
-        </section>
-      )}
       {asset && writable && (
         <Link
           className="studio-expert"
