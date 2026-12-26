@@ -20,6 +20,7 @@ import {
   Plus,
   Repeat2,
   RotateCcw,
+  Scissors,
   Search,
   Settings2,
   Sparkles,
@@ -84,9 +85,9 @@ const kinds = { preference: '偏好与事实', correction: '纠正', example: '�
 const initial: Note = { kind: 'preference', text: '' };
 const defaults: Options = { memory: true, knowledge: false, mcp: [], asset_id: null };
 
-type ChatProps = { workspace: Workspace; id: string | null; renderSection: RenderSection };
+type ChatProps = { workspace: Workspace; initialAsset: string | null; id: string | null; renderSection: RenderSection };
 
-export default function Chat({ workspace, id, renderSection }: ChatProps) {
+export default function Chat({ workspace, id, initialAsset, renderSection }: ChatProps) {
   const [show, setShow] = useState(false);
   const [tab, setTab] = useState('recent');
   const legacy = tab === 'legacy';
@@ -210,7 +211,8 @@ export default function Chat({ workspace, id, renderSection }: ChatProps) {
         </Link>
       </aside>
       <Room
-        key={id ?? 'empty' + fresh}
+        key={id ?? 'empty' + fresh + ':' + initialAsset}
+        initialAsset={initialAsset}
         workspace={workspace}
         id={id}
         renderSection={renderSection}
@@ -223,6 +225,7 @@ export default function Chat({ workspace, id, renderSection }: ChatProps) {
 
 function Room({
   workspace,
+  initialAsset,
   id,
   renderSection,
   onHistory,
@@ -249,7 +252,7 @@ function Room({
   const [prefs, setPrefs] = useState<Partial<Options>>({});
   const storage = 'dataops.source.' + workspace.id + '.' + id;
   const [pending, pick] = useState<{ after?: string; sources: DataSource[] } | undefined>(() => {
-    if (!id) return;
+    if (!id) return initialAsset ? { sources: [{ asset_id: initialAsset }] } : undefined;
     const saved = sessionStorage.getItem(storage);
     if (saved) return restoreInputs(saved);
   });
@@ -521,6 +524,11 @@ function Room({
             <div>
               {workspace.role !== 'viewer' && (
                 <>
+                  {sources.length === 1 && selected[0]?.data?.media_type === 'video/mp4' && (
+                    <button onClick={() => suggest('剪辑前10秒')}>
+                      <Scissors size={17} /> 截取视频前 10 秒
+                    </button>
+                  )}
                   <button onClick={() => suggest('用 SQL 关联这两张表，先核对关联字段，再给我看完整 SQL 和试跑结果。')}>
                     <TableProperties size={17} /> 多表 SQL 分析
                   </button>

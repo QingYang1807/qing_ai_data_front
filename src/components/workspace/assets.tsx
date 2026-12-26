@@ -451,6 +451,11 @@ function Detail({
           {asset.data.kind === 'table' && factory && writable && <TableWorkbench workspace={workspace.id} asset={id} />}
           {workbench && (!factory || !writable) && <p className="ops-error" role="alert">你没有此工作台的访问权限。</p>}
           <div className="ops-actions asset-quick">
+            {canOpenView(workspace, 'assistant') && (
+              <Link className="ops-button ops-primary" href={dashboardLink({workspace:workspace.id,view:'assistant',asset:id})}>
+                <Sparkles size={15} /> 用 AI 问答处理
+              </Link>
+            )}
             {factory && (
               <Link
                 className="ops-button ops-primary"
@@ -463,6 +468,11 @@ function Detail({
             {writable && /\.(csv|tsv|xlsx)$/i.test(asset.data.name) && canOpenView(workspace, 'chatbi') && (
               <Link className="ops-button" href={dashboardLink({ workspace: workspace.id, view: 'chatbi', asset: id })}>
                 用 ChatBI 分析
+              </Link>
+            )}
+            {writable && asset.data.media_type === 'video/mp4' && canOpenView(workspace, 'chat') && (
+              <Link className="ops-button" href={dashboardLink({ workspace: workspace.id, view: 'chat', asset: id })}>
+                <Film size={15} /> 在对话中剪辑
               </Link>
             )}
             {writable && asset.data.media_type === 'video/mp4' && canOpenView(workspace, 'video') && (

@@ -321,6 +321,11 @@ export function Factory({
       )}
       {!taskId && (
         <nav className="chat-shortcuts" aria-label="最近对话">
+          {canOpenView(workspace, 'assistant') && (
+            <Link href={dashboardLink({ workspace: workspace.id, view: 'assistant' })}>
+              <Sparkles size={16} /> AI 问答
+            </Link>
+          )}
           <Link href={dashboardLink({ workspace: workspace.id, view: 'chat' })}>
             <Sparkles size={16} /> AI 对话与历史
           </Link>
@@ -1092,6 +1097,8 @@ export function Result({ task, workspace, onChange }: { task: Task; workspace: W
             <span className="fx-param">
               {Object.entries(step.params)
                 .map(([key, value]) => {
+                  if (step.capability === 'media.trim' && ['start_ms', 'end_ms'].includes(key))
+                    return (key === 'start_ms' ? '开始 ' : '结束 ') + Number(value) / 1000 + ' 秒';
                   const labels: Record<string, string> = {
                     deduplicate: '整行去重',
                     sheet: '工作表',
@@ -1167,6 +1174,11 @@ export function Result({ task, workspace, onChange }: { task: Task; workspace: W
         <Link className="ops-link" href={dashboardLink({ ...scope, view: 'messages', client: task.client_id })}>
           联系提交任务的 Agent <ArrowRight size={14} />
         </Link>
+      )}
+      {task.status === 'succeeded' && task.run?.outputs.video && (
+        <video controls playsInline preload="metadata" aria-label="预览视频片段"
+          style={{ width: '100%', maxWidth: 560, maxHeight: '45dvh', borderRadius: 10 }}
+          src={apiRoot + root + '/assets/' + task.run.outputs.video + '/inline'} />
       )}
       {outputs.map(([role, id]) => (
         <div className="fx-output" key={role}>

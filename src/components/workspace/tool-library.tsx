@@ -175,6 +175,12 @@ const groups: { name: string; tools: Tool[] }[] = [
         readOnly: '向 Agent 询问进度，查看历史委托和产物',
       },
       {
+        view: 'assistant',
+        icon: Sparkles,
+        action: '用清扬 AI 问答处理工作区文件，选择工具并确认任务',
+        aliases: '智能助手 视频剪辑 问答 连接器',
+      },
+      {
         view: 'chat',
         icon: Sparkles,
         action: '开始对话，或打开历史会话继续分析',

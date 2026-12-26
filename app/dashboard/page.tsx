@@ -89,6 +89,7 @@ const sectionDetails = {
   messages: { icon: MessagesSquare, description: '' },
   tools: { icon: Blocks, description: '' },
   expert: { icon: MessageSquareText, description: '' },
+  assistant: { icon: Sparkles, description: '' },
   chat: { icon: MessageSquareText, description: '' },
   factory: { icon: Sparkles, description: '' },
   production: { icon: Layers3, description: '' },
@@ -115,6 +116,7 @@ const sectionDetails = {
   governance: { icon: ShieldCheck, description: '管理工作区成员，查阅操作记录。' },
 };
 
+const Assistant = dynamic(() => import('@/components/workspace/assistant'), { ssr: false });
 const Chat = dynamic(() => import('@/components/workspace/chat'), { ssr: false, loading: () => <Busy /> });
 const Spider = dynamic(() => import('@/components/workspace/spider'), { ssr: false });
 const ChatBI = dynamic(() => import('@/components/workspace/chatbi'), { ssr: false });
@@ -362,6 +364,9 @@ function DashboardContent({
       <>
         <SectionVisit usage={usage} section={section} />
         {section === 'expert' && <Agent workspace={workspace} initialAsset={asset} active />}
+        {section === 'assistant' && (
+          <Assistant key={workspace.id + ':' + username + ':' + asset} workspace={workspace} asset={asset} pairing={params.get('pair') === '1'} />
+        )}
         {section === 'tools' && <ToolLibrary workspace={workspace} />}
         {section === 'model-settings' && <ModelSettings workspace={workspace} />}
         {section === 'steward' && <Steward workspace={workspace} />}
@@ -495,7 +500,7 @@ function DashboardContent({
         {workspace && (
           <nav aria-label="工作区导航">
             {[
-              { title: '', views: ['factory', 'chat', 'steward', 'automations', 'messages', 'tools'] },
+              { title: '', views: ['factory', 'assistant', 'chat', 'steward', 'automations', 'messages', 'tools'] },
               { title: '采集与分析', views: ['spider', 'chatbi'] },
               { title: '资料与成果', views: ['assets', 'knowledge', 'video', 'production', 'datasets'] },
               { title: '工作流', views: ['jobs', 'workflows', 'sources'] },
@@ -621,6 +626,7 @@ function DashboardContent({
           <>
             {![
               'factory',
+              'assistant',
               'chat',
               'knowledge',
               'video',
@@ -643,7 +649,7 @@ function DashboardContent({
             <div key={workspace.id + ':' + section}>
               {usage && (section === 'chat' || agentMode) && <SectionVisit usage={usage} section={section} />}
               {section === 'chat' ? (
-                <Chat workspace={workspace} id={params.get('chat')} renderSection={renderSection} />
+                <Chat workspace={workspace} initialAsset={asset} id={params.get('chat')} renderSection={renderSection} />
               ) : !agentMode && renderSection(section, params)}
             </div>
           </>

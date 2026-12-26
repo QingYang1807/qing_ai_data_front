@@ -4,7 +4,7 @@ export const consoleViews = ['overview', 'assets', 'jobs', 'datasets', 'governan
 export const sections = [
   {
     name: '工作台',
-    items: ['factory', 'chat', 'steward', 'automations', 'messages', 'tools', 'assets', 'jobs', 'workflows', 'expert'],
+    items: ['factory', 'assistant', 'chat', 'steward', 'automations', 'messages', 'tools', 'assets', 'jobs', 'workflows', 'expert'],
   },
   { name: '数据产品', items: ['production', 'knowledge', 'chatbi', 'spider', 'video', 'datasets', 'products', 'integrations'] },
   {
@@ -19,6 +19,7 @@ export type View = ConsoleView | 'agent' | 'tenant';
 
 export const menuNames: Record<Exclude<View, 'tenant'>, string> = {
   factory: '工作台',
+  assistant: 'AI 问答',
   chat: 'AI 对话',
   steward: 'Agent 值班',
   automations: '自动化',
@@ -51,6 +52,7 @@ export const menuNames: Record<Exclude<View, 'tenant'>, string> = {
 };
 
 export function canOpenView(workspace: Workspace | undefined, view: Exclude<View, 'tenant'>): boolean {
+  if (view === 'assistant') return !!workspace?.assistant_enabled && canOpenView(workspace, 'factory');
   if (view === 'tools') return !!workspace?.menus.length;
   if (view === 'expert') return !!workspace?.menus.includes('agent');
   if (view === 'steward') return workspace?.role === 'admin' && canOpenView(workspace, 'factory');
@@ -138,6 +140,14 @@ export function resolveDashboard(params: Pick<URLSearchParams, 'get'>, tenants: 
 export function researchSearch(params: Pick<URLSearchParams, 'get'>) {
   const view = params.get('view');
   const table = view === 'datasets' || view === 'assets';
+  if (view === 'assistant') {
+    const query = new URLSearchParams({ view });
+    for (const name of ['tenant','workspace','asset','pair']) {
+      const value = params.get(name);
+      if (value) query.set(name, value);
+    }
+    return '?' + query.toString();
+  }
   if (!table && view !== 'chatbi' && view !== 'spider' && view !== 'chat') return '';
   const query = new URLSearchParams({ view });
   const keys = table ? ['tenant', 'workspace', 'asset', 'dataset', 'version', 'workbench'] : ['tenant', 'workspace', 'asset', 'chat'];

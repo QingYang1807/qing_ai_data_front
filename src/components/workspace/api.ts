@@ -52,7 +52,7 @@ export type TenantRole = 'admin' | 'member' | 'viewer';
 export type MenuKey = 'agent' | 'overview' | 'assets' | 'jobs' | 'datasets' | 'governance';
 export type Tenant = { id: string; name: string; role: TenantRole; menus: MenuKey[]; enabled_menus: MenuKey[] };
 export type TenantMember = { username: string; role: TenantRole; menus: MenuKey[] | null };
-export type Workspace = { id: string; name: string; role: Role; tenant_id: string; menus: MenuKey[] };
+export type Workspace = { assistant_enabled?: boolean; id: string; name: string; role: Role; tenant_id: string; menus: MenuKey[] };
 export type Asset = {
   id: string; name: string; kind: string; size_bytes: number; created_at: string; sha256: string;
   media_type: string;
@@ -106,14 +106,14 @@ export const roleNames: Record<Role, string> = { admin: '管理员', editor: '�
 export const tenantRoleNames: Record<TenantRole, string> = { admin: '管理员', member: '成员', viewer: '只读成员' };
 export const statusNames: Record<State, string> = { queued: '排队中', running: '处理中', succeeded: '已完成', failed: '失败', cancelled: '已取消' };
 export const operations: Record<string, string> = {
-  'text.clean': '清洗文本',
+  'text.clean': '清洗文本', 'media.trim': '裁剪视频',
   'table.xlsx_to_csv': 'Excel 转 CSV', 'image.convert': '图片转换', 'media.transcribe': 'Whisper 转写',
   'table.profile': '表格画像', 'table.clean': '清洗与质检', 'table.transform': '字段转换',
   'table.workflow': '表格质量流水线', 'table.training_export': '训练数据切分', 'table.preference_export': '偏好训练数据切分', 'table.query': '只读 SQL 分析', 'table.aggregate': '表格分组统计', 'data.synthesize': '企业数据合成',
   'document.extract': '提取文字', 'image.ocr': '高精度图片 OCR', 'text.summarize': 'AI 摘要', 'text.classify': 'AI 分类',
 };
 export const outputNames: Record<string, string> = {
-  image: '图片', srt: 'SRT 字幕', vtt: 'VTT 字幕', segments: '时间分段',
+  video: '视频片段 MP4', image: '图片', srt: 'SRT 字幕', vtt: 'VTT 字幕', segments: '时间分段',
   profile: '字段画像', dataset: '数据文件', quality: '质量报告', rejects: '剔除记录',
   layout: '文字位置与置信度', text: '提取文本', analysis: 'AI 分析结果', summary: '执行报告', train: '训练集', validation: '验证集', test: '测试集',
 };
