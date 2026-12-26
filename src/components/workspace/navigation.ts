@@ -137,12 +137,27 @@ export function resolveDashboard(params: Pick<URLSearchParams, 'get'>, tenants: 
   };
 }
 
+export function isPairing(params: Pick<URLSearchParams, 'get'>) {
+  return params.get('view') === 'assistant' && params.get('pair') === '1';
+}
+
+// A scope switch must preserve the consent screen even when the interim
+// workspace has no assistant permission. Never forward the previous asset.
+export function scopeLink(
+  params: Pick<URLSearchParams, 'get'>,
+  next: { tenant: string; workspace?: string; view?: View; console?: ConsoleView },
+) {
+  return isPairing(params)
+    ? dashboardLink({ tenant: next.tenant, workspace: next.workspace, view: 'assistant', pair: '1' })
+    : dashboardLink(next);
+}
+
 export function researchSearch(params: Pick<URLSearchParams, 'get'>) {
   const view = params.get('view');
   const table = view === 'datasets' || view === 'assets';
   if (view === 'assistant') {
     const query = new URLSearchParams({ view });
-    for (const name of ['tenant','workspace','asset','pair']) {
+    for (const name of ['tenant', 'workspace', isPairing(params) ? 'pair' : 'asset']) {
       const value = params.get(name);
       if (value) query.set(name, value);
     }
@@ -162,6 +177,7 @@ export function dashboardLink(scope: {
   tenant?: string;
   workspace?: string;
   view?: View;
+  pair?: '1';
   console?: ConsoleView;
   asset?: string;
   dataset?: string;

@@ -76,9 +76,11 @@ import {
   canOpenView,
   consoleSections,
   dashboardLink,
+  isPairing,
   researchSearch,
   menuNames,
   resolveDashboard,
+  scopeLink,
   type ConsoleView,
 } from '@/components/workspace/navigation';
 import { TenantSettings } from '@/components/workspace/tenant';
@@ -142,6 +144,7 @@ export default function Dashboard() {
 function Workbench() {
   const router = useRouter();
   const params = useSearchParams();
+  const pairing = isPairing(params);
   const client = useQueryClient();
   const [drawer, setDrawer] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -168,7 +171,7 @@ function Workbench() {
     mutationFn: () => api<void>('/logout', post()),
     onSuccess: () => {
       client.clear();
-      router.replace(params.has('workbench') ? login : '/login');
+      router.replace(pairing ? '/login?view=assistant&pair=1' : params.has('workbench') ? login : '/login');
     },
   });
   const invalid = [account.error, tenants.error, workspaces.error].some(
@@ -220,7 +223,7 @@ function Workbench() {
   const scope = { tenant: route?.tenant?.id, workspace: route?.workspace?.id };
 
   const isConsole = consoleSections.find((item) => item === route?.view);
-  const asset = route?.workspace?.menus.includes('assets') ? params.get('asset') : null;
+  const asset = !pairing && route?.workspace?.menus.includes('assets') ? params.get('asset') : null;
 
   return (
     <div
@@ -246,7 +249,7 @@ function Workbench() {
         >
           {drawer ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
         </button>
-        <Brand href={dashboardLink(scope)} />
+        <Brand href={pairing ? dashboardLink({ ...scope, view: 'assistant', pair: '1' }) : dashboardLink(scope)} />
         {route?.workspace && (
           <div className="studio-breadcrumb">
             <span>{route.workspace.name}</span>
@@ -255,14 +258,14 @@ function Workbench() {
           </div>
         )}
         <div className="ops-top-actions">
-          {route?.workspace &&
+          {!pairing && route?.workspace &&
             canOpenView(route.workspace, 'factory') &&
             (canOpenView(route.workspace, 'steward') ? (
               <StewardPulse workspace={route.workspace} />
             ) : (
               <WorkspacePulse workspace={route.workspace} />
             ))}
-          {route?.workspace && canOpenView(route.workspace, 'model-settings') && (
+          {!pairing && route?.workspace && canOpenView(route.workspace, 'model-settings') && (
             <Link className="studio-settings-link" href={dashboardLink({ ...scope, view: 'model-settings' })}
               aria-label="系统设置" title="系统设置 · 模型与连接">
               <Settings size={17} aria-hidden="true" /><span>系统设置</span>
@@ -336,6 +339,7 @@ function DashboardContent({
 }) {
   const router = useRouter();
   const params = useSearchParams();
+  const pairing = isPairing(params);
   const [creating, setCreating] = useState<{ kind: 'tenant' } | { kind: 'workspace'; tenant: string }>();
   const { tenant, workspace, tenantWorkspaces, view, notice } = route;
   const key = workspace && usageKey(username, workspace);
@@ -356,16 +360,17 @@ function DashboardContent({
 
   function renderSection(section: ConsoleView, params: Pick<URLSearchParams, 'get'>) {
     if (!workspace || !usage || !canOpenView(workspace, section)) return null;
-    const asset = workspace.menus.includes('assets') ? params.get('asset') : null;
+    const asset = !pairing && workspace.menus.includes('assets') ? params.get('asset') : null;
     const job = workspace.menus.includes('jobs') ? params.get('job') : null;
     const operator = canOpenView(workspace, 'operators') ? params.get('operator') : null;
     const run = canOpenView(workspace, 'workflows') ? params.get('run') : null;
     return (
       <>
-        <SectionVisit usage={usage} section={section} />
+        {!pairing && <SectionVisit usage={usage} section={section} />}
         {section === 'expert' && <Agent workspace={workspace} initialAsset={asset} active />}
         {section === 'assistant' && (
-          <Assistant key={workspace.id + ':' + username + ':' + asset} workspace={workspace} asset={asset} pairing={params.get('pair') === '1'} />
+          <Assistant key={JSON.stringify([workspace.id, username, asset, pairing])}
+            workspace={workspace} username={username} asset={asset} pairing={pairing} />
         )}
         {section === 'tools' && <ToolLibrary workspace={workspace} />}
         {section === 'model-settings' && <ModelSettings workspace={workspace} />}
@@ -441,7 +446,7 @@ function DashboardContent({
           if (event.target instanceof Element && event.target.closest('a')) close();
         }}
       >
-        <details className="factory-scope" open={!!creating || !workspace}>
+        <details className="factory-scope" open={pairing || !!creating || !workspace}>
           <summary>
             <Building2 size={16} />
             {workspace?.name ?? '选择工作区'}
@@ -456,9 +461,9 @@ function DashboardContent({
               onChange={(id) => {
                 setCreating(undefined);
                 close();
-                router.replace(dashboardLink({ tenant: id }));
+                router.replace(scopeLink(params, { tenant: id }));
               }}
-              onAdd={() => setCreating(creatingTenant ? undefined : { kind: 'tenant' })}
+              onAdd={pairing ? undefined : () => setCreating(creatingTenant ? undefined : { kind: 'tenant' })}
             />
             {tenant && (
               <ScopePicker
@@ -475,7 +480,7 @@ function DashboardContent({
                   setCreating(undefined);
                   close();
                   router.replace(
-                    dashboardLink({
+                    scopeLink(params, {
                       tenant: tenant.id,
                       workspace: id,
                       view: nextView,
@@ -483,12 +488,12 @@ function DashboardContent({
                     }),
                   );
                 }}
-                onAdd={canCreateWorkspace ? toggleWorkspaceCreation : undefined}
+                onAdd={!pairing && canCreateWorkspace ? toggleWorkspaceCreation : undefined}
               />
             )}
           </div>
         </details>
-        {workspace && canOpenView(workspace, 'factory') && (
+        {!pairing && workspace && canOpenView(workspace, 'factory') && (
           <Link
             className="ops-button ops-primary studio-new"
             href={dashboardLink({ ...scope, view: 'factory', fresh: params.has('fresh') ? undefined : '1' })}
@@ -497,7 +502,7 @@ function DashboardContent({
             新任务
           </Link>
         )}
-        {workspace && (
+        {!pairing && workspace && (
           <nav aria-label="工作区导航">
             {[
               { title: '', views: ['factory', 'assistant', 'chat', 'steward', 'automations', 'messages', 'tools'] },
@@ -566,7 +571,7 @@ function DashboardContent({
             })}
           </nav>
         )}
-        {canManageTenant && !canOpenView(workspace, 'governance') && !canOpenView(workspace, 'integrations') && (
+        {!pairing && canManageTenant && !canOpenView(workspace, 'governance') && !canOpenView(workspace, 'integrations') && (
           <nav className="ops-tenant-nav" aria-label="租户导航">
             <Link
               href={dashboardLink({ ...scope, view: 'tenant' })}
@@ -588,7 +593,9 @@ function DashboardContent({
           <div className="ops-status-notice" role="alert">
             {notice === 'scope'
               ? '当前账号无法访问链接指定的租户或工作区。请选择可访问的租户或工作区。'
-              : '当前账号无法打开此页面。请选择已开放的菜单。'}
+              : pairing
+                ? '此工作区未开放 AI 问答。请从工作区菜单选择其他租户或工作区。'
+                : '当前账号无法打开此页面。请选择已开放的菜单。'}
           </div>
         )}
         {!notice && !view && !creatingTenant && !creatingWorkspace && (
