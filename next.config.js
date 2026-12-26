@@ -14,7 +14,9 @@ const nextConfig = {
       ['/', '/dashboard'],
       ['/welcome', '/login'],
       ['/login', '/login'],
-      ['/dashboard/:path*', '/dashboard/:path*'],
+      // Vercel adds a trailing slash for an empty wildcard, causing an extra 308.
+      ['/dashboard', '/dashboard'],
+      ['/dashboard/:path+', '/dashboard/:path+'],
       ['/subtitles', '/subtitles'],
     ];
     return [

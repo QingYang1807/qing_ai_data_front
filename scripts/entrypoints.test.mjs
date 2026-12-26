@@ -13,8 +13,11 @@ async function visit(url) {
 }
 
 test('the alias hands page requests to the session host without losing the deep link', async () => {
+  const rules = await nextConfig.redirects();
+  const dashboard = rules.find(rule => rule.source === '/dashboard' && rule.has?.some(c => c.type === 'host'));
+  assert.equal(dashboard?.destination, primary + '/dashboard', 'avoid empty wildcards on Vercel');
   const search = '?view=video&workspace=w&video=v&tab=' + encodeURIComponent('笔记');
-  for (const page of ['/', '/dashboard', '/subtitles', '/login', '/welcome']) {
+  for (const page of ['/', '/dashboard', '/dashboard/dataset/example', '/subtitles', '/login', '/welcome']) {
     const result = await visit(alias + page + search);
     assert.equal(result.status, 307, page);
     const destination = page === '/' ? '/dashboard' : page === '/welcome' ? '/login' : page;
