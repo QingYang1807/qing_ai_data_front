@@ -1,0 +1,26 @@
+.qy-company {
+  padding: clamp(16px, 4vw, 52px);
+  background: #f8faff;
+  overflow: auto;
+  min-width: 0;
+  flex: 1;
+  color: #172946;
+}
+.qy-company > header, .qy-company > button, .qy-company > header button {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.qy-company > header h1 { font-size: 23px; font-weight: 650; }
+.qy-company > p { margin-block: 15px 28px; color: #566681; }
+.qy-company > button, .qy-company > header button {
+  background: white;
+  border: 1px solid #dce4f0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: #245fce;
+}
+.qy-company > button { margin-block: 12px; width: 100%; padding: 20px; }
+.qy-company > button:hover { border-color: #669df6; }
+.qy-company > button strong { flex: 1; text-align: left; color: #142947; overflow-wrap: anywhere; }

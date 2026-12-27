@@ -1191,7 +1191,7 @@ export function Result({ task, workspace, onChange }: { task: Task; workspace: W
             <Eye size={15} />
             预览
           </Link>
-          {role === 'srt' && task.asset_id && (
+          {role === 'srt' && task.asset_id && workspace.permissions?.allowed.includes('page.subtitles.view') && (
             <Link className="ops-link"
               href={`/subtitles?workspace=${workspace.id}&video=${task.asset_id}&captions=${id}`}>
               压制字幕

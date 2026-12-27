@@ -105,3 +105,33 @@ test('server time corrects a fast client and a different session never supplies 
   user = 'someone-else';
   assert.ok(!(await usage.refresh()).visits.some(v=>v.id==='video'));
 });
+
+test('a revoked history grant cannot repopulate rankings from the device cache', async () => {
+  const store = new Map();
+  globalThis.localStorage = { getItem: k => store.get(k), setItem: (k,v) => store.set(k,v) };
+  const key = 'test-history';
+  const saved = [{id:'sql', at:Date.now()-1234}];
+  const denied = async () => { throw Object.assign(Error('not allowed'), {status:403}); };
+  try {
+    store.set(key+':synced',JSON.stringify(saved));
+    const client = createUsage('user',key,new Set(allowed),denied);
+    assert.deepEqual((await client.refresh()).visits,[]);
+    assert.deepEqual(recentOpens(key+':synced'),[]);
+    let calls=0;
+    const writeOnly = createUsage('user',key,new Set(allowed),async visits=>{
+      assert.deepEqual(visits.map(v=>v.id),['video']); calls++;
+      return {username:'user',now:Date.now(),visits:saved};
+    },false,true);
+    await writeOnly.open('video');
+    assert.equal(calls,1);
+    assert.deepEqual((await writeOnly.refresh()).visits,[]);
+    assert.deepEqual(recentOpens(key),[]);
+    const readOnly = createUsage('user',key,new Set(allowed),async visits=>{
+      assert.equal(visits,undefined);
+      return {username:'user',now:Date.now(),visits:saved};
+    },true,false);
+    await readOnly.open('sql');
+    assert.deepEqual((await readOnly.refresh()).visits,saved);
+    assert.deepEqual(recentOpens(key),[]);
+  } finally {delete globalThis.localStorage;}
+});

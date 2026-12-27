@@ -20,6 +20,9 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
         (response.status === 404 && ['workspace_not_found', 'tenant_not_found'].includes(body?.code)))) {
       window.dispatchEvent(new Event('dataops-scope-changed'));
     }
+    if (response.status === 403 && body?.code?.startsWith('iam_')) {
+      window.dispatchEvent(new Event('dataops-permissions-changed'));
+    }
     const fallback = response.status === 429 ? '请求受到限流，请稍后重试或检查模型设置。'
       : 'DataOps 请求未完成（HTTP ' + response.status + '），请稍后重试。';
     throw new ApiError(response.status, body?.message ?? body?.error?.message ?? (typeof body?.detail === "string" ? body.detail : fallback));
@@ -52,7 +55,8 @@ export type TenantRole = 'admin' | 'member' | 'viewer';
 export type MenuKey = 'agent' | 'overview' | 'assets' | 'jobs' | 'datasets' | 'governance';
 export type Tenant = { id: string; name: string; role: TenantRole; menus: MenuKey[]; enabled_menus: MenuKey[] };
 export type TenantMember = { username: string; role: TenantRole; menus: MenuKey[] | null };
-export type Workspace = { assistant_enabled?: boolean; id: string; name: string; role: Role; tenant_id: string; menus: MenuKey[] };
+export type PermissionSnapshot = { version: number; allowed: string[]; clock: Record<string, unknown> };
+export type Workspace = { permissions?: PermissionSnapshot; visual_fixture?: boolean; assistant_enabled?: boolean; id: string; name: string; role: Role; tenant_id: string; menus: MenuKey[] };
 export type Asset = {
   id: string; name: string; kind: string; size_bytes: number; created_at: string; sha256: string;
   media_type: string;

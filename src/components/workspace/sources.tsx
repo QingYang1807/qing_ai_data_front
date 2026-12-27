@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { api, type Asset, type Page, type Workspace, formatDate, post, sizeLabel } from './api';
 import { useAssetChoices } from './asset-choices';
-import { dashboardLink } from './navigation';
+import { canOpenView, dashboardLink } from './navigation';
 import { FieldSelect } from './select';
 import { Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
 
@@ -55,6 +55,9 @@ function SourceWorkspace({ workspace }: { workspace: Workspace }) {
   const connectors = catalog.data?.items ?? [];
 
   return <div className="ops-stack">
+    {canOpenView(workspace, 'social') && <div className="ops-actions">
+      <Link className="ops-button ops-primary" href={dashboardLink({workspace:workspace.id,view:'social'})}>社媒检索</Link>
+    </div>}
     {workspace.role !== 'viewer' && <RegisterSource workspace={workspace} path={path} connectors={connectors}
       catalog={catalog} onSuccess={source => { setSelected(source.id); setOffset(0); }} />}
     {selected && <div ref={detail} tabIndex={-1}>

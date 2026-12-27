@@ -480,7 +480,7 @@ function Detail({
                 导入视频知识库
               </Link>
             )}
-            {asset.data.kind === 'video' && (
+            {asset.data.kind === 'video' && workspace.permissions?.allowed.includes('page.subtitles.view') && (
               <Link className="ops-button" href={`/subtitles?workspace=${workspace.id}&video=${id}`}>
                 <Film size={15} /> 视频字幕
               </Link>

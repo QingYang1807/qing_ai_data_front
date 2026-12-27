@@ -2,6 +2,10 @@
 
 import { ArrowLeft, AudioLines, CheckCircle2, CircleAlert, Download, FileUp, Film, Laptop, LoaderCircle, Upload, X } from 'lucide-react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import type { PermissionSnapshot } from '../api';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, apiRoot, type Asset, sizeLabel } from '../api';
 import { Appearance, defaults } from './appearance';
@@ -26,6 +30,26 @@ function issue(cue: Cue) {
 }
 
 export function SubtitleStudio() {
+  return <Suspense fallback={<p>正在加载字幕编辑器…</p>}><ScopedStudio /></Suspense>;
+}
+
+function ScopedStudio() {
+  const params = useSearchParams();
+  const workspace = params.get('workspace');
+  const scope = useQuery({
+    queryKey: ['subtitle-permission', workspace],
+    queryFn: ({signal}) => api<PermissionSnapshot>('/workspaces/' + encodeURIComponent(workspace!) + '/iam/me', {signal}),
+    enabled: !!workspace,
+    refetchInterval: 15000,
+  });
+  if (workspace && scope.isPending) return <p role="status">正在核对工作区权限…</p>;
+  if (workspace && (scope.error || !scope.data?.allowed.includes('page.subtitles.view')))
+    return <main><p role="alert">当前账号无法使用此工作区的字幕编辑器。</p><Link href="/dashboard">返回工作台</Link></main>;
+  // The public, offline editor never fetches workspace data without a selected workspace.
+  return <Editor key={params.toString()} />;
+}
+
+function Editor() {
   const pickVideo = useRef<HTMLInputElement>(null);
   const pickCaptions = useRef<HTMLInputElement>(null);
   const player = useRef<HTMLVideoElement>(null);

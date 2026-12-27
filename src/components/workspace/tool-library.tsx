@@ -1,5 +1,6 @@
 'use client';
 
+import { DelegatedTests } from './search-testable';
 import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
@@ -136,6 +137,12 @@ const groups: { name: string; tools: Tool[] }[] = [
         aliases: '我的文件 上传文件 导入原料 下载 数据血缘 文件库',
         next: 'jobs',
         readOnly: '点开文件名预览内容、下载或追溯来源',
+      },
+      {
+        view: 'social',
+        icon: Search,
+        action: '粘贴文章、检索有权阅读的内容并保存到数据集',
+        aliases: '社媒 搜索 引用 原文 微博 知乎 小红书 公众号 抖音 哔哩哔哩',
       },
       {
         view: 'sources',
@@ -337,6 +344,12 @@ const groups: { name: string; tools: Tool[] }[] = [
         readOnly: '查看 Mac 私有任务的执行状态，原始文件保留在本机',
       },
       {
+        view: 'search-admin',
+        icon: Globe,
+        action: '配置搜索服务、凭据、配额和切换策略',
+        aliases: '搜索服务 API Key 网页搜索 原文读取 站内检索 企业查询',
+      },
+      {
         view: 'model-settings',
         icon: SlidersHorizontal,
         action: '配置 Agent 的模型地址、名称与密钥，测试连接后启用',
@@ -367,6 +380,8 @@ export function availableGroups(workspace: Workspace, caps?: Capability[]) {
       tools: group.tools.filter(
         (tool) =>
           canOpenView(workspace, tool.view) &&
+          (!tool.href || tool.href !== '/subtitles' || !workspace.permissions || workspace.permissions.allowed.includes('page.subtitles.view')) &&
+          (!tool.recipe || !workspace.permissions || workspace.permissions.allowed.includes('operator.' + tool.recipe + '.execute')) &&
           (!tool.recipe || (workspace.role !== 'viewer' && caps?.some((item) => item.id === tool.recipe && item.available))),
       ),
     }))
@@ -374,6 +389,7 @@ export function availableGroups(workspace: Workspace, caps?: Capability[]) {
 }
 
 export function toolHref(workspace: Workspace, tool: Tool) {
+  if (tool.href === '/subtitles') return tool.href + '?workspace=' + encodeURIComponent(workspace.id);
   return tool.href ?? dashboardLink({ workspace: workspace.id, view: tool.view, recipe: tool.recipe });
 }
 
@@ -437,6 +453,7 @@ export function ToolLibrary({ workspace }: { workspace: Workspace }) {
 
   return (
     <div className="tool-library">
+      <DelegatedTests workspace={workspace} />
       <header>
         <h1>全部工具</h1>
         <div className="tool-search">

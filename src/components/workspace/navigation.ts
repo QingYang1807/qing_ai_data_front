@@ -9,9 +9,9 @@ export const sections = [
   { name: '数据产品', items: ['production', 'knowledge', 'chatbi', 'spider', 'video', 'datasets', 'products', 'integrations'] },
   {
     name: '采集与加工',
-    items: ['sources', 'crawlers', 'schedules', 'annotations', 'analysis', 'sql', 'operators', 'private-media'],
+    items: ['sources', 'social', 'crawlers', 'schedules', 'annotations', 'analysis', 'sql', 'operators', 'private-media'],
   },
-  { name: '管理', items: ['overview', 'governance', 'model-settings'] },
+  { name: '管理', items: ['overview', 'governance', 'model-settings', 'search-admin'] },
 ] as const;
 export type ConsoleView = (typeof sections)[number]['items'][number];
 export const consoleSections: ConsoleView[] = sections.flatMap<ConsoleView>((group) => group.items);
@@ -47,11 +47,16 @@ export const menuNames: Record<Exclude<View, 'tenant'>, string> = {
   annotations: '数据标注',
   analysis: '分析与合成',
   sql: 'SQL 工作台',
-  governance: '工作区权限与审计',
+  governance: '权限中心',
+  social: '社媒检索',
+  'search-admin': '搜索服务',
   'model-settings': '系统设置',
 };
 
 export function canOpenView(workspace: Workspace | undefined, view: Exclude<View, 'tenant'>): boolean {
+  const grants = workspace?.permissions?.allowed;
+  if (grants && !grants.includes('page.' + view.replace(/-/g, '_') + '.view')) return false;
+  if (view === 'social' || view === 'search-admin') return !!grants;
   if (view === 'assistant') return !!workspace?.assistant_enabled && canOpenView(workspace, 'factory');
   if (view === 'tools') return !!workspace?.menus.length;
   if (view === 'expert') return !!workspace?.menus.includes('agent');
@@ -104,14 +109,17 @@ export function resolveDashboard(params: Pick<URLSearchParams, 'get'>, tenants: 
 
   const workspace = requestedWorkspace ?? tenantWorkspaces.find((item) => item.menus.length) ?? tenantWorkspaces[0];
   const visible = consoleSections.filter((item) => canOpenView(workspace, item));
-  const supplied = params.get('view');
+  const raw = params.get('view');
+  const supplied = raw === 'sources' && params.get('tab') === 'social' ? 'social'
+    : (raw === 'model-settings' && params.get('tab') === 'search') || raw === 'search-services' ? 'search-admin'
+    : raw === 'permissions' ? 'governance' : raw;
   const request =
     supplied === 'agent' && canOpenView(workspace, 'factory')
       ? params.get('plan')
         ? 'expert'
         : 'factory'
       : supplied;
-  const canAgent = workspace?.menus.includes('agent');
+  const canAgent = canOpenView(workspace, 'agent');
   const canManage = tenant?.role === 'admin';
   const consoleView =
     visible.find((item) => item === (request === 'agent' ? params.get('console') : request)) ?? visible[0];
@@ -154,6 +162,14 @@ export function scopeLink(
 
 export function researchSearch(params: Pick<URLSearchParams, 'get'>) {
   const view = params.get('view');
+  if (view && ['governance','permissions','search-admin','search-services','social','sources','model-settings'].includes(view)) {
+    const query = new URLSearchParams({view});
+    for (const key of ['workspace','tenant','tab','iam','iamUser','iamKey','iamInstance','instance','document']) {
+      const value = params.get(key);
+      if (value) query.set(key,value);
+    }
+    return '?' + query.toString();
+  }
   const table = view === 'datasets' || view === 'assets';
   if (view === 'assistant') {
     const query = new URLSearchParams({ view });
@@ -177,6 +193,11 @@ export function dashboardLink(scope: {
   tenant?: string;
   workspace?: string;
   view?: View;
+  iam?: string;
+  tab?: string;
+  document?: string;
+  history?: string;
+  instance?: string;
   pair?: '1';
   console?: ConsoleView;
   asset?: string;

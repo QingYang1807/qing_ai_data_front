@@ -51,6 +51,11 @@ export function ModelSettings({ workspace }: { workspace: Workspace }) {
           <h1>系统设置</h1>
           <p>管理「{workspace.name}」的模型与连接。更改将应用于此工作区的所有成员。</p>
         </div>
+        {canOpenView(workspace, 'search-admin') && (
+          <Link className="ops-link" href={dashboardLink({ workspace: workspace.id, view:'search-admin' })}>
+            搜索服务 <ArrowUpRight size={15} aria-hidden="true" />
+          </Link>
+        )}
         {canOpenView(workspace, 'factory') && (
           <Link className="ops-link" href={dashboardLink({ workspace: workspace.id, view: 'factory' })}>
             返回工作台 <ArrowUpRight size={15} aria-hidden="true" />

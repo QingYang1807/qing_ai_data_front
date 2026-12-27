@@ -1,6 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import { WorkspaceShell } from '@/components/workspace/workspace-shell';
+import { SearchSettings } from '@/components/workspace/search-settings';
+import { CompanySearch } from '@/components/workspace/company-search';
+import { SocialWorkspace } from '@/components/workspace/social-workspace';
+import { PermissionCenter } from '@/components/workspace/iam-center';
+import type { PermissionSnapshot } from '@/components/workspace/api';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -111,6 +117,8 @@ const sectionDetails = {
   crawlers: { icon: Workflow, description: '' },
   schedules: { icon: Inbox, description: '' },
   'private-media': { icon: ListChecks, description: '' },
+  social: { icon: ScanSearch, description: '' },
+  'search-admin': { icon: Settings, description: '' },
   sources: { icon: Inbox, description: '' },
   annotations: { icon: ClipboardCheck, description: '标注两条记录是否属于同一实体。问答样本请前往训练集与评测集。' },
   sql: { icon: Database, description: '' },
@@ -167,6 +175,25 @@ function Workbench() {
     queryFn: () => api<{ items: Workspace[] }>('/workspaces'),
     enabled: !!account.data,
   });
+  const selectedId = tenants.data && workspaces.data
+    ? resolveDashboard(params, tenants.data.items, workspaces.data.items).workspace?.id : undefined;
+  const access = useQuery({
+    queryKey: ['iam-me', account.data?.username, selectedId],
+    queryFn: ({signal}) => api<PermissionSnapshot>('/workspaces/' + selectedId + '/iam/me', {signal}),
+    enabled: !!selectedId && !!account.data,
+    refetchInterval: ['governance', 'search-admin', 'social', 'search-services', 'permissions'].includes(params.get('view') || '') ||
+      ['social','search'].includes(params.get('tab') || '') ? 4000 : 15000,
+    refetchOnWindowFocus: 'always',
+  });
+  useEffect(() => {
+    const refresh = () => { void client.invalidateQueries({ queryKey: ['iam-me'] }); };
+    window.addEventListener('dataops-permissions-changed', refresh);
+    window.addEventListener('dataops-scope-changed', refresh);
+    return () => {
+      window.removeEventListener('dataops-permissions-changed', refresh);
+      window.removeEventListener('dataops-scope-changed', refresh);
+    };
+  }, [client]);
   const logout = useMutation({
     mutationFn: () => api<void>('/logout', post()),
     onSuccess: () => {
@@ -218,15 +245,35 @@ function Workbench() {
       </main>
     );
 
-  const route =
-    tenants.data && workspaces.data ? resolveDashboard(params, tenants.data.items, workspaces.data.items) : undefined;
+  if (selectedId && (access.isError || !access.data))
+    return <main className="ops-page">{access.isError
+      ? <ErrorNotice error={access.error} retry={() => void access.refetch()} />
+      : <Busy label="正在核对工作区权限" />}</main>;
+  const route = tenants.data && workspaces.data ? resolveDashboard(params, tenants.data.items,
+    workspaces.data.items.map(w => w.id === selectedId ? {...w, permissions: access.data} : w)) : undefined;
   const scope = { tenant: route?.tenant?.id, workspace: route?.workspace?.id };
 
   const isConsole = consoleSections.find((item) => item === route?.view);
   const asset = !pairing && route?.workspace?.menus.includes('assets') ? params.get('asset') : null;
 
+  const view = route?.view;
+  const workspace = route?.workspace;
+  if (workspace && route && tenants.data && (view === 'social' || view === 'search-admin' || (view === 'governance' && params.get('iam') !== 'members'))) {
+    return <WorkspaceShell key={workspace.id + view + account.data.username}
+      view={view} workspace={workspace} username={account.data.username}
+      tenants={tenants.data.items} workspaces={workspaces.data?.items || []}
+      logout={() => logout.mutate()} logoutError={logout.error}>
+      {view === 'search-admin' ? <SearchSettings workspace={workspace} username={account.data.username} />
+        : view === 'social' && params.get('tab') === 'company' && workspace.permissions?.allowed.includes('page.company.view')
+          ? <CompanySearch workspace={workspace} username={account.data.username} />
+        : view === 'social' ? <SocialWorkspace workspace={workspace} username={account.data.username} />
+        : <PermissionCenter workspace={workspace} username={account.data.username} sample={workspace.visual_fixture === true} />}
+    </WorkspaceShell>;
+  }
   return (
     <div
+      data-qy-view={view}
+      data-qy-layout={view && ['model-settings','integrations','tenant','governance'].includes(view) ? 'admin' : 'default'}
       className={'ops-shell studio' + (drawer ? ' expanded' : '')}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && drawer) {
@@ -310,6 +357,17 @@ function Workbench() {
   );
 }
 
+// Newly registered views are discoverable after review even without a curated position.
+const sidebarGroups: { title: string; views: string[] }[] = [
+  { title: '', views: ['factory', 'assistant', 'chat', 'steward', 'automations', 'messages', 'tools'] },
+  { title: '采集与分析', views: ['social', 'spider', 'chatbi', 'crawlers', 'schedules', 'analysis', 'sql'] },
+  { title: '资料与成果', views: ['assets', 'knowledge', 'video', 'production', 'datasets', 'products', 'annotations'] },
+  { title: '工作流', views: ['jobs', 'workflows', 'sources', 'operators', 'private-media', 'expert'] },
+  { title: '设置', views: ['model-settings', 'search-admin', 'integrations', 'governance', 'overview'] },
+];
+const ungrouped = consoleSections.filter(view => !sidebarGroups.some(group => group.views.includes(view)));
+if (ungrouped.length) sidebarGroups.push({ title: '更多', views: ungrouped });
+
 function SectionVisit({ usage, section }: { usage: ToolUsage; section: ConsoleView }) {
   useEffect(() => {
     // Count entering a section, including a tool opened inside chat, not its internal tabs.
@@ -344,13 +402,17 @@ function DashboardContent({
   const { tenant, workspace, tenantWorkspaces, view, notice } = route;
   const key = workspace && usageKey(username, workspace);
   const workspaceId = workspace?.id;
+  const readHistory = !!workspace?.permissions?.allowed.includes('usage.read_tools');
+  const writeHistory = !!workspace?.permissions?.allowed.includes('usage.save_tools');
   const usage = useMemo(() => key && createUsage(username, key, toolIds, visits =>
     api<UsageSnapshot>('/workspaces/' + workspaceId + '/tool-usage', {
       ...(visits ? post({ username, visits }) : {}),
       keepalive: true,
       signal: AbortSignal.timeout(5000),
     }),
-  ), [username, workspaceId, key]);
+    readHistory,
+    writeHistory,
+  ), [username, workspaceId, key, readHistory, writeHistory]);
   const scope = { tenant: tenant?.id, workspace: workspace?.id };
   const agentMode = view === 'expert' || view === 'agent';
   const canManageTenant = tenant?.role === 'admin';
@@ -372,6 +434,8 @@ function DashboardContent({
           <Assistant key={JSON.stringify([workspace.id, username, asset, pairing])}
             workspace={workspace} username={username} asset={asset} pairing={pairing} />
         )}
+        {section === 'social' && <Link href={dashboardLink({workspace:workspace.id,view:'social'})}>打开社媒检索</Link>}
+        {section === 'search-admin' && <Link href={dashboardLink({workspace:workspace.id,view:'search-admin'})}>打开搜索服务</Link>}
         {section === 'tools' && <ToolLibrary workspace={workspace} />}
         {section === 'model-settings' && <ModelSettings workspace={workspace} />}
         {section === 'steward' && <Steward workspace={workspace} />}
@@ -422,9 +486,9 @@ function DashboardContent({
             {workspace.role !== 'viewer' && <TrainingExport workspace={workspace} />}
           </div>
         )}
-        {section === 'governance' && (
-          <Governance workspace={workspace} username={username} tenantAdmin={canManageTenant} />
-        )}
+        {section === 'governance' && (params.get('iam') === 'members'
+          ? <Governance workspace={workspace} username={username} tenantAdmin={canManageTenant} />
+          : <Link href={dashboardLink({workspace:workspace.id,view:'governance'})}>打开权限中心</Link>)}
       </>
     );
   }
@@ -504,13 +568,7 @@ function DashboardContent({
         )}
         {!pairing && workspace && (
           <nav aria-label="工作区导航">
-            {[
-              { title: '', views: ['factory', 'assistant', 'chat', 'steward', 'automations', 'messages', 'tools'] },
-              { title: '采集与分析', views: ['spider', 'chatbi'] },
-              { title: '资料与成果', views: ['assets', 'knowledge', 'video', 'production', 'datasets'] },
-              { title: '工作流', views: ['jobs', 'workflows', 'sources'] },
-              { title: '设置', views: ['model-settings', 'integrations', 'governance'] },
-            ].map((group) => {
+            {sidebarGroups.map((group) => {
               const choices = consoleSections
                 .filter((key) => group.views.includes(key) && canOpenView(workspace, key))
                 .sort((a, b) => group.views.indexOf(a) - group.views.indexOf(b));
@@ -527,7 +585,7 @@ function DashboardContent({
                     {item === 'assets'
                       ? '我的文件'
                       : item === 'governance'
-                        ? '成员与权限'
+                        ? '权限中心'
                         : item === 'jobs'
                           ? '运行记录'
                           : item === 'workflows'
@@ -536,7 +594,7 @@ function DashboardContent({
                   </Link>
                 );
               });
-              if (group.title === '工作流' || group.title === '设置') {
+              if (group.title) {
                 return (
                   <details
                     key={group.title}

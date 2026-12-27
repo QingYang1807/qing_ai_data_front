@@ -1,0 +1,191 @@
+/* QY DataOps shared base. Adapt dense editors separately. */
+html.ops-document,
+html.ops-document .ops-shell.studio {
+  --qy-ui: Inter, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --qy-blue: #1643f5;
+  --qy-hover: #1036cd;
+  --qy-soft: #e8efff;
+  --qy-line: #dce3ef;
+  --qy-faint: #f5f8fd;
+  --qy-focus: #2155f1;
+  --qy-main: #101a2c;
+  --qy-muted: #536078;
+  --qy-rail: 220px;
+  --ops-bg: #fff;
+  --ops-text: var(--qy-main);
+  --ops-muted: var(--qy-muted);
+  --ops-line: var(--qy-line);
+  --ops-blue: var(--qy-blue);
+  --ops-primary: var(--qy-blue);
+  --ops-focus: var(--qy-focus);
+  --ops-tint: var(--qy-soft);
+  --ops-control-line: #c2cde0;
+  --ops-control-height: 40px;
+  --ops-control-radius: 8px;
+  font-family: var(--qy-ui);
+  color: var(--qy-main);
+}
+.ops-document body,
+.ops-document .ops-login,
+.ops-document .sub-studio {
+  font-family: var(--qy-ui);
+}
+.ops-document .studio[data-qy-layout='social'] {
+  --qy-rail: 237px;
+}
+.ops-document .studio[data-qy-layout='admin'] {
+  --qy-rail: 214px;
+}
+.ops-document .studio .ops-topbar {
+  border-color: var(--qy-line);
+  box-shadow: none;
+}
+.ops-document .studio .ops-brand {
+  color: var(--qy-main);
+  font-size: 18px;
+  font-weight: 750;
+}
+.ops-document .studio .ops-sidebar {
+  background: var(--qy-faint);
+  border-color: var(--qy-line);
+}
+.ops-document .studio .ops-sidebar nav a {
+  font-size: 15px;
+  color: var(--qy-main);
+  border-radius: 8px;
+  min-height: 41px;
+}
+.ops-document .studio .ops-sidebar nav a:hover {
+  background: #edf2fe;
+}
+.ops-document .studio .ops-sidebar nav a[aria-current='page'] {
+  color: var(--qy-blue);
+  background: var(--qy-soft);
+  font-weight: 650;
+}
+.ops-document .studio .studio-section summary {
+  font-size: 15px;
+  color: var(--qy-main);
+  font-weight: 600;
+  min-height: 42px;
+}
+.ops-document .ops-shell.studio .ops-panel,
+.ops-document .ops-shell.studio .ops-stat,
+.ops-document .ops-login .ops-login-card {
+  border: 1px solid var(--qy-line);
+  border-radius: 11px;
+  background: white;
+  box-shadow: none;
+}
+.ops-document .ops-page-head h1,
+.ops-document .sub-studio h1 {
+  font-size: clamp(24px, 2vw, 32px);
+  line-height: 1.3;
+  color: var(--qy-main);
+  letter-spacing: 0;
+}
+.ops-document .ops-panel-head h2 {
+  font-size: 19px;
+  font-weight: 680;
+  color: var(--qy-main);
+}
+.ops-document .ops-panel-head {
+  min-height: 36px;
+  gap: 12px;
+}
+.ops-document :is(.ops-button, .sub-btn) {
+  border-radius: 8px;
+  font-size: 14px;
+  min-height: 40px;
+}
+.ops-document :is(.ops-button.ops-primary, .sub-btn.sub-primary) {
+  background: var(--qy-blue);
+  border-color: var(--qy-blue);
+  color: white;
+  box-shadow: none;
+}
+.ops-document :is(.ops-button.ops-primary, .sub-btn.sub-primary):hover:enabled {
+  background: var(--qy-hover);
+  color: white;
+}
+.ops-document .ops-table {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.ops-document .ops-table th {
+  color: #36445d;
+  background: var(--qy-faint);
+  font-weight: 630;
+}
+.ops-document .ops-table :is(td, th) {
+  border-bottom-color: var(--qy-line);
+  padding-block: 12px;
+}
+.ops-document .ops-table tr.ops-active-row td {
+  background: #edf3ff;
+}
+.ops-document .ops-table tr:hover td {
+  background: #f5f8ff;
+}
+.ops-document :where(input, button, a, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--qy-focus);
+  outline-offset: 3px;
+}
+.ops-document input:is([type='checkbox'], [type='radio']) {
+  accent-color: var(--qy-blue);
+}
+.ops-document .ops-shell.studio .ops-video {
+  --canvas: var(--qy-faint);
+  --ink: var(--qy-main);
+  --muted: var(--qy-muted);
+  --panel: #fff;
+  --line: var(--qy-line);
+  --control: #c2cde0;
+  --accent: var(--qy-blue);
+  --soft: var(--qy-soft);
+  --hover: #edf3ff;
+  --action: var(--qy-blue);
+  --action-hover: var(--qy-hover);
+  --display: var(--qy-ui);
+  --shadow: none;
+  font-family: var(--qy-ui);
+}
+.ops-document .sub-studio {
+  --blue: var(--qy-blue);
+  --ink: var(--qy-main);
+  --quiet: var(--qy-muted);
+  --line: var(--qy-line);
+  background: var(--qy-faint);
+}
+.ops-document .studio :is(.live-bi, .ops-bi, .ops-spider, .qy-chat, .production, .tool-library, .model-settings) {
+  font-family: var(--qy-ui);
+}
+@media (min-width: 901px) {
+  .ops-document .ops-shell.studio .ops-layout:not(.ops-layout-agent) {
+    grid-template-columns: var(--qy-rail) minmax(0, 1fr);
+  }
+  .ops-document .ops-shell.studio .ops-layout:not(.ops-layout-agent) .ops-page {
+    max-width: 1680px;
+    padding: 24px clamp(20px, 1.55vw, 32px) 44px;
+  }
+}
+@media (max-width: 900px) {
+  .ops-document .studio .ops-sidebar nav a,
+  .ops-document .studio .studio-section summary {
+    min-height: 44px;
+  }
+  .ops-document .ops-shell.studio .ops-layout:not(.ops-layout-agent) .ops-page {
+    padding-inline: 14px;
+  }
+  .ops-document .ops-panel {
+    padding: 14px;
+  }
+  .ops-document .ops-table :is(th, td) {
+    padding-block: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ops-document :is(.ops-button, .ops-sidebar a, .sub-btn) {
+    transition: none;
+  }
+}

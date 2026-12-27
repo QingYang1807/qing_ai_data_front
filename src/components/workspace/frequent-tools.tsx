@@ -16,7 +16,7 @@ const shortNames: Record<string, string> = {
   assets: '我的文件',
   jobs: '运行记录',
   production: '训练集与评测',
-  governance: '成员与权限',
+  governance: '权限中心',
 };
 
 const colors: Record<string, string> = {

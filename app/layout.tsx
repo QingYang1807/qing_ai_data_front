@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '@/app/globals.css';
 import '@/components/workspace/workspace.css';
+import '@/components/workspace/qy-unified.css';
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   const [client] = useState(() => new QueryClient({ defaultOptions: {

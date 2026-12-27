@@ -48,6 +48,8 @@ export function createUsage(
   key: string,
   catalog: ReadonlySet<string>,
   request: (visits?: Visit[]) => Promise<UsageSnapshot>,
+  canRead = true,
+  canWrite = true,
 ) {
   // The v1 browser history doubles as the outbox. Never re-upload the server snapshot.
   const cacheKey = key + ':synced';
@@ -67,8 +69,14 @@ export function createUsage(
     return snapshot;
   }
 
+  const empty = (): UsageSnapshot => ({ username, visits: [], now: Date.now() });
   async function sync() {
+    if (!canRead) {
+      save(cacheKey, []);
+      return empty();
+    }
     try {
+      if (!canWrite) return await exchange();
       // Calibrate before the first upload, including opens from an older browser version.
       let state = clockOffset === undefined || !pending().length ? await exchange() : undefined;
       const batch = pending();
@@ -85,7 +93,11 @@ export function createUsage(
         memory = memory.filter(remaining);
       }
       return state ?? await exchange();
-    } catch {
+    } catch (error) {
+      if (error && typeof error === 'object' && 'status' in error && [401,403,404].includes(Number(error.status))) {
+        save(cacheKey, []);
+        return empty();
+      }
       const now = Date.now() + (clockOffset ?? 0);
       const unsent = pending().map(({ id, at }) => ({ id, at: at + (clockOffset ?? 0) }));
       return { username, visits: [...recentOpens(cacheKey, now), ...unsent].slice(-120), now };
@@ -99,14 +111,19 @@ export function createUsage(
   }
 
   async function open(id: string) {
-    if (!catalog.has(id)) return;
+    if (!canWrite || !catalog.has(id)) return;
+    if (!canRead) {
+      // Write-only authorization does not permit replaying a locally cached history.
+      try { await request([{ id, at: Date.now() }]); } catch { /* No local retention for this scope. */ }
+      return;
+    }
     const unsaved = recordOpen(key, id);
     if (unsaved) memory = [...memory.slice(-119), unsaved];
     if (inFlight) await inFlight;
     if (pending().length) await refresh();
   }
 
-  return { key, refresh, open };
+  return { key: key + ':' + Number(canRead) + Number(canWrite), refresh, open };
 }
 
 export function rankTools(available: string[], visits: Visit[], tasks: Task[], now: number) {

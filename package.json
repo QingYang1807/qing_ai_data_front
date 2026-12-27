@@ -10,7 +10,8 @@
     "lint": "eslint app src/components/workspace",
     "type-check": "tsc --noEmit",
     "check": "npm run type-check && npm run lint",
-    "prebuild": "node scripts/subtitle-model.mjs",
+    "prebuild": "node scripts/subtitle-model.mjs && npm run iam:inventory",
+    "iam:inventory": "node scripts/iam-inventory.mjs generated/iam-ui.json",
     "predev": "node scripts/subtitle-model.mjs",
     "test": "node --test scripts/*.test.mjs"
   },
