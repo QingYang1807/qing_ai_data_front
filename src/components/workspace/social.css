@@ -288,12 +288,16 @@
   .sm-meta .sm-state {font-size:14px;font-weight:500}
   .sm-meta span:not(.sm-icon) {word-spacing:-4px}
   .sm-card h3 {letter-spacing:-.3px}
-  .sm-card p {font-size:16.75px;letter-spacing:.029em}
-  .sm-card p span:first-child:not(:last-child) {letter-spacing:-.30px}
+  .sm-card p {font-size:16.75px;letter-spacing:.15px;padding-right:13px}
+  .sm-card:has(.sm-photo) p {padding-left:3px;padding-right:16px}
+  .sm-card p span:first-child:not(:last-child) {letter-spacing:-.2px}
+  .sm-card p .sm-mark {padding-inline:7px 2px;letter-spacing:.2px}
   .sm-work .sm-mark {font-feature-settings:normal;letter-spacing:.026em;padding-inline:2px}
   .sm-reading {padding-left:3px;margin-left:1px}
   .sm-reading h2 {letter-spacing:1px}
-  .sm-prose {font-size:17px;line-height:25px;letter-spacing:-.3px;padding-left:3px}
+  .sm-prose {font-size:17px;line-height:25px;letter-spacing:-.25px;padding-left:3px}
+  .sm-prose .sm-mark {padding-inline:4px;letter-spacing:0}
+  .sm-prose > span:first-child {letter-spacing:0}
   .sm-read-head {padding-left:12px}
   .sm-read-head button {top:4px;padding-bottom:6px}
   .sm-read-head button[aria-pressed=true]:after {bottom:2px}

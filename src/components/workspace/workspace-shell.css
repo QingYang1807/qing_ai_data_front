@@ -543,6 +543,15 @@
   font-weight: 400;
   padding-top: 3px;
 }
+@media (min-width: 1451px) {
+  [data-variant='S'] .qy-history a {
+    font-size: 15.25px;
+    margin-right: -7px;
+    letter-spacing: -.35px;
+    padding-right: 0;
+    padding-top: 5px;
+  }
+}
 [data-variant='S'] .qy-primary a {
   padding-top: 4px;
   letter-spacing: -.55px;
