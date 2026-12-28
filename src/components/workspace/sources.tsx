@@ -7,6 +7,7 @@ import { api, type Asset, type Page, type Workspace, formatDate, post, sizeLabel
 import { useAssetChoices } from './asset-choices';
 import { dashboardLink } from './navigation';
 import { FieldSelect } from './select';
+import { QuarkSource } from './quark-source';
 import { Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
 
 type SourceKind = 'asset' | 'http';
@@ -55,6 +56,7 @@ function SourceWorkspace({ workspace }: { workspace: Workspace }) {
   const connectors = catalog.data?.items ?? [];
 
   return <div className="ops-stack">
+    {workspace.role !== 'viewer' && workspace.menus.includes('assets') && <QuarkSource workspace={workspace} />}
     {workspace.role !== 'viewer' && <RegisterSource workspace={workspace} path={path} connectors={connectors}
       catalog={catalog} onSuccess={source => { setSelected(source.id); setOffset(0); }} />}
     {selected && <div ref={detail} tabIndex={-1}>

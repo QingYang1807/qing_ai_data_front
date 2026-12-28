@@ -148,8 +148,8 @@ const groups: { name: string; tools: Tool[] }[] = [
       {
         view: 'sources',
         icon: DatabaseArrowDown,
-        action: '登记已有表格或授权接口，导入第一份快照',
-        aliases: '数据源 HTTP JSON RSS Atom 连接器 增量采集',
+        action: '导入夸克网盘文件，或登记表格与授权接口并生成快照',
+        aliases: '数据源 HTTP JSON RSS Atom 连接器 增量采集 夸克 Quark 网盘 分享链接 下载',
         next: 'schedules',
         readOnly: '选择数据源，查看快照和导入历史',
       },
