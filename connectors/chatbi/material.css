@@ -1,3 +1,14 @@
+.bi-sources { color: #172748; margin: 12px 0; text-align: left; font: 14px/1.5 system-ui, "PingFang SC", sans-serif; }
+.bi-sources summary { cursor: pointer; color: #2653df; font-weight: 600; padding: 12px 0; }
+.bi-sources-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(255px,100%),1fr)); gap: 12px; }
+.bi-sources .panel {
+  background: #f7f9ff; color: inherit; font: inherit; border: 1px solid #cbd8f5; border-radius: 14px;
+  padding: 16px; cursor: pointer; text-align: left; overflow-wrap: anywhere; min-width: 0;
+}
+.bi-sources .panel:is(:hover,:focus-visible) { border-color: #2653df; }
+.bi-sources .row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.bi-sources small { background: #e7eeff; color: #2351af; border-radius: 5px; padding: 1px 6px; }
+.bi-sources .hint { display: block; color: #53637d; font-size: 13px; margin-top: 8px; }
 .bi-material {
   --ink: #162340;
   --muted: #53637d;

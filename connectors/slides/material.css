@@ -75,3 +75,33 @@
   .slides-bar input { width: 62px; }
   .slides-nav { gap: 4px; }
 }
+.slides-save { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.slides-save label { display: flex; align-items: center; gap: 10px; flex: 1 1 330px; white-space: nowrap; }
+.slides-save input { flex: 1; width: 100%; }
+.slides-save button { background: var(--accent); color: white; font-weight: 650; }
+.slides-save button:enabled:hover { color: white; background: #4538c1; }
+.slides-save-status { color: var(--muted); font-size: 13px; flex: 1 1 100px; }
+.slides-save-status:empty, .slides-sync:empty { display: none; }
+.slides-sync { margin: 0 0 15px; padding: 10px 14px; background: #fff6e7; color: #864614; border-radius: 9px; }
+.slides-original { border-top: 1px solid var(--line); margin-top: 14px; font-size: 13px; }
+.slides-original summary { cursor: pointer; padding: 11px 0 3px; color: var(--accent); font-weight: 600; }
+.slides-original p { white-space: pre-wrap; margin: 6px 0; max-height: 16em; overflow-y: auto; }
+.slides-library {
+  display: grid; gap: 16px; grid-template-columns: repeat(auto-fill,minmax(min(200px,100%),1fr));
+  margin: 14px 0; font: 14px/1.5 system-ui, "PingFang SC", sans-serif;
+}
+.slides-library button {
+  border: 1px solid #dedff1; border-radius: 12px; background: white; padding: 0 0 12px;
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; cursor: pointer; color: #282454;
+  text-align: start; overflow: hidden; font: inherit;
+}
+.slides-library button:hover { border-color: #6456d5; }
+.slides-library .artwork {
+  display: flex; flex-direction: column-reverse; justify-content: center; gap: 8px; aspect-ratio: 16/9;
+  padding: 0 8%; margin-bottom: 6px; background: linear-gradient(130deg,#eef2ff,#ddd3ff);
+}
+.slides-library strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slides-library .artwork strong { font-size: 1.15em; }
+.slides-library .artwork span { font-size: 11px; color: #57539f; letter-spacing: .12em; }
+.slides-library button > :is(strong, small) { padding: 0 14px; }
+.slides-library small { color: #5b6682; }

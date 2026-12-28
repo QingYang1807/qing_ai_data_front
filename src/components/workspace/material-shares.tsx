@@ -14,7 +14,7 @@ type Rule = 'allow' | 'deny';
 type Source = { kind: Kind; key: string; name: string; revision: string; columns: string[] };
 type Share = Source & {
   id: string; stamp: string; products: Consumer[]; roles: Reader[];
-  users: Record<string, Rule>; revoked: boolean; pending: number; available: boolean;
+  users: Record<string, Rule>; revoked: boolean; pending: number; saved?: number; erasing?: number; available: boolean;
 };
 type Access = Pick<Share, 'products' | 'roles' | 'users' | 'columns'>;
 type Catalog = { sources: Source[]; members: { username: string; role: Role }[]; items: Share[] };
@@ -61,7 +61,7 @@ function Manager({ workspace, kind }: Props) {
     queryKey: [workspace.id, 'material-shares'],
     queryFn: ({ signal }) => api<Catalog>(base, { signal }),
     retry: false, gcTime: 0, refetchOnWindowFocus: 'always',
-    refetchInterval: q => q.state.error ? false : q.state.data?.items.some(i => i.pending > 0) ? 5000 : 15000,
+    refetchInterval: q => q.state.error ? false : q.state.data?.items.some(i => i.pending > 0 || i.erasing) ? 5000 : 15000,
   });
   const change = useMutation({
     mutationFn: ({ path, body }: Command) => api(base + path, post(body)),
@@ -114,13 +114,18 @@ function Manager({ workspace, kind }: Props) {
           </span>
         </div>
         <p>版本 {item.revision?.slice(0, 12) || '未知'}{kind === 'dataset' && ' · 已选 ' + item.columns.length + ' 列'}
-          {' · '}{item.revoked ? '未确认清理' : '使用中或未确认清理'} {item.pending} 页</p>
+          {' · '}{item.revoked ? '未确认清理' : '使用中或未确认清理'} {item.pending} 页
+          {' · 受控文稿 '}{item.saved ?? 0} 份{' · 待清理文件 '}{item.erasing ?? 0} 个</p>
         <div className="ms-line">
           <div className="ms-links">
             {item.products.map(id => !item.revoked && item.available ?
-              <a key={id} className="ops-link" href={link(id, item.id)} target="_blank" rel="noreferrer">
-                {consumers[id].title}<ExternalLink aria-hidden size={13} />
-              </a> : <span key={id}>{consumers[id].title}</span>)}
+              <span key={id} className="ms-links">
+                <a className="ops-link" href={link(id, item.id)} target="_blank" rel="noreferrer">
+                  {consumers[id].title}<ExternalLink aria-hidden size={13} />
+                </a>
+                <a className="ops-link" aria-label={'进入' + consumers[id].title + '原生工作台'} target="_blank" rel="noreferrer"
+                  href={'https://' + consumers[id].host + '.qingyang.ai/' + (id === 'report' ? 'reports' : '') + '#dataops=' + encodeURIComponent(item.id)}>工作台</a>
+              </span> : <span key={id}>{consumers[id].title}</span>)}
           </div>
           {!item.revoked && <div className="ms-links">
             <button type="button" disabled={busy} className="ops-link" onClick={() => manage(item)}>管理共享</button>
@@ -128,7 +133,7 @@ function Manager({ workspace, kind }: Props) {
           </div>}
         </div>
         {!item.revoked && revoking?.id === item.id && <div className="ms-warning">
-          <p>将停止所有产品的同步并清除在线视图，原始{names[kind]}保留。已导出到个人设备的文件无法收回。</p>
+          <p>将停止所有产品的同步，清除在线视图及已保存的受控文稿。原始{names[kind]}保留。已导出到个人设备的文件无法收回。</p>
           <div className="ms-links">
             <button className="ops-button ops-danger" type="button" disabled={busy || revoking.stamp !== item.stamp}
               onClick={() => change.mutate({ path: '/' + item.id + '/revoke', body: { stamp: revoking.stamp, confirm: true },
@@ -150,6 +155,7 @@ type EditorProps = {
 function ShareEditor({ kind, editing, sources, members, conflict, busy, submit, cancel }: EditorProps) {
   const dataset = kind === 'dataset';
   const [source, select] = useState(() => sources.find(i => i.key === editing?.key));
+  const [sameDocument, keepEdits] = useState(false);
   const [access, setAccess] = useState<Access>(() => ({
     products: editing?.products ?? [], roles: editing?.roles ?? [], users: editing?.users ?? {},
     columns: dataset ? editing?.columns ?? [] : [],
@@ -169,19 +175,22 @@ function ShareEditor({ kind, editing, sources, members, conflict, busy, submit, 
   }
   function choose(next?: Source) {
     select(next);
+    keepEdits(false);
     setAccess({ ...access, columns: [] });
   }
   function save() {
     if (!ready || !source) return;
     submit({
       path: editing ? '/' + editing.id : '',
-      body: { kind, key: source.key, revision: source.revision, ...access, ...(editing && { stamp: editing.stamp }) },
+      body: { kind, key: source.key, revision: source.revision, ...access, ...(editing && { stamp: editing.stamp }),
+        ...(sameDocument && { same_document: true }) },
       notice: editing ? '共享设置已保存。' : '已开启共享，可在下方打开独立产品。',
     });
   }
   return <div className="ms-editor">
     <fieldset disabled={busy}>
       <legend>共享范围</legend>
+      <p>编辑者和管理员可在报告库和「我的文稿」保存个人文稿。撤权、降为只读或缩小可见列范围会清除相应的受控文稿。</p>
       <label className="ms-source">选择{names[kind]}
         <select aria-label={'选择' + names[kind]} disabled={dataset && !!editing} value={source?.key ?? ''}
           onChange={e => choose(sources.find(s => s.key === e.target.value))}>
@@ -192,9 +201,12 @@ function ShareEditor({ kind, editing, sources, members, conflict, busy, submit, 
       <p>{dataset ? '自动跟随已发布版本。最多 5,000 行、80 列。只同步勾选的列，新增列不会自动开放。'
         : '共享完整正文，最多 20 万字符。Excel 会包含全部工作表和公式原文，按列授权请改用数据集。更新时，进入管理共享并选择新文件。'}</p>
       {editing && !source && dataset && <p className="ms-warning">原数据集不可用。恢复来源后重新打开，或在记录中撤销共享。</p>}
-      {editing && !dataset && source && editing.key !== source.key && <p className="ms-warning">
+      {editing && !dataset && source && editing.key !== source.key && <div className="ms-warning">
         将「{editing.name}」版本 {editing.revision?.slice(0, 12) || '未知'} 更新为「{source.name}」版本 {source.revision.slice(0, 12)}。
-        保存后，下方获准的成员将看到新版本。</p>}
+        保存后，下方获准的成员将看到新版本。默认清理原文档的受控文稿。
+        <label><input type="checkbox" checked={sameDocument} onChange={e => keepEdits(e.target.checked)} />
+          同一文档换版，保留仍有权限的成员的编辑</label>
+      </div>}
       {sourceChanged && <div className="ms-warning" role="alert">
         来源已更新或不可用，请重新核对。{current &&
           <button type="button" className="ops-link" onClick={() => choose(current)}>载入最新版本</button>}

@@ -225,6 +225,48 @@ function documentText(panel, text, signal) {
   display(0)
 }
 
+// A shared source is a live view. Do not make it the active workspace dataset,
+// copy it to snapshots or pass it to the private conversation or model.
+export function mountLibrary(host, { items, openSource }) {
+  if (!items.length) return () => {}
+  const grid = document.querySelector('#root .canvas main .source-grid')
+  const events = new AbortController()
+  const cards = items.map(item => {
+    const table = item.kind === 'dataset'
+    const card = button('', () => openSource(item.id), events.signal)
+    card.className = 'panel source-online'
+    card.dataset.dataopsSource = item.id
+    const title = element('span', '', element('b', '', item.name), element('small', '', 'DataOps'))
+    title.className = 'row'
+    const subtitle = element('span', '', item.workspace + ' · ' + (table ? '数据集' : '文档') +
+      ' · ' + item.revision.slice(0, 8) + ' · ' + (table ? '分析数据' : '查找原文'))
+    subtitle.className = 'hint'
+    card.append(title, subtitle)
+    return card
+  })
+  if (grid) {
+    // React may reconcile the existing workspace list without replacing its container.
+    const refresh = () => {
+      if (cards.some(card => card.parentNode !== grid)) grid.append(...cards)
+    }
+    refresh()
+    const observer = new MutationObserver(refresh)
+    observer.observe(grid, {childList:true})
+    return () => {
+      observer.disconnect()
+      events.abort()
+      for (const card of cards) card.remove()
+    }
+  }
+  const shadow = host.shadowRoot || host.attachShadow({mode:'open'})
+  const css = element('link')
+  css.rel = 'stylesheet'
+  css.href = new URL('material.css', import.meta.url)
+  const summary = element('summary', '', 'DataOps 数据集与文档 · ' + items.length)
+  shadow.replaceChildren(css, element('details', 'sources', summary, element('div', 'sources-grid', ...cards)))
+  return () => { events.abort(); shadow.replaceChildren() }
+}
+
 export function mountMaterial(root, { detail }) {
   const events = new AbortController()
   const panel = element('section', 'material')

@@ -16,6 +16,7 @@ button:hover,select:hover{border-color:var(--brand)}
 .note{padding:10px 20px;background:var(--wash);color:var(--muted);font-size:13px;overflow-wrap:anywhere;border-radius:0 0 14px 14px;flex-wrap:wrap}
 .note .state{flex:1}
 .sign{text-decoration:none;background:var(--brand);color:white;white-space:nowrap}
+.sign+.sign{background:white;color:var(--brand)}
 .body{padding:18px 20px;min-width:0}
 .body:empty{display:none}
 @container (max-width:670px){
@@ -25,4 +26,5 @@ button:hover,select:hover{border-color:var(--brand)}
  select{flex:1}
  .body{padding:13px 9px}
  .note{padding:10px 13px;font-size:12px}
+ .note:has(.sign:not([hidden])) .state{flex-basis:100%}
 }
