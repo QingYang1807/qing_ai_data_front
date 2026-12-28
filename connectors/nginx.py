@@ -40,7 +40,7 @@ def locations(product, root, hsts):
         yield "        charset_types text/css application/javascript;"
         yield f"        {hsts}"
         # Only the standalone materials page embeds the same-origin authorization frame.
-        policy = CSP + (" frame-src 'self';" if name == "materials.html" else "")
+        policy = CSP + ("; frame-src 'self';" if name == "materials.html" else "")
         yield f'        add_header Content-Security-Policy "{policy}" always;'
         yield '        add_header X-Frame-Options "SAMEORIGIN" always;'
         yield '        add_header X-Content-Type-Options "nosniff" always;'

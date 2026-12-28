@@ -98,7 +98,10 @@ class NginxTests(unittest.TestCase):
                     self.assertEqual(len(assets), len(expected))
                     self.assertEqual({asset for asset, _ in assets}, expected)
                     for asset, content in assets:
-                        self.assertEqual("frame-src 'self';" in content, asset == "materials.html")
+                        header = next(line for line in content.splitlines() if 'Content-Security-Policy' in line)
+                        directives = [s.strip() for s in header.split('"')[1].split(';')]
+                        self.assertIn("object-src 'none'", directives)
+                        self.assertEqual("frame-src 'self'" in directives, asset == "materials.html")
                         path = root / product / "s/dataops" / asset
                         self.assertTrue((path if asset else path / "index.html").is_file())
                         self.assertIn(f"alias {path}{'' if asset else '/'};", content)
