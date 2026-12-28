@@ -1,6 +1,6 @@
 'use client';
 
-import { Blocks, ChevronRight } from 'lucide-react';
+import { Blocks, ChevronRight, Globe } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import type { Capability, Workspace } from './api';
@@ -62,6 +62,7 @@ export function FrequentTools({ workspace, usage, caps, tasks, working, choose }
     <section className="fx-frequent" aria-label="常用工具与应用">
       <header>
         <h2>常用工具与应用</h2>
+        <Link href="/atlas" style={{ marginLeft: 'auto' }}><Globe size={15} aria-hidden="true" /> 数据源地图</Link>
         <Link href={dashboardLink({ workspace: workspace.id, view: 'tools' })}>
           <Blocks size={15} aria-hidden="true" /> 全部工具 <ChevronRight size={14} aria-hidden="true" />
         </Link>

@@ -1,0 +1,2067 @@
+[
+  {
+    "id": "world-bank",
+    "name": "世界银行开放数据",
+    "publisher": "World Bank Open Data",
+    "description": "按经济体和年份比较人口、GDP、人均收入、贫困率和基础设施等发展指标。",
+    "tags": [
+      "世界发展指标",
+      "世行",
+      "WDI",
+      "国内生产总值",
+      "经济增长",
+      "poverty",
+      "population",
+      "GDP per capita"
+    ],
+    "topic": "综合目录",
+    "scope": "全球",
+    "url": "https://data.worldbank.org/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "Excel",
+      "JSON",
+      "API"
+    ],
+    "guide": "输入指标或代码，再选经济体和年份。指标页可下载表格，接口示例查询中国2023 年现价美元 GDP。",
+    "api": "https://api.worldbank.org/v2/country/CHN/indicator/NY.GDP.MKTP.CD?format=json&date=2023"
+  },
+  {
+    "id": "un-data",
+    "name": "联合国数据平台",
+    "publisher": "UN System Data Commons",
+    "description": "汇集联合国各机构的经济、社会、环境和发展统计，支持跨地区比较。",
+    "tags": [
+      "联合国统计",
+      "UNdata",
+      "可持续发展",
+      "人口",
+      "统计年鉴",
+      "国家概况"
+    ],
+    "topic": "综合目录",
+    "scope": "全球",
+    "url": "https://data.un.org/",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "选地区和统计变量，查看定义、原始发布机构和各年可用值。按原机构说明获取底表。"
+  },
+  {
+    "id": "un-sdg",
+    "name": "可持续发展目标数据库",
+    "publisher": "UN Statistics Division",
+    "description": "按目标编号、国家和年份拆分贫困、平等、教育、饮水和卫生指标。",
+    "tags": [
+      "SDG",
+      "联合国",
+      "可持续发展",
+      "性别",
+      "贫困",
+      "饮用水",
+      "gender"
+    ],
+    "topic": "综合目录",
+    "scope": "全球",
+    "url": "https://unstats.un.org/sdgs/dataportal/database",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "JSON",
+      "API"
+    ],
+    "guide": "从目标下展开指标和具体序列，按地区、年份筛选后下载。留意年龄和性别分组。",
+    "api": "https://unstats.un.org/sdgs/UNSDGAPIV5/swagger/index.html"
+  },
+  {
+    "id": "owid",
+    "name": "用数据看世界",
+    "publisher": "Our World in Data",
+    "description": "可下载的跨国历史序列和图表，涵盖寿命、能源、碳排放、战争和生活水平。",
+    "tags": [
+      "OWID",
+      "气候变化",
+      "健康",
+      "人口",
+      "历史数据",
+      "CO2",
+      "life expectancy"
+    ],
+    "topic": "综合目录",
+    "scope": "全球",
+    "url": "https://ourworldindata.org/data",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "JSON",
+      "API"
+    ],
+    "guide": "搜索英文主题，进入图表后选 Download 下载数值和元数据。转载前核对原始数据提供方的许可。",
+    "api": "https://docs.owid.io/projects/etl/api/chart-api/"
+  },
+  {
+    "id": "oecd",
+    "name": "经合组织统计库",
+    "publisher": "OECD Data Explorer",
+    "description": "成员及部分合作经济体的税收、工资、教育、生产率和经济景气指数。",
+    "tags": [
+      "经济合作与发展组织",
+      "宏观经济",
+      "税率",
+      "PISA",
+      "工资",
+      "失业",
+      "productivity"
+    ],
+    "topic": "综合目录",
+    "scope": "全球",
+    "url": "https://data-explorer.oecd.org/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "API"
+    ],
+    "guide": "展开主题表，选经济体、指标、单位和频率，再下载所选数据或复制接口查询。",
+    "api": "https://www.oecd.org/en/data/insights/data-explainers/2024/09/api.html"
+  },
+  {
+    "id": "eurostat",
+    "name": "欧盟统计局数据库",
+    "publisher": "Eurostat",
+    "description": "欧盟国家和地区的物价、人口、工业生产和劳动力统计，部分表细分到 NUTS 地区。",
+    "tags": [
+      "欧洲统计局",
+      "欧元区",
+      "HICP",
+      "通胀",
+      "就业",
+      "地区统计"
+    ],
+    "topic": "综合目录",
+    "scope": "欧洲",
+    "url": "https://ec.europa.eu/eurostat/databrowser/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "Excel",
+      "API"
+    ],
+    "guide": "按表号或英文词查找数据表，编辑维度后选下载。地区边界有版本差异。",
+    "api": "https://ec.europa.eu/eurostat/web/user-guides/data-browser/api-data-access/api-introduction"
+  },
+  {
+    "id": "eu-open",
+    "name": "欧洲开放数据门户",
+    "publisher": "data.europa.eu",
+    "description": "汇总欧洲公共部门发布的数据集，涉及交通、地籍、政务和环境监测等主题。",
+    "tags": [
+      "开放政府",
+      "公共数据",
+      "欧盟",
+      "open data",
+      "DCAT"
+    ],
+    "topic": "综合目录",
+    "scope": "欧洲",
+    "url": "https://data.europa.eu/en",
+    "access": "部分开放",
+    "formats": [
+      "网页",
+      "CSV",
+      "API"
+    ],
+    "guide": "用主题和国家筛选，在数据集的分发资源中找文件或服务。许可和可用格式由发布机构决定。",
+    "api": "https://data.europa.eu/api/hub/search/"
+  },
+  {
+    "id": "hdx",
+    "name": "人道主义数据交换平台",
+    "publisher": "OCHA HDX",
+    "description": "按国家、事件和组织汇总灾害、粮食安全、援助需求、人口迁移和行政边界。",
+    "tags": [
+      "联合国",
+      "难民",
+      "灾害",
+      "粮价",
+      "人道援助",
+      "冲突",
+      "humanitarian"
+    ],
+    "topic": "综合目录",
+    "scope": "全球",
+    "url": "https://data.humdata.org/en/",
+    "access": "部分开放",
+    "formats": [
+      "CSV",
+      "Excel",
+      "GeoJSON",
+      "API"
+    ],
+    "guide": "选国家或危机事件，打开数据集的资源列表。受限文件需按发布方流程申请。",
+    "api": "https://data.humdata.org/api/3/action/package_search?q=water&rows=1"
+  },
+  {
+    "id": "zenodo",
+    "name": "科研数据档案库",
+    "publisher": "Zenodo",
+    "description": "以 DOI 标识的研究数据、软件和论文附件，可按版本追溯原始研究材料。",
+    "tags": [
+      "开放科学",
+      "科研数据",
+      "数据集",
+      "DOI",
+      "CERN",
+      "research data"
+    ],
+    "topic": "综合目录",
+    "scope": "全球",
+    "url": "https://zenodo.org/",
+    "access": "部分开放",
+    "formats": [
+      "网页",
+      "JSON",
+      "API"
+    ],
+    "guide": "搜索课题，按资源类型 Dataset 筛选。查看版本、许可证与文件列表，受限文件须申请。",
+    "api": "https://developers.zenodo.org/"
+  },
+  {
+    "id": "imf",
+    "name": "国际货币基金组织数据",
+    "publisher": "IMF Data",
+    "description": "各经济体的通胀、汇率、财政收支、国际收支和世界经济展望预测。",
+    "tags": [
+      "国际货币基金",
+      "WEO",
+      "CPI",
+      "GDP",
+      "外汇储备",
+      "通货膨胀",
+      "债务",
+      "exchange rate"
+    ],
+    "topic": "经济金融",
+    "scope": "全球",
+    "url": "https://data.imf.org/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "Excel",
+      "API"
+    ],
+    "guide": "选择数据库和发布期，再选经济体、指标和年份。使用 WEO 时分开实际值和预测值。",
+    "api": "https://data.imf.org/en/Resource-Pages/IMF-API"
+  },
+  {
+    "id": "bis",
+    "name": "国际清算银行统计",
+    "publisher": "BIS",
+    "description": "跨境银行债权、不同部门信贷、央行利率和住宅价格的跨国序列。",
+    "tags": [
+      "银行",
+      "金融",
+      "房价",
+      "信贷",
+      "债务",
+      "利率",
+      "credit",
+      "property prices"
+    ],
+    "topic": "经济金融",
+    "scope": "全球",
+    "url": "https://data.bis.org/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "API"
+    ],
+    "guide": "选统计主题和口径，从表格下载，或用 SDMX 查询指定系列。核对币种和报告地。",
+    "api": "https://stats.bis.org/api-doc/v2/"
+  },
+  {
+    "id": "ecb",
+    "name": "欧洲央行数据门户",
+    "publisher": "European Central Bank",
+    "description": "欧元参考汇率、政策利率、货币供应和银行资产负债等日度或月度序列。",
+    "tags": [
+      "ECB",
+      "外汇",
+      "欧元",
+      "利率",
+      "EUR",
+      "汇率",
+      "forex"
+    ],
+    "topic": "经济金融",
+    "scope": "欧洲",
+    "url": "https://data.ecb.europa.eu/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "API"
+    ],
+    "guide": "输入货币代号或序列代码，设定日期区间后导出。汇率使用前先看报价方向。",
+    "api": "https://data.ecb.europa.eu/help/api/overview"
+  },
+  {
+    "id": "fred",
+    "name": "圣路易斯联储经济数据库",
+    "publisher": "FRED",
+    "description": "汇集美国和其他经济体的通胀、利率、债券收益率、就业和产出时间序列。",
+    "tags": [
+      "美联储",
+      "美债",
+      "国债",
+      "非农",
+      "CPI",
+      "GDP",
+      "宏观经济",
+      "利率",
+      "失业率"
+    ],
+    "topic": "经济金融",
+    "scope": "全球",
+    "url": "https://fred.stlouisfed.org/",
+    "access": "部分开放",
+    "formats": [
+      "CSV",
+      "Excel",
+      "API"
+    ],
+    "guide": "按系列代码或英文指标查找，图表页可直接下载。API 需申请密钥，部分第三方数据另有使用限制。",
+    "api": "https://fred.stlouisfed.org/docs/api/fred/"
+  },
+  {
+    "id": "wid",
+    "name": "世界不平等数据库",
+    "publisher": "World Inequality Database",
+    "description": "不同国家按收入和财富分位统计的份额、均值及其历史变化。",
+    "tags": [
+      "WID",
+      "贫富差距",
+      "收入分配",
+      "财富",
+      "基尼系数",
+      "inequality",
+      "top 1%"
+    ],
+    "topic": "经济金融",
+    "scope": "全球",
+    "url": "https://wid.world/data/",
+    "access": "开放",
+    "formats": [
+      "CSV"
+    ],
+    "guide": "选国家、人口分组、收入或财富定义，再下载序列。税前和税后收入需要分开比较。"
+  },
+  {
+    "id": "wb-markets",
+    "name": "全球大宗商品价格",
+    "publisher": "World Bank Pink Sheet",
+    "description": "国际原油、天然气、金属、化肥、粮食和农产品的月度与年度基准价格。",
+    "tags": [
+      "世界银行",
+      "大宗商品",
+      "油价",
+      "黄金",
+      "铜价",
+      "小麦",
+      "粮价",
+      "commodity",
+      "Brent"
+    ],
+    "topic": "经济金融",
+    "scope": "全球",
+    "url": "https://www.worldbank.org/en/research/commodity-markets",
+    "access": "开放",
+    "formats": [
+      "Excel"
+    ],
+    "guide": "在 Commodity Prices 中下载月度或年度历史工作簿。各列的计价单位和参考市场不同。"
+  },
+  {
+    "id": "comtrade",
+    "name": "联合国商品贸易数据库",
+    "publisher": "UN Comtrade",
+    "description": "按报告国、贸易伙伴、商品编码、流向和年月统计进出口金额及数量。",
+    "tags": [
+      "国际贸易",
+      "海关",
+      "出口",
+      "进口",
+      "进出口",
+      "双边贸易",
+      "HS编码",
+      "HS code",
+      "trade"
+    ],
+    "topic": "贸易企业",
+    "scope": "全球",
+    "url": "https://comtrade.un.org/en/",
+    "access": "部分开放",
+    "formats": [
+      "CSV",
+      "API"
+    ],
+    "guide": "按报告国、伙伴、商品和时期查询，接口示例为中国 2023 年出口总额。大批量查询有账户和额度限制。",
+    "api": "https://comtradeapi.un.org/public/v1/preview/C/A/HS?period=2023&reporterCode=156&cmdCode=TOTAL&flowCode=X&partnerCode=0"
+  },
+  {
+    "id": "wto",
+    "name": "世贸组织贸易统计",
+    "publisher": "WTO Stats",
+    "description": "跨国货物、商业服务贸易和关税指标，按经济体、产品组和年份拆分。",
+    "tags": [
+      "世界贸易组织",
+      "进出口",
+      "服务贸易",
+      "关税税率",
+      "tariff",
+      "trade"
+    ],
+    "topic": "贸易企业",
+    "scope": "全球",
+    "url": "https://stats.wto.org/",
+    "access": "部分开放",
+    "formats": [
+      "CSV",
+      "Excel",
+      "API"
+    ],
+    "guide": "先选指标，再选报告经济体、伙伴、产品和时期。开发者接口需按门户要求注册。",
+    "api": "https://apiportal.wto.org/"
+  },
+  {
+    "id": "unctad",
+    "name": "联合国贸发统计中心",
+    "publisher": "UNCTADstat",
+    "description": "按经济体统计外商直接投资、国际贸易、海运连通性和数字经济。",
+    "tags": [
+      "联合国贸发会议",
+      "FDI",
+      "外资",
+      "投资",
+      "航运",
+      "班轮",
+      "进出口"
+    ],
+    "topic": "贸易企业",
+    "scope": "全球",
+    "url": "https://unctadstat.unctad.org/datacentre/",
+    "access": "开放",
+    "formats": [
+      "CSV"
+    ],
+    "guide": "从主题树进入数据表，调整经济体与时间维度后下载。核对存量和当期流量的区别。"
+  },
+  {
+    "id": "gleif",
+    "name": "全球法人识别编码查询",
+    "publisher": "GLEIF",
+    "description": "通过法人名称或 LEI 查找注册地、法人状态和公开的母子公司关系。",
+    "tags": [
+      "企业信息",
+      "公司注册",
+      "法人实体",
+      "LEI",
+      "母公司",
+      "企业关系",
+      "legal entity"
+    ],
+    "topic": "贸易企业",
+    "scope": "全球",
+    "url": "https://search.gleif.org/",
+    "access": "开放",
+    "formats": [
+      "JSON",
+      "API"
+    ],
+    "guide": "按法定名称或 LEI 查询，再查看注册信息和关系记录。仅覆盖已分配 LEI 的主体。",
+    "api": "https://www.gleif.org/en/lei-data/gleif-api"
+  },
+  {
+    "id": "opencorporates",
+    "name": "跨国企业注册信息",
+    "publisher": "OpenCorporates",
+    "description": "按司法辖区、公司名称和注册编号汇集企业登记状态及原始登记机构线索。",
+    "tags": [
+      "公司查询",
+      "企业工商",
+      "企业信息",
+      "注册号",
+      "工商登记",
+      "company registry"
+    ],
+    "topic": "贸易企业",
+    "scope": "全球",
+    "url": "https://opencorporates.com/",
+    "access": "部分开放",
+    "formats": [
+      "网页",
+      "API"
+    ],
+    "guide": "输入公司名并限定注册地，回到当地登记机关核验。批量或商业使用需确认授权。",
+    "api": "https://api.opencorporates.com/documentation/API-Reference"
+  },
+  {
+    "id": "wb-enterprise",
+    "name": "世界银行企业调查",
+    "publisher": "World Bank Enterprise Surveys",
+    "description": "按经济体、行业和企业规模比较融资、营商环境、经营障碍和就业情况。",
+    "tags": [
+      "企业调研",
+      "营商环境",
+      "中小企业",
+      "信贷",
+      "问卷",
+      "WBES"
+    ],
+    "topic": "贸易企业",
+    "scope": "全球",
+    "url": "https://www.enterprisesurveys.org/en/data",
+    "access": "部分开放",
+    "formats": [
+      "网页",
+      "Excel"
+    ],
+    "guide": "用各经济体概览比较指标。需要企业级微观数据时，按调查轮次登录申请。"
+  },
+  {
+    "id": "wpp",
+    "name": "世界人口展望",
+    "publisher": "UN Population Division",
+    "description": "各国家和地区按年龄、性别和年份划分的历史人口估计及未来人口情景。",
+    "tags": [
+      "联合国",
+      "人口预测",
+      "老龄化",
+      "出生率",
+      "死亡率",
+      "总和生育率",
+      "WPP",
+      "population"
+    ],
+    "topic": "人口社会",
+    "scope": "全球",
+    "url": "https://population.un.org/wpp/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "Excel",
+      "API"
+    ],
+    "guide": "在下载区选择人口指标及年龄分组。预测期要注明所选情景和修订版本。",
+    "api": "https://population.un.org/dataportal/about/dataapi"
+  },
+  {
+    "id": "ilo",
+    "name": "国际劳工统计",
+    "publisher": "ILOSTAT",
+    "description": "各经济体的就业、失业、劳动参与率、工资和工时，部分序列细分年龄、行业和性别。",
+    "tags": [
+      "国际劳工组织",
+      "失业率",
+      "劳动力",
+      "薪酬",
+      "就业率",
+      "unemployment",
+      "wages"
+    ],
+    "topic": "人口社会",
+    "scope": "全球",
+    "url": "https://ilostat.ilo.org/data/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "API"
+    ],
+    "guide": "按指标或国家查表，批量下载可按指标代码获取。对比时区分模型估计值和各国上报值。",
+    "api": "https://rplumber.ilo.org/"
+  },
+  {
+    "id": "undp",
+    "name": "人类发展指数",
+    "publisher": "UNDP",
+    "description": "各国人类发展水平、性别发展、不平等调整后指数及教育和预期寿命分项。",
+    "tags": [
+      "联合国开发计划署",
+      "HDI",
+      "人均国民收入",
+      "教育年限",
+      "人类发展报告"
+    ],
+    "topic": "人口社会",
+    "scope": "全球",
+    "url": "https://hdr.undp.org/data-center/documentation-and-downloads",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "Excel"
+    ],
+    "guide": "选择所需统计表或完整历史序列，同一比较尽量采用同一版报告的回溯值。"
+  },
+  {
+    "id": "unhcr",
+    "name": "全球流离失所人口统计",
+    "publisher": "UNHCR",
+    "description": "按来源国、接收国和时期统计难民、寻求庇护者、境内流离失所者与无国籍人口。",
+    "tags": [
+      "移民",
+      "难民署",
+      "人道主义",
+      "人口迁移",
+      "庇护",
+      "refugees",
+      "displacement"
+    ],
+    "topic": "人口社会",
+    "scope": "全球",
+    "url": "https://www.unhcr.org/refugee-statistics/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "API"
+    ],
+    "guide": "打开数据下载页，区分来源地和庇护地后选人口类别。年末人数与年度新增申请量的口径不同。",
+    "api": "https://api.unhcr.org/docs/refugee-statistics.html"
+  },
+  {
+    "id": "unicef",
+    "name": "儿童与妇女发展数据",
+    "publisher": "UNICEF",
+    "description": "按国家、年龄和性别查看儿童营养、免疫接种、教育、饮水和保护等指标。",
+    "tags": [
+      "联合国儿童基金会",
+      "疫苗",
+      "营养不良",
+      "儿童死亡率",
+      "儿童健康",
+      "儿童入学率"
+    ],
+    "topic": "人口社会",
+    "scope": "全球",
+    "url": "https://data.unicef.org/resources/resource-type/datasets/",
+    "access": "开放",
+    "formats": [
+      "Excel",
+      "API"
+    ],
+    "guide": "按主题选择数据包，查看工作簿中的定义、调查年份和覆盖人群后再比较。",
+    "api": "https://data.unicef.org/sdmx-api-documentation/"
+  },
+  {
+    "id": "microdata",
+    "name": "全球调查微观数据库",
+    "publisher": "World Bank Microdata Library",
+    "description": "各国住户收支、劳动力、人口普查和企业调查的问卷、变量字典与匿名样本。",
+    "tags": [
+      "微观数据",
+      "抽样调查",
+      "家庭收入",
+      "消费",
+      "LSMS",
+      "household survey"
+    ],
+    "topic": "人口社会",
+    "scope": "全球",
+    "url": "https://microdata.worldbank.org/home",
+    "access": "部分开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "按国家或变量搜索调查轮次，先下载问卷和代码本。数据访问可能需要注册或研究申请。"
+  },
+  {
+    "id": "worldpop",
+    "name": "全球人口栅格",
+    "publisher": "WorldPop",
+    "description": "按国家、年份和空间网格提供人口分布估计，部分产品细分年龄与性别。",
+    "tags": [
+      "人口密度",
+      "空间人口",
+      "人口分布",
+      "栅格",
+      "GIS",
+      "population density"
+    ],
+    "topic": "人口社会",
+    "scope": "全球",
+    "url": "https://hub.worldpop.org/",
+    "access": "开放",
+    "formats": [
+      "GeoTIFF"
+    ],
+    "guide": "选人口产品、国家、年份和分辨率后下载。核对像元值表示人数还是密度，并注明模型版本。"
+  },
+  {
+    "id": "who",
+    "name": "世界卫生组织数据",
+    "publisher": "WHO",
+    "description": "按国家、年份和人口分组汇总预期寿命、死亡原因、疾病负担和卫生服务覆盖。",
+    "tags": [
+      "世卫组织",
+      "健康",
+      "卫生支出",
+      "死亡率",
+      "传染病",
+      "医疗资源",
+      "GHO",
+      "health"
+    ],
+    "topic": "医疗健康",
+    "scope": "全球",
+    "url": "https://data.who.int/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "API"
+    ],
+    "guide": "按名称查询指标，查看定义并下载国家序列。接口说明针对全球卫生观察站收录的指标。",
+    "api": "https://www.who.int/data/gho/info/gho-odata-api"
+  },
+  {
+    "id": "ihme",
+    "name": "全球疾病负担结果库",
+    "publisher": "IHME GBD",
+    "description": "按疾病、风险因素、地区、性别、年龄和年份查询死亡、患病率和伤残调整寿命年。",
+    "tags": [
+      "全球疾病负担研究",
+      "DALY",
+      "发病率",
+      "患病率",
+      "死亡率",
+      "疾病统计",
+      "GBD"
+    ],
+    "topic": "医疗健康",
+    "scope": "全球",
+    "url": "https://vizhub.healthdata.org/gbd-results/",
+    "access": "需注册",
+    "formats": [
+      "CSV"
+    ],
+    "guide": "选择研究版本、测量指标和数值类型后按提示登录导出。人数、粗率和年龄标化率分开使用。"
+  },
+  {
+    "id": "dhs",
+    "name": "人口与健康调查",
+    "publisher": "The DHS Program",
+    "description": "多国住户和个人层面的生育、妇幼健康、避孕、营养和医疗利用调查。",
+    "tags": [
+      "DHS",
+      "家庭调查",
+      "孕产妇",
+      "婴儿",
+      "生育",
+      "健康调查",
+      "demographics"
+    ],
+    "topic": "医疗健康",
+    "scope": "全球",
+    "url": "https://dhsprogram.com/data/",
+    "access": "部分开放",
+    "formats": [
+      "网页",
+      "API"
+    ],
+    "guide": "先按国家和调查年份查汇总指标。匿名微观数据需登记项目并按授权范围使用。",
+    "api": "https://api.dhsprogram.com/"
+  },
+  {
+    "id": "cancer",
+    "name": "全球癌症观察站",
+    "publisher": "IARC Cancer Today",
+    "description": "按国家、癌种、年龄及性别查看癌症新发与死亡负担的估计值。",
+    "tags": [
+      "国际癌症研究机构",
+      "GLOBOCAN",
+      "肿瘤",
+      "癌症发病率",
+      "癌症死亡率",
+      "cancer"
+    ],
+    "topic": "医疗健康",
+    "scope": "全球",
+    "url": "https://gco.iarc.who.int/today/",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "选择表格或地图，再指定癌症部位和人群。比较国家时核对人数与年龄标化率。"
+  },
+  {
+    "id": "clinical-trials",
+    "name": "全球临床试验登记",
+    "publisher": "ClinicalTrials.gov",
+    "description": "登记研究的编号、病种、研究阶段、招募状态、开展地点及已发布结果。",
+    "tags": [
+      "临床研究",
+      "药物",
+      "试验注册",
+      "NCT",
+      "clinical trials",
+      "招募"
+    ],
+    "topic": "医疗健康",
+    "scope": "全球",
+    "url": "https://clinicaltrials.gov/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "JSON",
+      "API"
+    ],
+    "guide": "输入病种或研究编号，通过地区和状态缩小范围。登记页是否已有结果需逐条确认。",
+    "api": "https://clinicaltrials.gov/data-api/api"
+  },
+  {
+    "id": "osm",
+    "name": "开放街道地图全量数据",
+    "publisher": "OpenStreetMap",
+    "description": "全球道路、建筑轮廓、商铺和公共设施等由社区维护的矢量地理要素。",
+    "tags": [
+      "OSM",
+      "道路网",
+      "POI",
+      "兴趣点",
+      "地图",
+      "建筑物",
+      "路网",
+      "矢量数据"
+    ],
+    "topic": "地理空间",
+    "scope": "全球",
+    "url": "https://planet.openstreetmap.org/",
+    "access": "开放",
+    "formats": [
+      "PBF",
+      "XML",
+      "API"
+    ],
+    "guide": "整库较大。查小区域时，按要素标签使用 Overpass 接口，使用数据时遵守 ODbL 许可。",
+    "api": "https://wiki.openstreetmap.org/wiki/Overpass_API"
+  },
+  {
+    "id": "geofabrik",
+    "name": "分地区地图数据下载",
+    "publisher": "Geofabrik",
+    "description": "从 OpenStreetMap 提取各洲、国家和部分省州的道路、土地利用、建筑和兴趣点。",
+    "tags": [
+      "OSM",
+      "路网",
+      "街道",
+      "POI",
+      "行政区划",
+      "矢量地图",
+      "Shapefile"
+    ],
+    "topic": "地理空间",
+    "scope": "全球",
+    "url": "https://download.geofabrik.de/",
+    "access": "开放",
+    "formats": [
+      "PBF",
+      "SHP"
+    ],
+    "guide": "按洲逐级进入国家或细分区域，下载 PBF 或可用的 Shapefile。后者通常只覆盖部分要素。"
+  },
+  {
+    "id": "natural-earth",
+    "name": "世界基础地理底图",
+    "publisher": "Natural Earth",
+    "description": "提供多种比例尺的国家边界、城市、河流、海岸线、地形和自然地理底图。",
+    "tags": [
+      "GIS",
+      "国界",
+      "行政区划",
+      "矢量地图",
+      "地形图",
+      "河流",
+      "世界地图",
+      "Shapefile"
+    ],
+    "topic": "地理空间",
+    "scope": "全球",
+    "url": "https://www.naturalearthdata.com/downloads/",
+    "access": "开放",
+    "formats": [
+      "SHP",
+      "GeoTIFF"
+    ],
+    "guide": "先选比例尺，再从人文或自然图层下载。边界已概化，适合宏观制图，不宜做精细测量。"
+  },
+  {
+    "id": "geonames",
+    "name": "全球地名数据库",
+    "publisher": "GeoNames",
+    "description": "地名、别名、经纬度、行政归属、人口及部分地区邮政编码。",
+    "tags": [
+      "城市",
+      "区县",
+      "地理编码",
+      "坐标",
+      "邮编",
+      "经纬度",
+      "postal codes",
+      "gazetteer"
+    ],
+    "topic": "地理空间",
+    "scope": "全球",
+    "url": "https://www.geonames.org/export/",
+    "access": "部分开放",
+    "formats": [
+      "TSV",
+      "XML",
+      "JSON",
+      "API"
+    ],
+    "guide": "整批下载可选国家文件或全球压缩包。在线查询需按服务说明注册用户名并遵守调用限额。",
+    "api": "https://www.geonames.org/export/web-services.html"
+  },
+  {
+    "id": "copernicus",
+    "name": "哨兵卫星数据空间",
+    "publisher": "Copernicus Data Space",
+    "description": "按观测范围、时间、云量和卫星任务搜索全球光学及雷达遥感影像。",
+    "tags": [
+      "Sentinel",
+      "卫星图片",
+      "遥感",
+      "哥白尼",
+      "地球观测",
+      "SAR",
+      "卫星影像"
+    ],
+    "topic": "地理空间",
+    "scope": "全球",
+    "url": "https://dataspace.copernicus.eu/",
+    "access": "部分开放",
+    "formats": [
+      "网页",
+      "API"
+    ],
+    "guide": "在浏览器地图框选区域并筛选时间及传感器。下载产品和调用部分接口需要登录。",
+    "api": "https://documentation.dataspace.copernicus.eu/APIs.html"
+  },
+  {
+    "id": "earthdata",
+    "name": "地球观测数据搜索",
+    "publisher": "NASA Earthdata",
+    "description": "按时间、空间与传感器检索地表温度、植被、降水、冰雪和海洋遥感产品。",
+    "tags": [
+      "美国宇航局",
+      "卫星影像",
+      "MODIS",
+      "Landsat",
+      "NDVI",
+      "遥感",
+      "降雨"
+    ],
+    "topic": "地理空间",
+    "scope": "全球",
+    "url": "https://search.earthdata.nasa.gov/",
+    "access": "部分开放",
+    "formats": [
+      "GeoTIFF",
+      "NetCDF",
+      "API"
+    ],
+    "guide": "从数据集进入影像颗粒清单，确认空间分辨率和处理级别。多数文件下载需 Earthdata Login。",
+    "api": "https://cmr.earthdata.nasa.gov/search/site/docs/search/api.html"
+  },
+  {
+    "id": "overture",
+    "name": "全球开放地图要素",
+    "publisher": "Overture Maps Foundation",
+    "description": "按版本发布建筑、道路、地点、行政区域和基础地理图层，适合空间查询。",
+    "tags": [
+      "建筑物",
+      "POI",
+      "商户",
+      "兴趣点",
+      "路网",
+      "地图",
+      "GeoParquet",
+      "places"
+    ],
+    "topic": "地理空间",
+    "scope": "全球",
+    "url": "https://docs.overturemaps.org/getting-data/",
+    "access": "开放",
+    "formats": [
+      "GeoParquet"
+    ],
+    "guide": "按发布版本和主题选分区，用支持空间过滤的工具截取范围。各图层的来源和许可可能不同。"
+  },
+  {
+    "id": "era5",
+    "name": "ERA5 逐小时再分析",
+    "publisher": "Copernicus Climate Change Service",
+    "description": "全球逐小时格点气温、风速、降水、气压和辐射的历史再分析数据。",
+    "tags": [
+      "气象",
+      "天气",
+      "历史气温",
+      "气候",
+      "降雨",
+      "ECMWF",
+      "reanalysis",
+      "temperature"
+    ],
+    "topic": "气候环境",
+    "scope": "全球",
+    "url": "https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels?tab=overview",
+    "access": "需注册",
+    "formats": [
+      "GRIB",
+      "NetCDF",
+      "API"
+    ],
+    "guide": "登录气候数据仓库并接受条款，选择变量、日期和经纬度范围。先用短时段确认单位和累计量定义。",
+    "api": "https://cds.climate.copernicus.eu/how-to-api"
+  },
+  {
+    "id": "open-meteo",
+    "name": "历史天气查询",
+    "publisher": "Open-Meteo",
+    "description": "按经纬度和起止日期获取逐小时或每日气温、降雨、湿度、风速及日照数据。",
+    "tags": [
+      "历史气象",
+      "天气预报",
+      "温度",
+      "最高气温",
+      "降水量",
+      "weather",
+      "rainfall"
+    ],
+    "topic": "气候环境",
+    "scope": "全球",
+    "url": "https://open-meteo.com/en/docs/historical-weather-api",
+    "access": "部分开放",
+    "formats": [
+      "CSV",
+      "JSON",
+      "API"
+    ],
+    "guide": "指定坐标、日期、时区和变量后复制生成的请求。历史数据来自模型再分析，商业使用请查订阅条件。",
+    "api": "https://open-meteo.com/en/docs"
+  },
+  {
+    "id": "openaq",
+    "name": "空气质量观测",
+    "publisher": "OpenAQ",
+    "description": "不同国家监测站的 PM2.5、PM10、二氧化氮和臭氧等污染物浓度时序。",
+    "tags": [
+      "空气污染",
+      "空气质量",
+      "雾霾",
+      "PM2.5",
+      "PM10",
+      "air quality",
+      "NO2"
+    ],
+    "topic": "气候环境",
+    "scope": "全球",
+    "url": "https://explore.openaq.org/",
+    "access": "部分开放",
+    "formats": [
+      "JSON",
+      "API",
+      "网页"
+    ],
+    "guide": "在地图选择站点，查看污染物、单位和时间覆盖。接口查询需申请密钥。",
+    "api": "https://docs.openaq.org/"
+  },
+  {
+    "id": "gbif",
+    "name": "全球生物多样性记录",
+    "publisher": "GBIF",
+    "description": "按物种、观察时间和采集位置检索生物标本和野外观测记录。",
+    "tags": [
+      "生态",
+      "动植物",
+      "生物分布",
+      "物种多样性",
+      "鸟类",
+      "biodiversity",
+      "species"
+    ],
+    "topic": "气候环境",
+    "scope": "全球",
+    "url": "https://www.gbif.org/occurrence/search",
+    "access": "部分开放",
+    "formats": [
+      "CSV",
+      "JSON",
+      "API"
+    ],
+    "guide": "按物种学名和地理范围筛选。批量下载需登录并引用生成的 DOI，部分坐标经过模糊处理。",
+    "api": "https://api.gbif.org/v1/occurrence/search?limit=1"
+  },
+  {
+    "id": "usgs-earthquakes",
+    "name": "全球地震目录",
+    "publisher": "USGS Earthquake Hazards Program",
+    "description": "按时间、经纬度、震级和震源深度查全球地震事件，附事件编号与定位信息。",
+    "tags": [
+      "地震",
+      "自然灾害",
+      "震中",
+      "震级",
+      "earthquake",
+      "seismic"
+    ],
+    "topic": "气候环境",
+    "scope": "全球",
+    "url": "https://earthquake.usgs.gov/earthquakes/search/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "GeoJSON",
+      "API"
+    ],
+    "guide": "指定日期、震级下限和地理范围，选择表格或 GeoJSON 下载。较大查询可按日期拆分。",
+    "api": "https://earthquake.usgs.gov/fdsnws/event/1/"
+  },
+  {
+    "id": "climate-watch",
+    "name": "各国温室气体排放",
+    "publisher": "Climate Watch",
+    "description": "按经济体、行业和气体区分历史温室气体排放，支持多种清单口径。",
+    "tags": [
+      "世界资源研究所",
+      "WRI",
+      "碳排放",
+      "二氧化碳",
+      "甲烷",
+      "GHG",
+      "CO2"
+    ],
+    "topic": "气候环境",
+    "scope": "全球",
+    "url": "https://www.climatewatchdata.org/ghg-emissions",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "选择数据源、国家、行业和气体，检查是否包括土地利用变化，再导出或比较序列。"
+  },
+  {
+    "id": "co2",
+    "name": "全球碳排放年度数据",
+    "publisher": "Our World in Data",
+    "description": "按国家和年份整理二氧化碳排放总量、人均排放、消费侧排放及历史累计排放。",
+    "tags": [
+      "碳排放",
+      "人均碳排放",
+      "温室气体",
+      "CO2",
+      "carbon emissions",
+      "OWID"
+    ],
+    "topic": "气候环境",
+    "scope": "全球",
+    "url": "https://github.com/owid/co2-data",
+    "access": "开放",
+    "formats": [
+      "CSV"
+    ],
+    "guide": "下载 owid-co2-data 表格和对应代码本。汇总时排除已聚合的大洲和收入组行。"
+  },
+  {
+    "id": "disaster",
+    "name": "全球灾害事件库",
+    "publisher": "EM-DAT",
+    "description": "按国家、日期和灾害类型记录洪水、干旱、风暴等事件及死亡、受灾人数和损失。",
+    "tags": [
+      "自然灾害",
+      "极端天气",
+      "经济损失",
+      "洪灾",
+      "台风",
+      "disasters"
+    ],
+    "topic": "气候环境",
+    "scope": "全球",
+    "url": "https://public.emdat.be/",
+    "access": "需注册",
+    "formats": [
+      "Excel"
+    ],
+    "guide": "注册后选择灾种、地区和时期导出。查阅事件纳入条件及商业使用条款，缺报损失不能计为零。"
+  },
+  {
+    "id": "iea",
+    "name": "国际能源署数据库",
+    "publisher": "IEA",
+    "description": "分经济体和能源品种的供需平衡、电力、石油、天然气、清洁能源和排放统计。",
+    "tags": [
+      "能源消费",
+      "能源结构",
+      "能源平衡表",
+      "新能源",
+      "电动车",
+      "石油",
+      "energy"
+    ],
+    "topic": "能源资源",
+    "scope": "全球",
+    "url": "https://www.iea.org/data-and-statistics",
+    "access": "部分开放",
+    "formats": [
+      "网页",
+      "CSV"
+    ],
+    "guide": "按燃料或主题查找 Data Explorer 和数据产品。部分可免费导出，完整版需订阅。"
+  },
+  {
+    "id": "ember",
+    "name": "全球电力数据",
+    "publisher": "Ember",
+    "description": "不同国家按发电来源拆分的月度和年度电量、电力需求、净进口及排放强度。",
+    "tags": [
+      "发电量",
+      "电力结构",
+      "风电",
+      "太阳能",
+      "光伏",
+      "用电量",
+      "煤电",
+      "electricity"
+    ],
+    "topic": "能源资源",
+    "scope": "全球",
+    "url": "https://ember-energy.org/data/",
+    "access": "部分开放",
+    "formats": [
+      "CSV",
+      "API"
+    ],
+    "guide": "选择年度或月度电力数据集下载。调用接口需查看密钥要求，月度国家覆盖可能更少。",
+    "api": "https://api.ember-energy.org/v1/docs"
+  },
+  {
+    "id": "irena",
+    "name": "可再生能源统计",
+    "publisher": "IRENASTAT",
+    "description": "分国家和技术的可再生能源装机容量、发电量等年度统计。",
+    "tags": [
+      "国际可再生能源署",
+      "风电",
+      "水电",
+      "光伏",
+      "太阳能",
+      "装机量",
+      "renewables"
+    ],
+    "topic": "能源资源",
+    "scope": "全球",
+    "url": "https://pxweb.irena.org/pxweb/en/IRENASTAT/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "Excel"
+    ],
+    "guide": "先选容量或发电量表，再选择国家、技术和年份。检查 MW 与 GWh 等单位。"
+  },
+  {
+    "id": "gem",
+    "name": "全球燃煤电厂追踪",
+    "publisher": "Global Energy Monitor",
+    "description": "按电厂与机组列出位置、装机容量、燃料类型、投产年份及建设运营状态。",
+    "tags": [
+      "煤电",
+      "火电",
+      "燃煤发电",
+      "发电厂",
+      "电厂坐标",
+      "coal plant",
+      "GEM"
+    ],
+    "topic": "能源资源",
+    "scope": "全球",
+    "url": "https://globalenergymonitor.org/projects/global-coal-plant-tracker/",
+    "access": "部分开放",
+    "formats": [
+      "网页",
+      "Excel"
+    ],
+    "guide": "从项目地图定位电厂，在数据下载区选相应发布版并按要求填写申请信息。"
+  },
+  {
+    "id": "energy",
+    "name": "各国能源结构与消费",
+    "publisher": "Our World in Data",
+    "description": "国家年度能源生产、一次能源消费、各能源占比和人均用能整理表。",
+    "tags": [
+      "能源消费",
+      "煤炭",
+      "石油",
+      "化石能源",
+      "核能",
+      "能源转型",
+      "OWID",
+      "energy mix"
+    ],
+    "topic": "能源资源",
+    "scope": "全球",
+    "url": "https://github.com/owid/energy-data",
+    "access": "开放",
+    "formats": [
+      "CSV"
+    ],
+    "guide": "选择 owid-energy-data 文件和字段说明。先核对计量单位及能源折算方法。"
+  },
+  {
+    "id": "faostat",
+    "name": "联合国粮农统计",
+    "publisher": "FAOSTAT",
+    "description": "分国家、品种和年份统计农作物产量、播种收获面积、畜牧、食品贸易和粮食平衡。",
+    "tags": [
+      "粮农组织",
+      "农业",
+      "农产品",
+      "粮食产量",
+      "粮价",
+      "水稻",
+      "小麦",
+      "玉米",
+      "农作物",
+      "food",
+      "agriculture"
+    ],
+    "topic": "农业食品",
+    "scope": "全球",
+    "url": "https://www.fao.org/faostat/en/",
+    "access": "开放",
+    "formats": [
+      "CSV"
+    ],
+    "guide": "从数据域选择生产、价格或贸易，再选国家、品种、指标和年份。区分总产量、面积和单产。"
+  },
+  {
+    "id": "aquastat",
+    "name": "全球水资源与灌溉",
+    "publisher": "FAO AQUASTAT",
+    "description": "各国可再生水资源、取水量、农业用水和灌溉面积等指标及国别资料。",
+    "tags": [
+      "缺水",
+      "灌溉",
+      "淡水资源",
+      "用水量",
+      "农业用水",
+      "water resources"
+    ],
+    "topic": "农业食品",
+    "scope": "全球",
+    "url": "https://www.fao.org/aquastat/en/",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "进入数据库按国家和指标查找。部分指标并非每年采集，需确认最近一次观测年份。"
+  },
+  {
+    "id": "openfoodfacts",
+    "name": "全球包装食品数据库",
+    "publisher": "Open Food Facts",
+    "description": "按条形码查询商品品牌、配料、营养元素、过敏原标记和包装信息。",
+    "tags": [
+      "超市",
+      "食品成分",
+      "商品条码",
+      "卡路里",
+      "营养标签",
+      "零售",
+      "barcode",
+      "nutrition"
+    ],
+    "topic": "农业食品",
+    "scope": "全球",
+    "url": "https://world.openfoodfacts.org/data",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "JSON",
+      "API"
+    ],
+    "guide": "可按条码查询或整库下载。社区录入的缺失字段需要回看标签，复用时留意数据库和图片许可。",
+    "api": "https://openfoodfacts.github.io/openfoodfacts-server/api/"
+  },
+  {
+    "id": "wfp",
+    "name": "各地市场食品价格",
+    "publisher": "WFP DataViz",
+    "description": "按国家、市场、商品和月份查看粮食及基础食品的价格变化。",
+    "tags": [
+      "世界粮食计划署",
+      "零售价格",
+      "粮价",
+      "面粉",
+      "大米",
+      "粮食安全",
+      "food prices"
+    ],
+    "topic": "农业食品",
+    "scope": "全球",
+    "url": "https://dataviz.vam.wfp.org/economic_explorer/prices",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "选择有监测数据的市场和商品，比较前确认币种、销售单位和零售或批发口径。"
+  },
+  {
+    "id": "fishstat",
+    "name": "全球渔业与水产统计",
+    "publisher": "FAO Fisheries and Aquaculture",
+    "description": "按国家、鱼种和年份统计捕捞、水产养殖和水产品贸易。",
+    "tags": [
+      "渔业",
+      "养殖",
+      "海鲜",
+      "水产产量",
+      "捕捞量",
+      "FishStat",
+      "fisheries"
+    ],
+    "topic": "农业食品",
+    "scope": "全球",
+    "url": "https://www.fao.org/fishery/statistics/en",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "在统计模块选捕捞或养殖数据库，按物种和地区查表。留意产量与产值的区别。"
+  },
+  {
+    "id": "airports",
+    "name": "全球机场与跑道名录",
+    "publisher": "OurAirports",
+    "description": "机场、直升机场、跑道和导航设施的坐标、类型、海拔与航空代码。",
+    "tags": [
+      "航空",
+      "机场代码",
+      "机场经纬度",
+      "跑道",
+      "IATA",
+      "ICAO",
+      "airport"
+    ],
+    "topic": "交通物流",
+    "scope": "全球",
+    "url": "https://ourairports.com/data/",
+    "access": "开放",
+    "formats": [
+      "CSV"
+    ],
+    "guide": "下载 airports.csv，再按机场标识与跑道文件关联。部分小型设施没有 IATA 代码。"
+  },
+  {
+    "id": "flight",
+    "name": "历史航线网络",
+    "publisher": "OpenFlights",
+    "description": "历史航线的出发机场、目的机场、航空公司和机型，以及机场和航空公司编码。",
+    "tags": [
+      "国际航班",
+      "航线",
+      "民航",
+      "航司",
+      "机场",
+      "airline",
+      "routes"
+    ],
+    "topic": "交通物流",
+    "scope": "全球",
+    "url": "https://openflights.org/data.php",
+    "access": "开放",
+    "formats": [
+      "CSV"
+    ],
+    "guide": "下载 routes.dat，并按编号关联机场表。航线表已停止更新，适合历史网络分析，无法查询实时班次。"
+  },
+  {
+    "id": "mobility",
+    "name": "公共交通时刻表目录",
+    "publisher": "Mobility Database",
+    "description": "汇集城市公交、地铁、铁路时刻表与部分实时交通信息的发布地址。",
+    "tags": [
+      "公交线路",
+      "站点",
+      "地铁",
+      "公交车",
+      "GTFS",
+      "GTFS-RT",
+      "public transit"
+    ],
+    "topic": "交通物流",
+    "scope": "全球",
+    "url": "https://mobilitydatabase.org/",
+    "access": "部分开放",
+    "formats": [
+      "GTFS",
+      "网页",
+      "API"
+    ],
+    "guide": "按城市和运营商找到数据源，再打开运营方的下载地址。确认供数周期、密钥要求和许可。",
+    "api": "https://mobilitydata.github.io/mobility-feed-api/SwaggerUI/index.html"
+  },
+  {
+    "id": "portwatch",
+    "name": "全球港口与海运监测",
+    "publisher": "IMF PortWatch",
+    "description": "基于船舶自动识别信号估算港口靠泊、航运量与重要海峡通行变化。",
+    "tags": [
+      "国际物流",
+      "海运贸易",
+      "船舶",
+      "集装箱",
+      "港口吞吐量",
+      "AIS",
+      "航道",
+      "shipping"
+    ],
+    "topic": "交通物流",
+    "scope": "全球",
+    "url": "https://portwatch.imf.org/",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "从地图选港口或航运要道，查看时序和数据说明。船舶活动推算值与海关申报金额口径不同。"
+  },
+  {
+    "id": "gft",
+    "name": "全球船舶与捕捞活动",
+    "publisher": "Global Fishing Watch",
+    "description": "按海域和时间查看船舶活动、疑似捕捞时长、港口访问和海上设施。",
+    "tags": [
+      "渔船",
+      "航迹",
+      "AIS",
+      "海运",
+      "船舶轨迹",
+      "海洋",
+      "渔业",
+      "船只",
+      "fishing"
+    ],
+    "topic": "交通物流",
+    "scope": "全球",
+    "url": "https://globalfishingwatch.org/datasets-and-code/",
+    "access": "部分开放",
+    "formats": [
+      "CSV",
+      "API"
+    ],
+    "guide": "选数据产品并查看空间粒度。部分下载或接口需要注册，观测受船舶信号覆盖影响。",
+    "api": "https://globalfishingwatch.org/our-apis/"
+  },
+  {
+    "id": "openalex",
+    "name": "全球学术成果索引",
+    "publisher": "OpenAlex",
+    "description": "按论文、作者、机构、学科和出版年检索文献与引用关系。",
+    "tags": [
+      "学术论文",
+      "被引次数",
+      "引用网络",
+      "大学",
+      "科研机构",
+      "文献",
+      "DOI",
+      "科研合作",
+      "citations"
+    ],
+    "topic": "科技教育",
+    "scope": "全球",
+    "url": "https://openalex.org/",
+    "access": "部分开放",
+    "formats": [
+      "JSON",
+      "API"
+    ],
+    "guide": "检索主题后按机构或年份筛选。接口示例返回一篇相关作品，批量调用先确认密钥和额度。",
+    "api": "https://api.openalex.org/works?search=climate&per_page=1"
+  },
+  {
+    "id": "crossref",
+    "name": "论文与出版元数据",
+    "publisher": "Crossref",
+    "description": "按 DOI 或标题查询出版物作者、期刊、日期、资助机构及可用的参考文献。",
+    "tags": [
+      "学术论文",
+      "期刊",
+      "文献检索",
+      "引文",
+      "DOI",
+      "出版物",
+      "metadata"
+    ],
+    "topic": "科技教育",
+    "scope": "全球",
+    "url": "https://search.crossref.org/",
+    "access": "开放",
+    "formats": [
+      "JSON",
+      "API"
+    ],
+    "guide": "输入标题或 DOI 核对条目，通过 REST 接口获取元数据。文献全文访问权由出版方决定。",
+    "api": "https://www.crossref.org/documentation/retrieve-metadata/rest-api/"
+  },
+  {
+    "id": "wipo",
+    "name": "知识产权统计中心",
+    "publisher": "WIPO",
+    "description": "按受理机构、来源地和年份统计专利、商标、工业品外观设计申请与授权。",
+    "tags": [
+      "世界知识产权组织",
+      "专利申请量",
+      "商标注册",
+      "发明专利",
+      "PCT",
+      "patent",
+      "trademark"
+    ],
+    "topic": "科技教育",
+    "scope": "全球",
+    "url": "https://www3.wipo.int/ipstats/",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "选择权利类型、指标、报告机关和年份。申请人来源国与受理局是两种不同维度。"
+  },
+  {
+    "id": "patents",
+    "name": "全球专利检索",
+    "publisher": "Google Patents",
+    "description": "按技术关键词、申请人、公开号和分类号检索专利文献、同族和引用信息。",
+    "tags": [
+      "专利",
+      "专利全文",
+      "发明人",
+      "专利权人",
+      "企业研发",
+      "CPC",
+      "IPC",
+      "patents"
+    ],
+    "topic": "科技教育",
+    "scope": "全球",
+    "url": "https://patents.google.com/",
+    "access": "开放",
+    "formats": [
+      "网页",
+      "CSV"
+    ],
+    "guide": "用英文关键词或公开号搜索，限制日期和专利局后导出结果。正式权利状态需查受理机关登记。"
+  },
+  {
+    "id": "uis",
+    "name": "全球教育统计",
+    "publisher": "UNESCO UIS",
+    "description": "各国入学、毕业、失学、教师和教育经费等统计，可按教育阶段或性别细分。",
+    "tags": [
+      "联合国教科文组织",
+      "入学率",
+      "识字率",
+      "教育投入",
+      "学校",
+      "教育水平",
+      "education"
+    ],
+    "topic": "科技教育",
+    "scope": "全球",
+    "url": "https://databrowser.uis.unesco.org/",
+    "access": "开放",
+    "formats": [
+      "CSV"
+    ],
+    "guide": "从教育主题选择指标、地区和年份，检查对应教育阶段和分母后导出。"
+  },
+  {
+    "id": "arxiv",
+    "name": "学术预印本检索",
+    "publisher": "arXiv",
+    "description": "按学科、作者、标题和时间检索数学、物理、计算机等领域的预印本及版本。",
+    "tags": [
+      "学术论文",
+      "预印本",
+      "人工智能",
+      "机器学习",
+      "计算机科学",
+      "paper",
+      "preprint"
+    ],
+    "topic": "科技教育",
+    "scope": "全球",
+    "url": "https://arxiv.org/search/",
+    "access": "开放",
+    "formats": [
+      "XML",
+      "API",
+      "网页"
+    ],
+    "guide": "按关键词和分类查找论文，接口返回 Atom 格式元数据。预印本可能尚未通过同行评审。",
+    "api": "https://info.arxiv.org/help/api/index.html"
+  },
+  {
+    "id": "hf",
+    "name": "机器学习数据集中心",
+    "publisher": "Hugging Face",
+    "description": "按任务、语言、模态和许可检索图像、文本、语音、指令微调与模型评测数据。",
+    "tags": [
+      "大模型",
+      "人工智能",
+      "训练集",
+      "语料库",
+      "中文语料",
+      "数据集",
+      "多模态",
+      "LLM",
+      "benchmark",
+      "NLP"
+    ],
+    "topic": "互联网与AI",
+    "scope": "全球",
+    "url": "https://huggingface.co/datasets",
+    "access": "部分开放",
+    "formats": [
+      "Parquet",
+      "JSON",
+      "CSV",
+      "API"
+    ],
+    "guide": "筛选任务与语言，先看数据卡、样本和许可证。受限数据需提交访问申请。",
+    "api": "https://huggingface.co/docs/hub/en/api"
+  },
+  {
+    "id": "kaggle",
+    "name": "社区数据集与竞赛",
+    "publisher": "Kaggle",
+    "description": "搜索表格、图像、业务分析案例和机器学习比赛数据，查看字段和配套代码。",
+    "tags": [
+      "训练数据",
+      "样本数据",
+      "电商",
+      "分类",
+      "回归",
+      "竞赛",
+      "机器学习",
+      "datasets"
+    ],
+    "topic": "互联网与AI",
+    "scope": "全球",
+    "url": "https://www.kaggle.com/datasets",
+    "access": "部分开放",
+    "formats": [
+      "CSV",
+      "API",
+      "网页"
+    ],
+    "guide": "按主题或文件类型筛选，在数据卡中查看样本和授权。部分下载需登录或接受比赛规则。",
+    "api": "https://www.kaggle.com/docs/api"
+  },
+  {
+    "id": "commoncrawl",
+    "name": "全球网页归档",
+    "publisher": "Common Crawl",
+    "description": "按抓取批次查询网址索引及网页原始记录、正文文本和元数据。",
+    "tags": [
+      "网页语料",
+      "互联网档案",
+      "爬虫",
+      "大模型",
+      "训练文本",
+      "网页快照",
+      "web corpus",
+      "WARC"
+    ],
+    "topic": "互联网与AI",
+    "scope": "全球",
+    "url": "https://commoncrawl.org/get-started",
+    "access": "开放",
+    "formats": [
+      "WARC",
+      "WET",
+      "API"
+    ],
+    "guide": "先按域名查询索引，再按文件路径与偏移量读取片段。使用网页内容前确认来源许可。",
+    "api": "https://index.commoncrawl.org/"
+  },
+  {
+    "id": "gdelt",
+    "name": "全球新闻与事件监测",
+    "publisher": "GDELT Project",
+    "description": "从多语种媒体报道中提取事件、地点、人物、机构和情绪相关信号。",
+    "tags": [
+      "新闻舆情",
+      "国际关系",
+      "地缘政治",
+      "媒体监测",
+      "新闻事件",
+      "新闻语料",
+      "情感分析",
+      "news"
+    ],
+    "topic": "互联网与AI",
+    "scope": "全球",
+    "url": "https://blog.gdeltproject.org/data-tools/",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "从 Data & Tools 查看当前可用的新闻索引和历史数据入口。分析事件数量前处理重复报道并核对服务状态。"
+  },
+  {
+    "id": "wikimedia",
+    "name": "维基百科语料与访问统计",
+    "publisher": "Wikimedia",
+    "description": "按语言和快照批次下载百科条目、修订记录，也可查询页面浏览量。",
+    "tags": [
+      "维基百科",
+      "百科语料",
+      "Wikipedia",
+      "网页流量",
+      "浏览量",
+      "页面访问量",
+      "pageviews"
+    ],
+    "topic": "互联网与AI",
+    "scope": "全球",
+    "url": "https://dumps.wikimedia.org/",
+    "access": "开放",
+    "formats": [
+      "XML",
+      "JSON",
+      "API"
+    ],
+    "guide": "按项目和日期选下载文件。查流量时在分析接口指定语言、条目和日期，注意区分请求类型。",
+    "api": "https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/"
+  },
+  {
+    "id": "itu",
+    "name": "全球通信与互联网统计",
+    "publisher": "ITU",
+    "description": "各国互联网普及率、移动通信订阅、宽带接入和数字鸿沟统计。",
+    "tags": [
+      "国际电信联盟",
+      "网民",
+      "移动电话",
+      "上网率",
+      "宽带",
+      "5G",
+      "ICT",
+      "internet users"
+    ],
+    "topic": "互联网与AI",
+    "scope": "全球",
+    "url": "https://www.itu.int/itu-d/sites/statistics/",
+    "access": "部分开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "从统计页进入 DataHub 按国家和指标查表。订阅数可能高于实际用户数。"
+  },
+  {
+    "id": "gharchive",
+    "name": "GitHub 公开事件档案",
+    "publisher": "GH Archive",
+    "description": "按小时归档公开仓库的关注、提交、议题和合并请求等开发者事件。",
+    "tags": [
+      "开源项目",
+      "代码仓库",
+      "开发者",
+      "GitHub star",
+      "开源趋势",
+      "Pull Request"
+    ],
+    "topic": "互联网与AI",
+    "scope": "全球",
+    "url": "https://www.gharchive.org/",
+    "access": "开放",
+    "formats": [
+      "JSON"
+    ],
+    "guide": "按 UTC 日期和小时下载压缩事件流，按仓库与事件类型筛选。事件累计量与当前星标存量有差异。"
+  },
+  {
+    "id": "wikidata",
+    "name": "维基数据知识图谱",
+    "publisher": "Wikidata",
+    "description": "跨语言实体、别名、属性、关系及外部识别码，可按语义条件组合查询。",
+    "tags": [
+      "知识库",
+      "实体关系",
+      "知识图谱",
+      "结构化数据",
+      "RDF",
+      "SPARQL",
+      "knowledge graph"
+    ],
+    "topic": "互联网与AI",
+    "scope": "全球",
+    "url": "https://www.wikidata.org/wiki/Wikidata:Database_download",
+    "access": "开放",
+    "formats": [
+      "JSON",
+      "RDF",
+      "API"
+    ],
+    "guide": "从数据转储页选择版本，少量查询可在 SPARQL 服务直接运行示例并导出。",
+    "api": "https://query.wikidata.org/"
+  },
+  {
+    "id": "statsbomb",
+    "name": "足球比赛事件数据",
+    "publisher": "StatsBomb Open Data",
+    "description": "部分公开赛事的比赛、阵容、射门、传球、位置和事件时间信息。",
+    "tags": [
+      "体育",
+      "足球",
+      "世界杯",
+      "进球",
+      "球员",
+      "比赛数据",
+      "football",
+      "soccer",
+      "xG"
+    ],
+    "topic": "文化体育",
+    "scope": "全球",
+    "url": "https://github.com/hudl/open-data",
+    "access": "开放",
+    "formats": [
+      "JSON"
+    ],
+    "guide": "先读比赛目录，按赛事和赛季找到比赛编号，再读取事件与阵容。发布分析时遵守署名要求。"
+  },
+  {
+    "id": "imdb",
+    "name": "影视条目与评分",
+    "publisher": "IMDb",
+    "description": "电影、剧集、演职员、上映年份、类型、用户评分及投票数的关联表。",
+    "tags": [
+      "电影",
+      "影视",
+      "电影评分",
+      "演员",
+      "导演",
+      "电视剧",
+      "电影数据",
+      "ratings",
+      "movies"
+    ],
+    "topic": "文化体育",
+    "scope": "全球",
+    "url": "https://data.imdb.com/non-commercial-datasets/",
+    "access": "部分开放",
+    "formats": [
+      "TSV"
+    ],
+    "guide": "下载压缩表格，用 tconst 关联影片基础信息与评分。此下载入口限非商业用途并受使用条件约束。"
+  },
+  {
+    "id": "musicbrainz",
+    "name": "全球音乐元数据",
+    "publisher": "MusicBrainz",
+    "description": "音乐人、专辑、曲目、发行版本、厂牌及其关联的结构化目录。",
+    "tags": [
+      "歌手",
+      "音乐目录",
+      "唱片",
+      "专辑",
+      "歌曲信息",
+      "ISRC",
+      "music metadata"
+    ],
+    "topic": "文化体育",
+    "scope": "全球",
+    "url": "https://musicbrainz.org/doc/MusicBrainz_Database/Download",
+    "access": "开放",
+    "formats": [
+      "JSON",
+      "XML",
+      "API"
+    ],
+    "guide": "通过实体编号查询，或下载数据库转储。这里只提供唱片和录音元数据，不含音频。",
+    "api": "https://musicbrainz.org/doc/MusicBrainz_API"
+  },
+  {
+    "id": "openlibrary",
+    "name": "开放图书目录",
+    "publisher": "Open Library",
+    "description": "以作品、版本和作者为单位整理 ISBN、出版日期、出版社和语言。",
+    "tags": [
+      "图书",
+      "书籍",
+      "书目",
+      "作者",
+      "ISBN",
+      "出版",
+      "图书馆",
+      "books"
+    ],
+    "topic": "文化体育",
+    "scope": "全球",
+    "url": "https://openlibrary.org/developers/dumps",
+    "access": "开放",
+    "formats": [
+      "JSON",
+      "API"
+    ],
+    "guide": "少量查询按 ISBN 或标题调用接口。需要大批量书目时下载对应月份的索引文件。",
+    "api": "https://openlibrary.org/developers/api"
+  },
+  {
+    "id": "europeana",
+    "name": "欧洲数字文化遗产",
+    "publisher": "Europeana",
+    "description": "聚合欧洲博物馆、档案馆和图书馆的艺术品、历史照片、报刊与手稿目录。",
+    "tags": [
+      "文化遗产",
+      "博物馆",
+      "档案",
+      "艺术作品",
+      "老照片",
+      "美术",
+      "历史资料",
+      "heritage"
+    ],
+    "topic": "文化体育",
+    "scope": "欧洲",
+    "url": "https://www.europeana.eu/en/",
+    "access": "部分开放",
+    "formats": [
+      "网页",
+      "API"
+    ],
+    "guide": "按年代、馆藏和可复用条件筛选，再到原机构核对作品权利标记。API 访问需按要求申请密钥。",
+    "api": "https://apis.europeana.eu/"
+  },
+  {
+    "id": "dataset-search",
+    "name": "跨站数据集搜索",
+    "publisher": "Google Dataset Search",
+    "description": "跨网站检索公开描述的数据集，定位原始提供方、数据名称和收录页面。",
+    "tags": [
+      "谷歌数据集",
+      "数据搜索",
+      "公开数据",
+      "数据集检索",
+      "开放数据",
+      "datasets"
+    ],
+    "topic": "综合目录",
+    "scope": "全球",
+    "url": "https://datasetsearch.research.google.com/",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "用主题、地点和时间组合搜索，优先尝试中英文别名。点击原始来源确认下载权限、版本和授权条件。"
+  }
+]

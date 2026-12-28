@@ -17,7 +17,7 @@ test('the alias hands page requests to the session host without losing the deep 
   const dashboard = rules.find(rule => rule.source === '/dashboard' && rule.has?.some(c => c.type === 'host'));
   assert.equal(dashboard?.destination, primary + '/dashboard', 'avoid empty wildcards on Vercel');
   const search = '?view=video&workspace=w&video=v&tab=' + encodeURIComponent('笔记');
-  for (const page of ['/', '/dashboard', '/dashboard/dataset/example', '/subtitles', '/login', '/welcome']) {
+  for (const page of ['/', '/dashboard', '/dashboard/dataset/example', '/subtitles', '/atlas', '/login', '/welcome']) {
     const result = await visit(alias + page + search);
     assert.equal(result.status, 307, page);
     const destination = page === '/' ? '/dashboard' : page === '/welcome' ? '/login' : page;
@@ -27,7 +27,7 @@ test('the alias hands page requests to the session host without losing the deep 
 
 test('keep primary and preview page routing unchanged and leave API and static resources alone', async () => {
   for (const origin of [primary, 'http://localhost:5000', 'https://dataopsXqingyangXai', 'https://dataops.qingyang.ai.example.org']) {
-    for (const page of ['/?view=video', '/welcome', '/login', '/dashboard?view=video', '/subtitles']) {
+    for (const page of ['/?view=video', '/welcome', '/login', '/dashboard?view=video', '/subtitles', '/atlas']) {
       assert.equal((await visit(origin + page)).headers.get('location'), null, origin + page);
     }
   }

@@ -115,6 +115,14 @@ const groups: { name: string; tools: Tool[] }[] = [
     name: '采集与导入',
     tools: [
       {
+        view: 'tools',
+        href: '/atlas',
+        icon: Globe,
+        title: '全球数据源地图',
+        action: '按国家、领域和获取方式查找数据源，预览并下载世界发展指标',
+        aliases: '找数据 开放数据 数据门户 世界银行 API 统计数据 跨库检索 atlas',
+      },
+      {
         view: 'spider',
         icon: Radar,
         action: '描述采集需求，分析站点、生成规则、试采并上架爬虫商店',

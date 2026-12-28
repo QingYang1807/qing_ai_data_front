@@ -7,7 +7,7 @@
     "dev": "next dev -p 5000",
     "build": "next build --webpack",
     "start": "next start",
-    "lint": "eslint app src/components/workspace",
+    "lint": "eslint app src/components/workspace src/components/atlas",
     "type-check": "tsc --noEmit",
     "check": "npm run type-check && npm run lint",
     "prebuild": "node scripts/subtitle-model.mjs",

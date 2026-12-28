@@ -18,6 +18,7 @@ const nextConfig = {
       ['/dashboard', '/dashboard'],
       ['/dashboard/:path+', '/dashboard/:path+'],
       ['/subtitles', '/subtitles'],
+      ['/atlas', '/atlas'],
     ];
     return [
       ...aliasPages.map(([source, target]) => ({

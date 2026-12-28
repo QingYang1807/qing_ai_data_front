@@ -1,0 +1,1982 @@
+[
+  {
+    "id": "cn-nbs",
+    "name": "国家数据",
+    "publisher": "国家统计局",
+    "description": "按月、季、年查询全国和各省统计表，涵盖 GDP、物价、就业与消费。",
+    "tags": [
+      "国内生产总值",
+      "CPI",
+      "PPI",
+      "GDP",
+      "失业率",
+      "社会消费品零售总额",
+      "人均收入",
+      "人口",
+      "NBS",
+      "国家统计局",
+      "国家数据",
+      "中国统计局"
+    ],
+    "topic": "综合目录",
+    "scope": "CN",
+    "url": "https://data.stats.gov.cn/",
+    "access": "开放",
+    "formats": [
+      "网页",
+      "Excel"
+    ],
+    "guide": "先选地区和频率，再展开指标树。导出时保留计量单位和指标解释。"
+  },
+  {
+    "id": "cn-yearbook",
+    "name": "中国统计年鉴",
+    "publisher": "国家统计局",
+    "description": "历年人口、产业、财政和城市建设统计表，可按地区做长期比较。",
+    "tags": [
+      "年鉴",
+      "省份",
+      "历史数据",
+      "统计表",
+      "yearbook",
+      "宏观"
+    ],
+    "topic": "综合目录",
+    "scope": "CN",
+    "url": "https://www.stats.gov.cn/sj/ndsj/",
+    "access": "开放",
+    "formats": [
+      "网页",
+      "Excel"
+    ],
+    "guide": "打开对应年份的年鉴，按章节定位表名。比较多年数据前先读章节说明。"
+  },
+  {
+    "id": "cn-census",
+    "name": "全国普查资料",
+    "publisher": "国家统计局",
+    "description": "历次人口、经济和农业普查汇总表，含人口年龄构成、家庭户和行业单位数。",
+    "tags": [
+      "七普",
+      "人口普查",
+      "老龄化",
+      "生育率",
+      "经济普查",
+      "农业普查",
+      "census"
+    ],
+    "topic": "人口社会",
+    "scope": "CN",
+    "url": "https://www.stats.gov.cn/sj/pcsj/",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "先选普查类型及届次，再按卷找表。普查时点和年度常住人口口径有差别。"
+  },
+  {
+    "id": "cn-house-prices",
+    "name": "70 城房价与月度数据发布",
+    "publisher": "国家统计局",
+    "description": "70 个大中城市新房和二手住宅销售价格指数，以及全国房地产开发投资统计。",
+    "tags": [
+      "房价",
+      "楼市",
+      "房地产",
+      "二手房",
+      "新建商品住宅",
+      "70城",
+      "house-price",
+      "房屋"
+    ],
+    "topic": "经济金融",
+    "scope": "CN",
+    "url": "https://www.stats.gov.cn/sj/zxfb/",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "检索“住宅销售价格”并选择月份。表内为同比和环比指数，不能直接当作每平方米成交价。"
+  },
+  {
+    "id": "cn-pbc",
+    "name": "央行金融统计",
+    "publisher": "中国人民银行",
+    "description": "社会融资规模、货币供应量和金融机构人民币存贷款余额等时间序列。",
+    "tags": [
+      "社融",
+      "信贷",
+      "货币政策",
+      "M0",
+      "M1",
+      "M2",
+      "PBOC",
+      "央行"
+    ],
+    "topic": "经济金融",
+    "scope": "CN",
+    "url": "https://www.pbc.gov.cn/diaochatongjisi/116219/116319/index.html",
+    "access": "开放",
+    "formats": [
+      "网页",
+      "Excel"
+    ],
+    "guide": "按年份打开社会融资规模或货币统计概览，区分当月增量和月末存量。"
+  },
+  {
+    "id": "cn-safe",
+    "name": "外汇与国际收支统计",
+    "publisher": "国家外汇管理局",
+    "description": "国际收支平衡表、外汇储备、银行结售汇、外债与人民币汇率中间价。",
+    "tags": [
+      "人民币",
+      "外汇",
+      "汇率",
+      "储备",
+      "美元",
+      "跨境",
+      "贸易",
+      "顺差",
+      "SAFE",
+      "BOP",
+      "FX"
+    ],
+    "topic": "经济金融",
+    "scope": "CN",
+    "url": "https://www.safe.gov.cn/safe/tjsj1/index.html",
+    "access": "开放",
+    "formats": [
+      "网页",
+      "Excel"
+    ],
+    "guide": "选统计主题和报告期，下载相应附表。核对币种、金额单位和修订时间。"
+  },
+  {
+    "id": "cn-chinabond",
+    "name": "中债收益率曲线",
+    "publisher": "中央结算公司",
+    "description": "国债、商业银行金融债和中短期票据的历史收益率，覆盖多个期限。",
+    "tags": [
+      "债券",
+      "中国国债",
+      "十年期",
+      "利率",
+      "债市",
+      "ChinaBond",
+      "yield"
+    ],
+    "topic": "经济金融",
+    "scope": "CN",
+    "url": "https://yield.chinabond.com.cn/cbweb-cbrc-web/cbrc/showHistory",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "选择曲线、起止日期与期限，按交易日查询。比较债券时保持评级和期限一致。"
+  },
+  {
+    "id": "cn-sse",
+    "name": "沪市股票日成交概况",
+    "publisher": "上海证券交易所",
+    "description": "按交易日查看沪市股票成交金额、成交量、市值等汇总指标。",
+    "tags": [
+      "沪市",
+      "A股",
+      "科创板",
+      "市值",
+      "换手率",
+      "股票",
+      "上交所",
+      "SSE"
+    ],
+    "topic": "经济金融",
+    "scope": "CN",
+    "url": "https://www.sse.com.cn/market/stockdata/overview/day/",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "在日度概况选择交易日期，按板块查看成交统计。逐笔行情需另查交易所授权。"
+  },
+  {
+    "id": "cn-szse",
+    "name": "深市市场统计",
+    "publisher": "深圳证券交易所",
+    "description": "深市股票、基金、债券和期权的成交统计，以及行业与融资融券数据。",
+    "tags": [
+      "深交所",
+      "深市",
+      "深圳",
+      "创业板",
+      "A股",
+      "ETF",
+      "LOF",
+      "融资融券",
+      "股票",
+      "SZSE"
+    ],
+    "topic": "经济金融",
+    "scope": "CN",
+    "url": "https://www.szse.cn/market/overview/index.html",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "沿市场数据栏目进入品种和周期，需要 ETF 份额时打开基金规模栏目。"
+  },
+  {
+    "id": "cn-cninfo",
+    "name": "巨潮资讯公告检索",
+    "publisher": "深证信",
+    "description": "按上市公司和时间检索年报、季报、招股书、重大事项公告与财务报表。",
+    "tags": [
+      "上市公司",
+      "年报",
+      "财报",
+      "季报",
+      "营收",
+      "利润",
+      "股东",
+      "IPO",
+      "A股",
+      "CNINFO",
+      "公司公告",
+      "上市企业",
+      "证券"
+    ],
+    "topic": "贸易企业",
+    "scope": "CN",
+    "url": "https://www.cninfo.com.cn/new/commonUrl/pageOfSearch?url=disclosure/list/search",
+    "access": "开放",
+    "formats": [
+      "网页",
+      "PDF"
+    ],
+    "guide": "用证券代码筛选公告类别，下载原文。财务分析优先核对更正公告与合并报表。"
+  },
+  {
+    "id": "cn-customs",
+    "name": "海关进出口统计服务",
+    "publisher": "海关总署",
+    "description": "进出口货物按商品编码、贸易伙伴、贸易方式和省份汇总，支持申请特定统计表。",
+    "tags": [
+      "进出口",
+      "出口",
+      "进口",
+      "外贸",
+      "海关",
+      "HS",
+      "海关编码",
+      "国别",
+      "贸易额",
+      "customs",
+      "中国海关",
+      "海关总署"
+    ],
+    "topic": "贸易企业",
+    "scope": "CN",
+    "url": "https://online.customs.gov.cn/static/pages/guides/002029004002/002029004002.html",
+    "access": "部分开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "按办事指南进入公众自助查询，选月份和商品编码。公开表未覆盖的维度可按指南申请。"
+  },
+  {
+    "id": "cn-qcc",
+    "name": "企查查工商信息",
+    "publisher": "企查查",
+    "description": "查企业注册状态、统一社会信用代码、股东、对外投资及经营风险线索。",
+    "tags": [
+      "工商",
+      "股权",
+      "融资",
+      "关联公司",
+      "企业查询",
+      "法人",
+      "公司信息",
+      "QCC"
+    ],
+    "topic": "贸易企业",
+    "scope": "CN",
+    "url": "https://www.qcc.com/",
+    "access": "部分开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "按公司全称或信用代码匹配主体。部分详情、导出和批量服务需单独授权或付费。"
+  },
+  {
+    "id": "cn-miit",
+    "name": "工业和信息化运行统计",
+    "publisher": "工业和信息化部",
+    "description": "通信业、电子信息制造业、软件业和互联网企业的业务收入与运行情况。",
+    "tags": [
+      "工信部",
+      "行业",
+      "产业",
+      "5G",
+      "电信",
+      "芯片",
+      "软件收入",
+      "智能手机",
+      "MIIT"
+    ],
+    "topic": "贸易企业",
+    "scope": "CN",
+    "url": "https://www.miit.gov.cn/gxsj/tjfx/index.html",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "先在统计分析中选行业，再打开对应月份的运行通报，注意累计值的起止月份。"
+  },
+  {
+    "id": "cn-baidu",
+    "name": "百度指数",
+    "publisher": "百度",
+    "description": "关键词在百度的搜索热度、地域分布及相关需求，可对比品牌关注度。",
+    "tags": [
+      "搜索",
+      "趋势",
+      "舆情",
+      "品牌",
+      "关键词",
+      "用户画像",
+      "热度",
+      "Baidu"
+    ],
+    "topic": "互联网与AI",
+    "scope": "CN",
+    "url": "https://index.baidu.com/v2/index.html",
+    "access": "需注册",
+    "formats": [
+      "网页"
+    ],
+    "guide": "登录后添加对比词并设定地域和时间。指数为平台加权指标，部分词或功能收费。"
+  },
+  {
+    "id": "cn-douyin",
+    "name": "巨量算数",
+    "publisher": "巨量引擎",
+    "description": "查看抖音关键词、行业话题和内容消费趋势，比较品牌或品类关注度。",
+    "tags": [
+      "抖音",
+      "短视频",
+      "巨量指数",
+      "热点",
+      "电商",
+      "社媒",
+      "内容营销",
+      "Douyin"
+    ],
+    "topic": "互联网与AI",
+    "scope": "CN",
+    "url": "https://trendinsight.oceanengine.com/",
+    "access": "部分开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "进入指数类工具选择关键词与周期，部分功能需登录。指数不能换算成实际销量。"
+  },
+  {
+    "id": "cn-taobao",
+    "name": "淘宝生意参谋",
+    "publisher": "淘宝",
+    "description": "面向获授权商家的店铺访客、商品转化、成交和流量来源分析。",
+    "tags": [
+      "淘宝",
+      "天猫",
+      "电商",
+      "消费",
+      "GMV",
+      "转化率",
+      "店铺",
+      "订单",
+      "销量",
+      "Taobao"
+    ],
+    "topic": "互联网与AI",
+    "scope": "CN",
+    "url": "https://sycm.taobao.com/",
+    "access": "需注册",
+    "formats": [
+      "网页"
+    ],
+    "guide": "用商家账户登录后选择店铺、商品和日期。行业对标等功能按订购权限开放。"
+  },
+  {
+    "id": "cn-boxoffice",
+    "name": "猫眼实时票房",
+    "publisher": "猫眼专业版",
+    "description": "院线电影的票房、排片、场次和上座表现，可按日期比较影片。",
+    "tags": [
+      "电影",
+      "票房",
+      "影院",
+      "上座率",
+      "排片",
+      "影视",
+      "box-office"
+    ],
+    "topic": "文化体育",
+    "scope": "CN",
+    "url": "https://piaofang.maoyan.com/dashboard",
+    "access": "部分开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "在票房看板切换日期与影片，先确认是否含服务费。部分历史明细有访问限制。"
+  },
+  {
+    "id": "cn-jobs",
+    "name": "大学生招聘职位库",
+    "publisher": "国家大学生就业服务平台",
+    "description": "按城市、行业、学历和公司性质筛选校招全职、兼职与实习岗位。",
+    "tags": [
+      "招聘",
+      "求职",
+      "职位",
+      "应届生",
+      "实习",
+      "就业",
+      "岗位",
+      "校招",
+      "jobs"
+    ],
+    "topic": "人口社会",
+    "scope": "CN",
+    "url": "https://www.ncss.cn/student/jobs/index.html",
+    "access": "部分开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "输入岗位名称并选择地区，查看用人单位和申请要求。投递需登录，平台样本仅覆盖已发布职位。"
+  },
+  {
+    "id": "cn-transport",
+    "name": "交通运输统计数据",
+    "publisher": "交通运输部",
+    "description": "各月公路水路货运量、港口吞吐量、城市客运、铁路、民航和邮政统计。",
+    "tags": [
+      "交通",
+      "物流",
+      "机场",
+      "港口",
+      "集装箱",
+      "快递",
+      "铁路",
+      "客运量",
+      "货运量",
+      "MOT"
+    ],
+    "topic": "交通物流",
+    "scope": "CN",
+    "url": "https://www.mot.gov.cn/shuju/",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "从统计数据选择运输方式和月份，比较附表时先区分单月和年内累计。"
+  },
+  {
+    "id": "cn-nea",
+    "name": "电力与能源数据发布",
+    "publisher": "国家能源局",
+    "description": "按月发布全社会用电量、发电装机容量、电力交易及充电设施数据。",
+    "tags": [
+      "用电量",
+      "太阳能",
+      "光伏",
+      "风电",
+      "充电桩",
+      "新能源",
+      "装机容量",
+      "NEA"
+    ],
+    "topic": "能源资源",
+    "scope": "CN",
+    "url": "https://www.nea.gov.cn/xwfb/index.htm",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "在新闻发布中找“全国电力统计数据”或“全社会用电量”，查看分行业和分电源明细。"
+  },
+  {
+    "id": "cn-air",
+    "name": "中国生态环境状况公报",
+    "publisher": "生态环境部",
+    "description": "年度空气质量、水环境、海洋、土壤与生态状况，以及重点区域变化。",
+    "tags": [
+      "空气污染",
+      "PM2.5",
+      "空气质量",
+      "水质",
+      "排放",
+      "生态",
+      "环保",
+      "MEE"
+    ],
+    "topic": "气候环境",
+    "scope": "CN",
+    "url": "https://www.mee.gov.cn/hjzl/sthjzk/zghjzkgb/",
+    "access": "开放",
+    "formats": [
+      "网页",
+      "PDF"
+    ],
+    "guide": "按年度下载公报，查空气或水质章节。跨年比较时核对监测站和断面范围。"
+  },
+  {
+    "id": "cn-weather",
+    "name": "中国气象数据网",
+    "publisher": "国家气象信息中心",
+    "description": "地面气象观测、降水和气温等历史站点记录，另有格点及气象产品。",
+    "tags": [
+      "历史天气",
+      "降雨",
+      "日照",
+      "风速",
+      "温度",
+      "降水",
+      "气候",
+      "气象站",
+      "CMA",
+      "weather"
+    ],
+    "topic": "气候环境",
+    "scope": "CN",
+    "url": "https://data.cma.cn/",
+    "access": "需注册",
+    "formats": [
+      "网页"
+    ],
+    "guide": "按地面观测或资料名称搜索，核对站号和时间分辨率。下载通常需实名注册或申请。"
+  },
+  {
+    "id": "cn-land",
+    "name": "国家地球系统科学数据中心",
+    "publisher": "国家地球系统科学数据中心",
+    "description": "区域土地覆盖、植被、水文、冰川和环境变化等空间数据集。",
+    "tags": [
+      "遥感",
+      "土地利用",
+      "栅格",
+      "水文",
+      "地图",
+      "GIS",
+      "地理",
+      "地表覆盖",
+      "geodata"
+    ],
+    "topic": "地理空间",
+    "scope": "CN",
+    "url": "https://www.geodata.cn/",
+    "access": "部分开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "按区域和主题检索，先查看坐标系、分辨率和年份。按条目要求下载、申请或引用。"
+  },
+  {
+    "id": "cn-science",
+    "name": "科学数据银行",
+    "publisher": "ScienceDB",
+    "description": "按论文、作者或 DOI 查找研究数据、实验附表及代码等配套材料。",
+    "tags": [
+      "科研",
+      "论文",
+      "开放科学",
+      "实验数据",
+      "DOI",
+      "研究",
+      "学术",
+      "数据论文"
+    ],
+    "topic": "科技教育",
+    "scope": "CN",
+    "url": "https://www.scidb.cn/",
+    "access": "部分开放",
+    "formats": [
+      "网页",
+      "API"
+    ],
+    "guide": "打开数据集页面查看版本、许可和附件。受限或暂缓发布的数据需遵循作者的访问条件。",
+    "api": "https://www.scidb.cn/help?p=open_api"
+  },
+  {
+    "id": "cn-hospital",
+    "name": "医疗保障统计",
+    "publisher": "国家医疗保障局",
+    "description": "全国基本医保参保、基金收入与支出、待遇享受和医疗费用等汇总数据。",
+    "tags": [
+      "医保",
+      "医疗费用",
+      "基金",
+      "医疗保险",
+      "参保人数",
+      "药品",
+      "NHSA"
+    ],
+    "topic": "医疗健康",
+    "scope": "CN",
+    "url": "https://www.nhsa.gov.cn/col/col7/index.html",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "在统计数据中选择月度运行情况或年度统计公报，区分职工医保与居民医保。"
+  },
+  {
+    "id": "cn-agri",
+    "name": "农业农村数据日历",
+    "publisher": "农业农村部",
+    "description": "农产品批发价格指数、鲜活农产品价格及生猪、粮油等市场动态。",
+    "tags": [
+      "猪肉",
+      "蔬菜",
+      "粮食",
+      "生猪",
+      "批发市场",
+      "价格",
+      "菜篮子",
+      "农业",
+      "农产品"
+    ],
+    "topic": "农业食品",
+    "scope": "CN",
+    "url": "https://www.moa.gov.cn/sj/",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "用日历选日期，打开价格或供需信息。注意批发价、集贸市场价与零售价的区别。"
+  },
+  {
+    "id": "cn-beijing",
+    "name": "北京公共数据开放平台",
+    "publisher": "北京市政府",
+    "description": "路侧车位、定点医疗机构、药品目录、农产品价格和中标公告等市区两级数据。",
+    "tags": [
+      "北京",
+      "政务",
+      "招投标",
+      "医疗",
+      "停车位",
+      "车位",
+      "POI",
+      "Beijing"
+    ],
+    "topic": "综合目录",
+    "scope": "CN",
+    "url": "https://data.beijing.gov.cn/",
+    "access": "部分开放",
+    "formats": [
+      "网页",
+      "API"
+    ],
+    "guide": "从开放公共数据检索主题，查看字段与更新频率。接口和授权运营数据按平台要求申请。"
+  },
+  {
+    "id": "cn-shenzhen",
+    "name": "深圳政府数据开放平台",
+    "publisher": "深圳市政府",
+    "description": "按市级部门和行政区检索交通、教育、城市服务与企业相关数据集。",
+    "tags": [
+      "深圳",
+      "广东",
+      "政务",
+      "学校",
+      "交通",
+      "城市",
+      "数据接口",
+      "Shenzhen"
+    ],
+    "topic": "综合目录",
+    "scope": "CN",
+    "url": "https://opendata.sz.gov.cn/",
+    "access": "部分开放",
+    "formats": [
+      "网页",
+      "API"
+    ],
+    "guide": "可从数据集或数据接口进入，按所属部门筛选。调用前检查授权方式和访问限额。",
+    "api": "https://opendata.sz.gov.cn/application/develop/toDevelopperCenter"
+  },
+  {
+    "id": "cn-zhejiang",
+    "name": "浙江数据开放平台",
+    "publisher": "浙江省政府",
+    "description": "按市县与省级部门检索公共服务、市场监管和交通类开放数据。",
+    "tags": [
+      "浙江",
+      "杭州",
+      "宁波",
+      "温州",
+      "政务",
+      "公共服务",
+      "Zhejiang"
+    ],
+    "topic": "综合目录",
+    "scope": "CN",
+    "url": "https://data.zj.gov.cn/",
+    "access": "部分开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "选择地区和主题后查阅数据目录，核对开放方式与申请条件。"
+  },
+  {
+    "id": "us-catalog",
+    "name": "美国开放数据目录",
+    "publisher": "Data.gov",
+    "description": "联邦与州政府发布的公共数据，可查车辆注册、地理、能源及城市服务。",
+    "tags": [
+      "美国",
+      "政府数据",
+      "电动车",
+      "能源",
+      "交通",
+      "气候",
+      "United-States",
+      "USA"
+    ],
+    "topic": "综合目录",
+    "scope": "US",
+    "url": "https://catalog.data.gov/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "JSON",
+      "网页"
+    ],
+    "guide": "输入英文关键词或框选地图区域，再按发布机构和格式筛选，进入数据详情查看资源链接。"
+  },
+  {
+    "id": "us-sec",
+    "name": "美国上市公司申报数据",
+    "publisher": "SEC EDGAR",
+    "description": "按公司 CIK 检索历史申报清单、年报与季报编号，并关联结构化财务指标。",
+    "tags": [
+      "美股",
+      "年报",
+      "季报",
+      "财报",
+      "资产负债表",
+      "营收",
+      "上市公司",
+      "10-K",
+      "10-Q",
+      "XBRL",
+      "SEC"
+    ],
+    "topic": "贸易企业",
+    "scope": "US",
+    "url": "https://data.sec.gov/",
+    "access": "开放",
+    "formats": [
+      "JSON",
+      "API"
+    ],
+    "guide": "示例返回苹果公司申报记录，替换为十位 CIK 可查其他公司。批量访问请遵循 SEC 公平使用要求。",
+    "api": "https://data.sec.gov/submissions/CIK0000320193.json"
+  },
+  {
+    "id": "us-spending",
+    "name": "美国联邦支出与合同",
+    "publisher": "USAspending",
+    "description": "联邦合同、补助及其他公共资金流向，可按受款方、州、机构和财年筛选。",
+    "tags": [
+      "美国",
+      "政府采购",
+      "补助",
+      "招标",
+      "合同",
+      "财政",
+      "预算",
+      "federal",
+      "spending"
+    ],
+    "topic": "经济金融",
+    "scope": "US",
+    "url": "https://www.usaspending.gov/search",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "API",
+      "JSON"
+    ],
+    "guide": "进入高级搜索设定财政年度和奖励类型，打开明细下载表。区分合同承诺额与实际支出。",
+    "api": "https://api.usaspending.gov/docs/endpoints"
+  },
+  {
+    "id": "ca-ca",
+    "name": "加拿大开放政府数据",
+    "publisher": "Open Government Canada",
+    "description": "联邦部门和地方发布的地理、环境、自然资源与社会经济数据。",
+    "tags": [
+      "加拿大",
+      "环境",
+      "地图",
+      "公共服务",
+      "Canada",
+      "government"
+    ],
+    "topic": "综合目录",
+    "scope": "CA",
+    "url": "https://open.canada.ca/data/en/dataset",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "API",
+      "网页"
+    ],
+    "guide": "用英语或法语检索，按组织和资源格式筛选。接口可查目录，原始文件从资源页获取。",
+    "api": "https://open.canada.ca/en/access-our-application-programming-interface-api"
+  },
+  {
+    "id": "mx-banxico",
+    "name": "墨西哥经济信息系统",
+    "publisher": "Banco de México",
+    "description": "墨西哥比索汇率、利率、货币金融指标和国际收支时间序列。",
+    "tags": [
+      "墨西哥",
+      "央行",
+      "汇率",
+      "比索",
+      "利率",
+      "Banxico",
+      "SIE"
+    ],
+    "topic": "经济金融",
+    "scope": "MX",
+    "url": "https://www.banxico.org.mx/SieInternet/",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "在 SIE 按主题展开指标表，选择日期区间并核对日均或期末值。"
+  },
+  {
+    "id": "do-do",
+    "name": "多米尼加开放数据",
+    "publisher": "Datos Abiertos RD",
+    "description": "加勒比地区多米尼加共和国各部门的公共开支、卫生与行政服务数据。",
+    "tags": [
+      "加勒比",
+      "多米尼加",
+      "预算",
+      "卫生",
+      "República-Dominicana"
+    ],
+    "topic": "综合目录",
+    "scope": "DO",
+    "url": "https://datos.gob.do/dataset",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "网页"
+    ],
+    "guide": "用西语关键词搜索，按发布机构和文件格式缩小范围，再查资源下载项。"
+  },
+  {
+    "id": "br-dados",
+    "name": "巴西开放数据目录",
+    "publisher": "Dados.gov.br",
+    "description": "巴西公共部门发布的教育、人口、卫生、社会福利及农业相关数据集。",
+    "tags": [
+      "巴西",
+      "Brasil",
+      "政府",
+      "教育",
+      "农业",
+      "巴西利亚"
+    ],
+    "topic": "综合目录",
+    "scope": "BR",
+    "url": "https://dados.gov.br/dados/conjuntos-dados",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "API",
+      "网页"
+    ],
+    "guide": "用葡语搜索并选择发布机构，核对资源更新时间。目录接口的调用条件见文档。",
+    "api": "https://dados.gov.br/swagger-ui/index.html"
+  },
+  {
+    "id": "br-bcb",
+    "name": "巴西央行开放数据",
+    "publisher": "Banco Central do Brasil",
+    "description": "可按系列查巴西雷亚尔汇率、信贷、政策利率及支付系统统计。",
+    "tags": [
+      "巴西",
+      "央行",
+      "利率",
+      "支付",
+      "Pix",
+      "Selic",
+      "BCB",
+      "汇率"
+    ],
+    "topic": "经济金融",
+    "scope": "BR",
+    "url": "https://dadosabertos.bcb.gov.br/dataset",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "JSON",
+      "API"
+    ],
+    "guide": "检索 Selic 或 Pix，进入数据集查看下载项和服务接口说明，按日期取数。",
+    "api": "https://api.bcb.gov.br/dados/serie/bcdata.sgs.11/dados/ultimos/5?formato=json"
+  },
+  {
+    "id": "ar-indec",
+    "name": "阿根廷统计与调查数据",
+    "publisher": "INDEC",
+    "description": "查人口普查、家庭调查、贫困、就业和物价统计，含可公开使用的调查资料。",
+    "tags": [
+      "阿根廷",
+      "家庭",
+      "支出",
+      "贫困",
+      "失业",
+      "人口",
+      "Argentina",
+      "EPH"
+    ],
+    "topic": "人口社会",
+    "scope": "AR",
+    "url": "https://www.indec.gob.ar/indec/web/Institucional-Indec-BasesDeDatos",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "在 Estadísticas 中选主题和调查期。使用住户调查时同时核对变量说明及样本权重。"
+  },
+  {
+    "id": "cl-bde",
+    "name": "智利统计数据库",
+    "publisher": "Banco Central de Chile",
+    "description": "智利宏观经济时间序列，含国民账户、汇率、金融市场与外贸指标。",
+    "tags": [
+      "智利",
+      "比索",
+      "央行",
+      "GDP",
+      "汇率",
+      "物价",
+      "Chile",
+      "BDE"
+    ],
+    "topic": "经济金融",
+    "scope": "CL",
+    "url": "https://si3.bcentral.cl/siete",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "在 BDE 中选择指标系列和时间范围，核对名义值、实际值及季节调整口径。"
+  },
+  {
+    "id": "pe-pe",
+    "name": "秘鲁开放数据目录",
+    "publisher": "Datos Abiertos Perú",
+    "description": "秘鲁部委、地区及市政府的教育、医疗服务与公共行政数据。",
+    "tags": [
+      "秘鲁",
+      "利马",
+      "医疗",
+      "教育",
+      "公共服务",
+      "Perú"
+    ],
+    "topic": "综合目录",
+    "scope": "PE",
+    "url": "https://www.datosabiertos.gob.pe/search",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "网页"
+    ],
+    "guide": "选机构或主题，查看数据字典和下载资源。以西语地区名检索地方记录。"
+  },
+  {
+    "id": "pe-bcrp",
+    "name": "秘鲁央行统计序列",
+    "publisher": "BCRP",
+    "description": "按频率查询秘鲁物价、汇率、货币信贷、产出与外贸数据。",
+    "tags": [
+      "秘鲁",
+      "索尔",
+      "汇率",
+      "GDP",
+      "央行",
+      "金融",
+      "BCRPData"
+    ],
+    "topic": "经济金融",
+    "scope": "PE",
+    "url": "https://estadisticas.bcrp.gob.pe/estadisticas/series/",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "在系列列表中选择频率和指标代码，勾选时间区间生成表格。"
+  },
+  {
+    "id": "gb-gb",
+    "name": "英国官方统计数据集",
+    "publisher": "ONS",
+    "description": "英国家庭收入、劳动市场、人口普查、通胀和地区经济等官方统计表。",
+    "tags": [
+      "英国",
+      "人口",
+      "就业",
+      "通胀",
+      "失业",
+      "工资",
+      "GDP",
+      "UK",
+      "ONS",
+      "census"
+    ],
+    "topic": "综合目录",
+    "scope": "GB",
+    "url": "https://www.ons.gov.uk/search?filter=datasets",
+    "access": "开放",
+    "formats": [
+      "Excel",
+      "CSV",
+      "网页"
+    ],
+    "guide": "输入英文指标名称，保留 Datasets 类型，选择发布版本并查看工作簿与勘误。"
+  },
+  {
+    "id": "gb-companies-house",
+    "name": "英国公司注册查询",
+    "publisher": "Companies House",
+    "description": "按公司名称或编号查注册状态、申报历史、年度账目和重要控制人信息。",
+    "tags": [
+      "英国",
+      "工商",
+      "企业",
+      "股东",
+      "财报",
+      "注册公司",
+      "company",
+      "register"
+    ],
+    "topic": "贸易企业",
+    "scope": "GB",
+    "url": "https://find-and-update.company-information.service.gov.uk/",
+    "access": "开放",
+    "formats": [
+      "网页",
+      "PDF",
+      "JSON",
+      "API"
+    ],
+    "guide": "进入企业档案查看 Filing history，按申报日期打开文件。程序访问需申请密钥。",
+    "api": "https://developer.company-information.service.gov.uk/"
+  },
+  {
+    "id": "gb-property-sales",
+    "name": "英格兰与威尔士房产成交价",
+    "publisher": "HM Land Registry",
+    "description": "按成交日期、邮编、房屋类型查询住宅成交价格，提供年度批次与月度更新。",
+    "tags": [
+      "英国",
+      "房价",
+      "二手房",
+      "房地产",
+      "伦敦",
+      "房屋",
+      "成交价",
+      "Price-Paid-Data"
+    ],
+    "topic": "经济金融",
+    "scope": "GB",
+    "url": "https://www.gov.uk/government/statistical-data-sets/price-paid-data-downloads",
+    "access": "开放",
+    "formats": [
+      "CSV"
+    ],
+    "guide": "选择完整年度或增量 CSV。先读新增、删除和更正标志，覆盖范围限英格兰和威尔士。"
+  },
+  {
+    "id": "fr-fr",
+    "name": "法国公共数据目录",
+    "publisher": "data.gouv.fr",
+    "description": "法国企业名录、不动产交易、行政区划、交通及政府服务数据。",
+    "tags": [
+      "法国",
+      "巴黎",
+      "房价",
+      "企业",
+      "法国公司",
+      "地图",
+      "SIRENE",
+      "DVF",
+      "France"
+    ],
+    "topic": "综合目录",
+    "scope": "FR",
+    "url": "https://www.data.gouv.fr/datasets/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "JSON",
+      "API"
+    ],
+    "guide": "用 SIRENE 找企业，或用 DVF 找房产成交，按发布机构筛选并下载资源。",
+    "api": "https://www.data.gouv.fr/api/1/"
+  },
+  {
+    "id": "de-de",
+    "name": "德国联邦统计库",
+    "publisher": "Destatis GENESIS",
+    "description": "德国人口、工业生产、外贸、价格和就业等官方时间序列。",
+    "tags": [
+      "德国",
+      "进出口",
+      "价格",
+      "人口",
+      "工业",
+      "就业",
+      "Germany",
+      "GENESIS"
+    ],
+    "topic": "综合目录",
+    "scope": "DE",
+    "url": "https://www-genesis.destatis.de/datenbank/online/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "Excel",
+      "网页"
+    ],
+    "guide": "按表号或德语关键词检索，选择年份、地区和指标。大表先缩小变量范围再导出。"
+  },
+  {
+    "id": "es-ine",
+    "name": "西班牙国家统计库",
+    "publisher": "INEbase",
+    "description": "西班牙人口、旅游住宿、就业、价格和经济调查统计。",
+    "tags": [
+      "西班牙",
+      "旅游",
+      "人口",
+      "失业",
+      "物价",
+      "Spain",
+      "INE"
+    ],
+    "topic": "综合目录",
+    "scope": "ES",
+    "url": "https://www.ine.es/dyngs/INEbase/en/listaoperaciones.htm",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "网页"
+    ],
+    "guide": "从主题或字母索引进入调查表，选择自治区与年份再下载。"
+  },
+  {
+    "id": "it-it",
+    "name": "意大利公共数据目录",
+    "publisher": "dati.gov.it",
+    "description": "意大利中央与地方开放资料，覆盖地理、文化遗产、公共行政和交通。",
+    "tags": [
+      "意大利",
+      "罗马",
+      "文化",
+      "交通",
+      "城市",
+      "Italy",
+      "geodati"
+    ],
+    "topic": "综合目录",
+    "scope": "IT",
+    "url": "https://www.dati.gov.it/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "网页"
+    ],
+    "guide": "从 Il catalogo 进入目录，输入意大利语关键词并按地区或发布机构筛选资源。"
+  },
+  {
+    "id": "pt-pt",
+    "name": "葡萄牙开放数据",
+    "publisher": "dados.gov.pt",
+    "description": "市政及国家机构发布的公共服务、交通、环境和地理资料。",
+    "tags": [
+      "葡萄牙",
+      "里斯本",
+      "交通",
+      "市政",
+      "Portugal"
+    ],
+    "topic": "综合目录",
+    "scope": "PT",
+    "url": "https://dados.gov.pt/pt/datasets/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "JSON",
+      "API"
+    ],
+    "guide": "进入 Conjuntos de Dados，选择组织与主题，查阅资源格式及使用许可。",
+    "api": "https://dados.gov.pt/api/1/"
+  },
+  {
+    "id": "nl-nl",
+    "name": "荷兰官方统计表",
+    "publisher": "CBS StatLine",
+    "description": "荷兰人口、住房、价格、企业和区域经济的多维统计表。",
+    "tags": [
+      "荷兰",
+      "住房",
+      "人口",
+      "经济",
+      "Amsterdam",
+      "Netherlands",
+      "CBS",
+      "OData"
+    ],
+    "topic": "综合目录",
+    "scope": "NL",
+    "url": "https://opendata.cbs.nl/statline/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "API",
+      "网页"
+    ],
+    "guide": "搜索表名并筛选城市、时间和指标。程序查询按开放数据文档使用表号。",
+    "api": "https://www.cbs.nl/en-gb/our-services/open-data"
+  },
+  {
+    "id": "no-no",
+    "name": "挪威统计银行",
+    "publisher": "Statistics Norway",
+    "description": "挪威分地区人口、工资、能源生产、渔业和产业统计。",
+    "tags": [
+      "挪威",
+      "北欧",
+      "工资",
+      "渔业",
+      "石油",
+      "天然气",
+      "Norway",
+      "SSB"
+    ],
+    "topic": "综合目录",
+    "scope": "NO",
+    "url": "https://www.ssb.no/en/statbank",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "API",
+      "网页"
+    ],
+    "guide": "按表号或英文关键词搜索，选变量与时间后导出。接口可按表的维度提取。",
+    "api": "https://www.ssb.no/en/api"
+  },
+  {
+    "id": "fi-fi",
+    "name": "芬兰统计数据库",
+    "publisher": "Statistics Finland",
+    "description": "芬兰市镇人口、迁移、教育、住房、碳排放与经济统计。",
+    "tags": [
+      "芬兰",
+      "北欧",
+      "迁移",
+      "房价",
+      "排放",
+      "StatFin",
+      "PxWeb",
+      "Finland"
+    ],
+    "topic": "综合目录",
+    "scope": "FI",
+    "url": "https://pxdata.stat.fi/PxWeb/pxweb/en/StatFin/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "JSON",
+      "API"
+    ],
+    "guide": "选择表格、变量和地区，显示结果后下载或按 PxWeb 文档发送查询。",
+    "api": "https://pxdata.stat.fi/api1.html"
+  },
+  {
+    "id": "ch-ch",
+    "name": "瑞士开放政府数据",
+    "publisher": "opendata.swiss",
+    "description": "瑞士联邦及各州发布的公共交通、地形、气象和选举数据。",
+    "tags": [
+      "瑞士",
+      "交通",
+      "地图",
+      "气象",
+      "选举",
+      "Switzerland"
+    ],
+    "topic": "综合目录",
+    "scope": "CH",
+    "url": "https://opendata.swiss/en/dataset",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "网页"
+    ],
+    "guide": "按组织、格式和主题搜索，选择适用语言的资源，并核对州级和联邦级范围。"
+  },
+  {
+    "id": "ie-ie",
+    "name": "爱尔兰开放数据",
+    "publisher": "data.gov.ie",
+    "description": "爱尔兰公共机构和地方政府的住房、环境、道路和公共服务数据。",
+    "tags": [
+      "爱尔兰",
+      "都柏林",
+      "住房",
+      "道路",
+      "环境",
+      "Ireland"
+    ],
+    "topic": "综合目录",
+    "scope": "IE",
+    "url": "https://data.gov.ie/dataset",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "网页"
+    ],
+    "guide": "选择部门和资源格式，再检查记录上的许可证与下载链接。"
+  },
+  {
+    "id": "ee-ee",
+    "name": "爱沙尼亚统计数据库",
+    "publisher": "Statistics Estonia",
+    "description": "爱沙尼亚人口、劳动市场、教育、企业和地区统计。",
+    "tags": [
+      "爱沙尼亚",
+      "教育",
+      "人口",
+      "就业",
+      "波罗的海",
+      "Estonia"
+    ],
+    "topic": "综合目录",
+    "scope": "EE",
+    "url": "https://andmed.stat.ee/en/stat",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "网页"
+    ],
+    "guide": "依次选择表格和变量，生成结果后下载。外贸资料需从页面提示的独立数据库查询。"
+  },
+  {
+    "id": "is-is",
+    "name": "冰岛统计数据库",
+    "publisher": "Statistics Iceland",
+    "description": "冰岛产业、经济、人口、选举、社会和环境统计表。",
+    "tags": [
+      "冰岛",
+      "北欧",
+      "人口",
+      "选举",
+      "经济",
+      "产业",
+      "Iceland"
+    ],
+    "topic": "综合目录",
+    "scope": "IS",
+    "url": "https://px.hagstofa.is/pxen/pxweb/en/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "网页"
+    ],
+    "guide": "先选择专题数据库，再按年份和分类指定变量，生成表格后导出。"
+  },
+  {
+    "id": "hu-ksh",
+    "name": "匈牙利统计表",
+    "publisher": "KSH STADAT",
+    "description": "匈牙利人口、劳动力、健康、能源和价格数据，含长期年度表。",
+    "tags": [
+      "匈牙利",
+      "Budapest",
+      "能源",
+      "物价",
+      "就业",
+      "Hungary"
+    ],
+    "topic": "综合目录",
+    "scope": "HU",
+    "url": "https://www.ksh.hu/stadat?lang=en",
+    "access": "开放",
+    "formats": [
+      "网页",
+      "Excel"
+    ],
+    "guide": "按主题查找 STADAT 表，核对全国与分地区统计口径，按表下载。"
+  },
+  {
+    "id": "hk-hk",
+    "name": "香港资料一线通",
+    "publisher": "香港特区政府",
+    "description": "香港各区交通、巴士到站、天气、人口和公共设施等开放资料。",
+    "tags": [
+      "中国香港",
+      "巴士",
+      "交通",
+      "天气",
+      "人口",
+      "Hong-Kong"
+    ],
+    "topic": "综合目录",
+    "scope": "HK",
+    "url": "https://data.gov.hk/sc/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "API",
+      "JSON"
+    ],
+    "guide": "按主题或部门搜寻，查看资源的更新周期，选择文件或实时接口。",
+    "api": "https://data.gov.hk/sc/dev-center"
+  },
+  {
+    "id": "tw-tw",
+    "name": "台湾开放资料平台",
+    "publisher": "政府资料开放平台",
+    "description": "台湾各县市的公共服务、交通、农业及社会经济资料。",
+    "tags": [
+      "台湾",
+      "台北",
+      "交通",
+      "农业",
+      "開放資料",
+      "Taiwan"
+    ],
+    "topic": "综合目录",
+    "scope": "TW",
+    "url": "https://data.gov.tw/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "JSON",
+      "网页"
+    ],
+    "guide": "用繁体中文关键词搜索，查看发布单位、栏位说明和资源格式。"
+  },
+  {
+    "id": "jp-jp",
+    "name": "日本政府统计门户",
+    "publisher": "e-Stat",
+    "description": "日本人口普查、家庭收支、消费物价、就业和市区町村统计。",
+    "tags": [
+      "日本",
+      "东京",
+      "人口",
+      "老龄化",
+      "居民消费",
+      "CPI",
+      "Japan",
+      "e-Stat"
+    ],
+    "topic": "综合目录",
+    "scope": "JP",
+    "url": "https://www.e-stat.go.jp/en/stat-search",
+    "access": "开放",
+    "formats": [
+      "Excel",
+      "CSV",
+      "API"
+    ],
+    "guide": "按主题筛选并选择统计表或文件，调用 API 需注册并取得应用 ID。",
+    "api": "https://www.e-stat.go.jp/api/en"
+  },
+  {
+    "id": "jp-jpx",
+    "name": "日本交易所月报",
+    "publisher": "JPX",
+    "description": "东京证券交易所上市股票的月度成交、市场规模和板块统计。",
+    "tags": [
+      "日本",
+      "日股",
+      "东证",
+      "上市公司",
+      "股市",
+      "交易额",
+      "股票",
+      "TSE"
+    ],
+    "topic": "经济金融",
+    "scope": "JP",
+    "url": "https://www.jpx.co.jp/english/markets/statistics-equities/monthly/index.html",
+    "access": "开放",
+    "formats": [
+      "PDF",
+      "网页"
+    ],
+    "guide": "按年月打开月报，查看对应市场分组。跨期比较时注意市场板块调整。"
+  },
+  {
+    "id": "kr-kosis",
+    "name": "韩国国家统计门户",
+    "publisher": "KOSIS",
+    "description": "韩国人口、出生、住房、劳动市场、工业和地区经济统计。",
+    "tags": [
+      "韩国",
+      "首尔",
+      "生育率",
+      "老龄化",
+      "住房",
+      "就业",
+      "Korea"
+    ],
+    "topic": "综合目录",
+    "scope": "KR",
+    "url": "https://kosis.kr/eng/",
+    "access": "开放",
+    "formats": [
+      "网页",
+      "Excel"
+    ],
+    "guide": "按主题定位统计表，选择地区、频率和年份，导出时保留单位。"
+  },
+  {
+    "id": "kr-kr",
+    "name": "韩国公共数据门户",
+    "publisher": "DATA.GO.KR",
+    "description": "韩国公共机构的文件数据与开放接口，覆盖旅游、交通、企业及公共服务。",
+    "tags": [
+      "韩国",
+      "旅游",
+      "交通",
+      "医疗",
+      "韩国政府",
+      "Seoul"
+    ],
+    "topic": "综合目录",
+    "scope": "KR",
+    "url": "https://www.data.go.kr/en/index.do",
+    "access": "部分开放",
+    "formats": [
+      "CSV",
+      "API",
+      "网页"
+    ],
+    "guide": "在 Data Catalog 选择文件或 API，部分接口需登录并申请服务密钥。"
+  },
+  {
+    "id": "sg-sg",
+    "name": "新加坡开放数据",
+    "publisher": "data.gov.sg",
+    "description": "组屋转售成交价、天气观测、交通和社区设施等新加坡政府数据。",
+    "tags": [
+      "新加坡",
+      "房价",
+      "组屋",
+      "二手房",
+      "降雨",
+      "交通",
+      "HDB",
+      "Singapore"
+    ],
+    "topic": "综合目录",
+    "scope": "SG",
+    "url": "https://data.gov.sg/datasets",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "JSON",
+      "API"
+    ],
+    "guide": "搜索 HDB resale 获取成交明细，核对租期字段。接口额度和密钥要求见开发者指南。",
+    "api": "https://guide.data.gov.sg/developer-guide/api-overview"
+  },
+  {
+    "id": "in-in",
+    "name": "印度开放政府数据",
+    "publisher": "OGD India",
+    "description": "印度中央及各邦的农产品市场价格、教育、卫生、人口和产业统计。",
+    "tags": [
+      "印度",
+      "邦",
+      "农业",
+      "人口",
+      "商品价格",
+      "农产品",
+      "市场",
+      "India"
+    ],
+    "topic": "综合目录",
+    "scope": "IN",
+    "url": "https://www.data.gov.in/catalogs",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "JSON",
+      "API"
+    ],
+    "guide": "按部门和邦名检索，在资源列表选择文件。使用 API 时按对应条目申请密钥。",
+    "api": "https://www.data.gov.in/apis"
+  },
+  {
+    "id": "vn-vn",
+    "name": "越南官方统计表",
+    "publisher": "NSO Vietnam",
+    "description": "越南分省人口、就业、外资、工业、贸易与旅游统计表。",
+    "tags": [
+      "越南",
+      "外商投资",
+      "进出口",
+      "人口",
+      "FDI",
+      "Vietnam",
+      "PXWeb"
+    ],
+    "topic": "综合目录",
+    "scope": "VN",
+    "url": "https://www.nso.gov.vn/en/px-web/",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "按 Population、Investment 或 Trade 等主题选择表格，再设置省份和年份。"
+  },
+  {
+    "id": "id-satu-data",
+    "name": "印度尼西亚一站式数据",
+    "publisher": "Satu Data Indonesia",
+    "description": "印尼国家和地方部门的公共统计、地区经济与基础设施资料。",
+    "tags": [
+      "印尼",
+      "印度尼西亚",
+      "雅加达",
+      "政府数据",
+      "Indonesia"
+    ],
+    "topic": "综合目录",
+    "scope": "ID",
+    "url": "https://data.go.id/dataset",
+    "access": "部分开放",
+    "formats": [
+      "网页",
+      "CSV"
+    ],
+    "guide": "用印尼语地区名或部门名筛选数据集，再检查发布方的资源权限。"
+  },
+  {
+    "id": "th-bot",
+    "name": "泰国央行统计",
+    "publisher": "Bank of Thailand",
+    "description": "泰铢汇率、政策利率、信贷、支付和经济形势时间序列。",
+    "tags": [
+      "泰国",
+      "央行",
+      "汇率",
+      "泰铢",
+      "利率",
+      "支付",
+      "BOT",
+      "Thailand"
+    ],
+    "topic": "经济金融",
+    "scope": "TH",
+    "url": "https://www.bot.or.th/en/statistics.html",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "按金融或经济主题进入统计表，切换频率并核对报告日期。"
+  },
+  {
+    "id": "bd-bd",
+    "name": "孟加拉国开放数据",
+    "publisher": "Bangladesh Open Data",
+    "description": "涵盖农业、教育、卫生、交通和地方财政的部门数据。",
+    "tags": [
+      "孟加拉国",
+      "达卡",
+      "农业",
+      "地方政府",
+      "教育",
+      "Bangladesh"
+    ],
+    "topic": "综合目录",
+    "scope": "BD",
+    "url": "https://data.gov.bd/",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "先选 Topics 中的领域，再看条目的时间覆盖与附件，部分系列只保留历史年份。"
+  },
+  {
+    "id": "kz-kz",
+    "name": "哈萨克斯坦开放数据",
+    "publisher": "eGov Kazakhstan",
+    "description": "哈萨克斯坦部委及各地区的公共设施、行政服务和社会统计目录。",
+    "tags": [
+      "哈萨克斯坦",
+      "中亚",
+      "政府",
+      "公共服务",
+      "Kazakhstan"
+    ],
+    "topic": "综合目录",
+    "scope": "KZ",
+    "url": "https://data.egov.kz/",
+    "access": "部分开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "按机构和区域查找数据，查看最近更新时间，部分申请和反馈需登录。"
+  },
+  {
+    "id": "au-geoscience",
+    "name": "澳大利亚地球科学数据",
+    "publisher": "Geoscience Australia",
+    "description": "澳大利亚地质、矿产、地形、海岸及地球观测数据产品。",
+    "tags": [
+      "澳洲",
+      "澳大利亚",
+      "遥感",
+      "地图",
+      "矿产",
+      "海岸",
+      "地形",
+      "GIS",
+      "Australia"
+    ],
+    "topic": "地理空间",
+    "scope": "AU",
+    "url": "https://www.ga.gov.au/data-pubs",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "进入 Search data & publications，按区域和数据产品筛选，核对坐标系及下载格式。"
+  },
+  {
+    "id": "au-victoria",
+    "name": "维多利亚州开放数据",
+    "publisher": "DataVic",
+    "description": "澳大利亚维多利亚州政府发布的道路、教育、环境和公共服务数据。",
+    "tags": [
+      "澳洲",
+      "澳大利亚",
+      "墨尔本",
+      "维州",
+      "城市",
+      "交通",
+      "Victoria",
+      "Melbourne"
+    ],
+    "topic": "综合目录",
+    "scope": "AU",
+    "url": "https://www.data.vic.gov.au/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "网页"
+    ],
+    "guide": "从 Search data 进入目录，按机构选资源。覆盖墨尔本所在州，其他州需另查。"
+  },
+  {
+    "id": "nz-nz",
+    "name": "新西兰统计数据下载",
+    "publisher": "Stats NZ",
+    "description": "新西兰人口、企业、房屋、贸易及经济指标的大型统计表与预打包文件。",
+    "tags": [
+      "新西兰",
+      "人口",
+      "贸易",
+      "住房",
+      "企业",
+      "New-Zealand"
+    ],
+    "topic": "综合目录",
+    "scope": "NZ",
+    "url": "https://www.stats.govt.nz/large-datasets/",
+    "access": "开放",
+    "formats": [
+      "CSV",
+      "网页"
+    ],
+    "guide": "选择 CSV files for download 按主题下载，也可进入自定义制表工具选择维度。"
+  },
+  {
+    "id": "za-datafirst",
+    "name": "南非与非洲社会调查库",
+    "publisher": "DataFirst",
+    "description": "开普敦大学整理的南非劳动力、家庭收入调查及跨非洲民意调查资料。",
+    "tags": [
+      "南非",
+      "非洲",
+      "就业",
+      "家庭",
+      "民调",
+      "调查",
+      "劳动力",
+      "Afrobarometer"
+    ],
+    "topic": "人口社会",
+    "scope": "ZA",
+    "url": "https://www.datafirst.uct.ac.za/dataportal/index.php/catalog",
+    "access": "部分开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "搜索 South Africa 或 Afrobarometer，按调查波次打开数据字典，依权限申请微观文件。"
+  },
+  {
+    "id": "ke-ke",
+    "name": "肯尼亚国家数据档案",
+    "publisher": "KNBS KeNADA",
+    "description": "肯尼亚县级调查、人口与健康调查等研究的元数据和公开使用文件。",
+    "tags": [
+      "肯尼亚",
+      "人口",
+      "健康",
+      "家庭",
+      "调查",
+      "Kenya",
+      "microdata"
+    ],
+    "topic": "人口社会",
+    "scope": "KE",
+    "url": "https://statistics.knbs.or.ke/nada/index.php/catalog",
+    "access": "部分开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "用年份或调查名称筛选，选择 Public use data files。部分项目仅提供说明文档。"
+  },
+  {
+    "id": "ng-ng",
+    "name": "尼日利亚微观调查库",
+    "publisher": "NBS Nigeria",
+    "description": "尼日利亚家庭面板、农业、粮食安全和发展指标的调查资料及变量目录。",
+    "tags": [
+      "尼日利亚",
+      "农业",
+      "家庭",
+      "粮食安全",
+      "面板",
+      "Nigeria",
+      "GHS"
+    ],
+    "topic": "人口社会",
+    "scope": "NG",
+    "url": "https://microdata.nigerianstat.gov.ng/index.php/catalog",
+    "access": "部分开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "可按变量或调查主题查询，分清公开文件和需要申请许可的文件。"
+  },
+  {
+    "id": "gh-gh",
+    "name": "加纳调查数据目录",
+    "publisher": "Ghana Statistical Service",
+    "description": "加纳人口、家庭生活水平、教育、健康和农业调查的问卷与数据目录。",
+    "tags": [
+      "加纳",
+      "住户",
+      "调查",
+      "教育",
+      "健康",
+      "GLSS",
+      "Ghana"
+    ],
+    "topic": "人口社会",
+    "scope": "GH",
+    "url": "https://microdata.statsghana.gov.gh/index.php/catalog",
+    "access": "部分开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "按专题和年份筛选，查看 License 和数据申请要求，结合样本说明读取记录。"
+  },
+  {
+    "id": "rw-rw",
+    "name": "卢旺达家庭与农业调查",
+    "publisher": "NISR",
+    "description": "卢旺达农业住户、粮食安全、家庭消费及生活条件调查资料。",
+    "tags": [
+      "卢旺达",
+      "农业",
+      "家庭",
+      "粮食",
+      "贫困",
+      "调查",
+      "Rwanda"
+    ],
+    "topic": "农业食品",
+    "scope": "RW",
+    "url": "https://microdata.statistics.gov.rw/index.php/catalog",
+    "access": "部分开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "选择农业或家庭调查的年份和版本，先下载问卷及说明，按项目条件申请原始数据。"
+  },
+  {
+    "id": "bw-bw",
+    "name": "博茨瓦纳微观统计库",
+    "publisher": "Statistics Botswana",
+    "description": "博茨瓦纳人口普查、家庭及劳动力调查资料，可按年份浏览研究目录。",
+    "tags": [
+      "博茨瓦纳",
+      "非洲",
+      "就业",
+      "家庭",
+      "人口",
+      "Botswana"
+    ],
+    "topic": "人口社会",
+    "scope": "BW",
+    "url": "https://microdata.statsbots.org.bw/index.php/catalog",
+    "access": "部分开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "按调查类型选择研究，核对数据使用政策、抽样覆盖与可下载文件。"
+  },
+  {
+    "id": "eg-cbe",
+    "name": "埃及央行统计",
+    "publisher": "Central Bank of Egypt",
+    "description": "埃及货币、银行体系、外汇、支付及金融市场指标。",
+    "tags": [
+      "埃及",
+      "埃及镑",
+      "汇率",
+      "外汇",
+      "银行",
+      "利率",
+      "CBE",
+      "Egypt"
+    ],
+    "topic": "经济金融",
+    "scope": "EG",
+    "url": "https://www.cbe.org.eg/en/economic-research/statistics",
+    "access": "开放",
+    "formats": [
+      "网页"
+    ],
+    "guide": "从 Statistics 选择主题和报告期，按指标核对埃及镑与美元单位。"
+  }
+]
