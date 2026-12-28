@@ -12,7 +12,17 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import { type Entry, type Index, type Observation, label, parseSeries, seriesUrl, csv, world } from './catalog';
+import {
+  healthLabels,
+  type Entry,
+  type Index,
+  type Observation,
+  label,
+  parseSeries,
+  seriesUrl,
+  csv,
+  world,
+} from './catalog';
 import { providers, searchRemote } from './remote';
 import notices from './checks.json';
 const check: Record<string, string> = notices;
@@ -247,7 +257,7 @@ export function Details({
   return (
     <Panel title={entry.name} onClose={onClose}>
       <p className="at-byline">
-        {entry.publisher} · {label(places, entry.scope)} · {entry.topic}
+        {entry.publisher} · {label(places, entry.scope)} · {entry.topics.join(' · ')}
       </p>
       <p>{entry.description}</p>
       <div className="at-tags">
@@ -271,12 +281,42 @@ export function Details({
           入口快照 · 2026-12-28　{check[entry.id] || '网址有响应，具体数据的下载条件以原站为准。'}
         </p>
       )}
+      {entry.kind === '开放门户' && (
+        <div className="at-guide at-condition">
+          <b>
+            {entry.origin} · {entry.health ? healthLabels[entry.health.state] : '未检测'}
+          </b>
+          {entry.health && (
+            <p>
+              检测于 {new Date(entry.health.at).toLocaleString('zh-CN')}
+              {entry.health.code ? ' · HTTP ' + entry.health.code : ''}。仅抽查入口响应。
+            </p>
+          )}
+          {entry.health?.alt && (
+            <>
+              <b>备用入口 · {entry.health.alt[2]}</b>
+              <a href={entry.health.alt[1]} {...external}>
+                {entry.health.alt[0]} ↗
+              </a>
+              <p>{new URL(entry.health.alt[1]).hostname} · 检测时有响应，需另行核对地区、年份和指标。</p>
+            </>
+          )}
+        </div>
+      )}
       <p className="at-address">{entry.url}</p>
       <div className="at-actions">
-        <a className="at-main" href={entry.url} {...external}>
-          {isSeries ? '指标原页' : '打开数据源'}
-          <ArrowUpRight size={16} />
-        </a>
+        {entry.health?.alt && (
+          <a className="at-main" href={entry.health.alt[1]} {...external}>
+            打开备用入口
+            <ArrowUpRight size={16} />
+          </a>
+        )}
+        {!['unsafe', 'parked'].includes(entry.health?.state || '') && (
+          <a className={entry.health?.alt ? 'at-soft' : 'at-main'} href={entry.url} {...external}>
+            {isSeries ? '指标原页' : '打开数据源'}
+            <ArrowUpRight size={16} />
+          </a>
+        )}
         {entry.api && (
           <a className="at-soft" href={entry.api} {...external}>
             API 入口

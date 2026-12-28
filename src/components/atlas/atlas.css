@@ -1218,3 +1218,33 @@ body:has(.at-dialog[open]) {
 .at-body:focus {
   outline: none;
 }
+.at-condition {
+  overflow-wrap: anywhere;
+}
+.at-condition a {
+  color: #165bbb;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.at-card i:is([data-state='data'], [data-state='file'], [data-state='page']) {
+  background: #13ac7e;
+}
+.at-card i:is([data-state='missing'], [data-state='unsafe'], [data-state='parked']) {
+  background: #d85840;
+}
+.at-tags .at-backup {
+  color: #106f61;
+  background: #e7f7f1;
+}
+.at-card footer span {
+  min-width: 0;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.at-filters .at-select span {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

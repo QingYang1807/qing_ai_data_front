@@ -3,11 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 const read = (file) => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
-const { outputText } = ts.transpileModule(read('src/components/atlas/catalog.ts'), {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-});
-const { assemble, search, initial, topics, parseSeries, csv, suggestEnglish } = await import(
-  'data:text/javascript,' + encodeURIComponent(outputText)
+const compile = (path) =>
+  ts.transpileModule(read('src/components/atlas/' + path + '.ts'), {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+const moduleUrl = (code) => 'data:text/javascript;base64,' + Buffer.from(code).toString('base64');
+const source = compile('catalog').replace('./taxonomy', moduleUrl(compile('taxonomy')));
+const { assemble, search, initial, topics, healthLabels, parseSeries, csv, suggestEnglish } = await import(
+  moduleUrl(source)
 );
 const snapshot = JSON.parse(read('public/atlas/index.json'));
 const curated = ['topics', 'local'].flatMap((name) => JSON.parse(read('src/components/atlas/' + name + '.json')));
@@ -21,6 +24,11 @@ test('atlas has unique https links, real coverage, recognized topics and no sile
   assert.equal(find('', { kind: '统计指标' }).items.length, snapshot.indicators.length);
   for (const row of entries) {
     assert.ok(row.name && row.publisher && topics.includes(row.topic), row.id);
+    assert.equal(row.topic, row.topics[0]);
+    assert.ok(
+      row.topics.every((t) => topics.includes(t)),
+      row.id,
+    );
     for (const href of [row.url, row.api].filter(Boolean)) {
       const url = new URL(href);
       assert.ok(url.protocol === 'https:' && !url.username && !url.password && url.hostname.includes('.'), row.id);
@@ -62,7 +70,7 @@ test('facets, geography and bookmark filter do not leak unrelated results', () =
   const list = find('', { format: 'API', kind: '精选来源', access: '开放', topic: '气候环境' });
   assert.ok(
     list.items.length &&
-      list.items.every((e) => e.access === '开放' && e.formats.includes('API') && e.topic === '气候环境'),
+      list.items.every((e) => e.access === '开放' && e.formats.includes('API') && e.topics.includes('气候环境')),
   );
   assert.deepEqual(
     find('', {}, new Set(['world-bank'])).items.map((e) => e.id),
@@ -91,4 +99,55 @@ test('English suggestions preserve dates, use named places and do not drop unkno
   assert.equal(suggestEnglish('2022年中国GDP', snapshot.places), 'China gdp 2022');
   assert.equal(suggestEnglish('气候变化', snapshot.places), 'climate change');
   assert.equal(suggestEnglish('冷门字串与关键词', snapshot.places), '');
+});
+
+test('portal metadata, health filters and ranking are independent from permissions', () => {
+  const portals = ['odi-a', 'gov-b', 're3-c', 'odi-d', 'gov-e', 'odi-f', 'gov-g'].map((id, i) => [
+    id,
+    '全球',
+    '综合目录',
+    'Procurement ' + i,
+    'Public sector',
+    'https://catalog.example/' + i,
+    i === 2 ? '科研仓储' : '政府部门',
+    i === 2 ? '机构所在地 法国, Economics' : 'Administration',
+  ]);
+  const health = Object.fromEntries(
+    ['missing', 'data', 'file', 'page', 'suspect', 'blocked'].map((state, i) => [
+      portals[i][0],
+      { state, code: 0, at: '2026-12-28' },
+    ]),
+  );
+  health['odi-a'].alt = ['New site', 'https://next.example/', 'Same publisher'];
+  const data = assemble(curated.slice(0, 1), {
+    ...snapshot,
+    indicators: snapshot.indicators.slice(0, 1),
+    portals,
+    health: { ...health, [curated[0].id]: health['odi-a'] },
+  });
+  const query = (filters = {}) => search(data, {}, { ...initial, q: '招投标', ...filters });
+  const ids = (filters) => query(filters).items.map((e) => e.id);
+  assert.deepEqual(ids({ health: '有数据线索' }), ['gov-b', 're3-c']);
+  assert.deepEqual(ids({ health: '网页可达' }), ['odi-d']);
+  assert.deepEqual(ids({ health: '连续失效' }), ['odi-a']);
+  assert.deepEqual(ids({ health: '有备用入口' }), ['odi-a']);
+  assert.deepEqual(ids({ health: '待复核' }).sort(), ['gov-e', 'odi-f']);
+  assert.deepEqual(ids({ health: '未检测' }), ['gov-g']);
+  assert.deepEqual(ids({ origin: 'Dateno', health: '有数据线索' }), ['gov-b']);
+  assert.deepEqual(ids({ origin: 'Open Data Inception' }).sort(), ['odi-a', 'odi-d', 'odi-f']);
+  assert.deepEqual(ids({ origin: 're3data', topic: '经济金融' }), ['re3-c']);
+  assert.ok(query({ origin: 're3data' }).items[0].description.includes('机构所在地'));
+  assert.equal(healthLabels.suspect, '单次未找到');
+  assert.equal(query().byTopic.get('财政采购'), 7);
+  assert.equal(query().byTopic.get('经济金融'), 1);
+  assert.equal(query().byTopic.get(''), 7);
+  assert.equal(query().byKind.get('全部'), 7);
+  assert.deepEqual(ids({}).slice(0, 3), ['gov-b', 're3-c', 'odi-d']);
+  assert.equal(ids({}).at(-1), 'odi-a');
+  assert.ok(data.slice(2).every((row) => row.access === '待核实'));
+  assert.deepEqual(
+    data.slice(0, 2).map((row) => row.origin),
+    ['精选来源', '世界银行'],
+  );
+  assert.ok(data.slice(0, 2).every((row) => row.health === undefined));
 });

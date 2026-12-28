@@ -2,6 +2,17 @@
 
 import { useQuery } from '@tanstack/react-query';
 import {
+  BarChart3,
+  Building2,
+  Scale,
+  Receipt,
+  House,
+  BriefcaseBusiness,
+  Cog,
+  ShoppingBag,
+  Microscope,
+  ScrollText,
+  Activity,
   ArrowLeft,
   ArrowUpRight,
   Bookmark,
@@ -48,6 +59,7 @@ import {
   displayCount as number,
   emptyIndex,
   initial,
+  healthLabels,
   kinds,
   label,
   regions,
@@ -77,6 +89,16 @@ const icons: Record<string, LucideIcon> = {
   科技教育: BookOpen,
   互联网与AI: Network,
   文化体育: Trophy,
+  官方统计: BarChart3,
+  地方政务: Building2,
+  法律政治: Scale,
+  财政采购: Receipt,
+  房产建设: House,
+  就业收入: BriefcaseBusiness,
+  工业制造: Cog,
+  消费旅游: ShoppingBag,
+  自然科学: Microscope,
+  人文历史: ScrollText,
 };
 const pins = [
   ['北美洲', 22, 31],
@@ -114,7 +136,7 @@ function Tile({ entry }: { entry: Entry }) {
       >
     )[entry.id] ||
     ['blue', 'jade', 'orange', 'violet', 'sky', 'jade', 'sky', 'orange', 'jade', 'violet', 'blue', 'violet', 'orange'][
-      topics.indexOf(entry.topic)
+      topics.indexOf(entry.topic) % 13
     ];
   return (
     <span className={'at-tile ' + tone}>
@@ -159,7 +181,24 @@ function Edition({ data, onClose }: { data: Index; onClose: () => void }) {
           <a href="https://public.opendatasoft.com/explore/dataset/open-data-sources/information/" {...external}>
             Open Data Inception
           </a>
-          （{data.modified}，公共领域），过滤已标错及格式异常的网址。其余链接未逐条验证。
+          （{data.modified}，公共领域）、
+          <a href="https://github.com/datenoio/dataportals-registry" {...external}>
+            Dateno / Common Data Index
+          </a>
+          （
+          <a href="https://creativecommons.org/licenses/by/4.0/" {...external}>
+            CC BY 4.0
+          </a>
+          ，筛选、翻译、分类和去重）和{' '}
+          <a href="https://www.re3data.org/data" {...external}>
+            re3data
+          </a>
+          （CC0）。公开目录中的部分数据需申请或付费，科研机构所在地不等于数据覆盖范围。
+        </p>
+        <b>链接检测</b>
+        <p>
+          每天轮换检测公开入口，每周重新读取两个扩展目录。连续两次返回 404 或 410
+          才标为连续失效。超时、需要登录或受限等情况单列，可能因访问地点不同而变化。网页中的关键词或文件响应只能说明有数据线索，下载与内容仍需确认。备用入口按域名、机构、地区或主题匹配，不能保证有相同的数据。未登记的站点可尝试联网检索。
         </p>
         <b>统计指标</b>
         <p>
@@ -198,20 +237,43 @@ export default function Atlas({ snapshot }: { snapshot?: Index }) {
   const index = useQuery({
     queryKey: ['atlas-index'],
     initialData: snapshot,
-    staleTime: Infinity,
+    enabled: !snapshot,
+    staleTime: snapshot ? Infinity : 30 * 60 * 1000,
     retry: 1,
     queryFn: async () => {
-      const r = await fetch('/atlas/index.json', { credentials: 'omit' });
-      if (!r.ok) throw new Error('目录加载失败');
-      const data: Index = await r.json();
-      if (!Array.isArray(data.indicators) || !data.places || !Array.isArray(data.portals))
-        throw new Error('目录不完整');
-      return data;
+      for (const path of ['/atlas/updates', '/atlas/index.json']) {
+        try {
+          const r = await fetch(path, { credentials: 'omit', signal: AbortSignal.timeout(18000) });
+          if (!r.ok) continue;
+          const response =
+            path.endsWith('/updates') && r.body ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))) : r;
+          const data: Index = await response.json();
+          const safe = (url: string) => /^https:\/\/[a-z0-9.-]+(?::443)?(?:[/?#]|$)/i.test(url);
+          if (
+            !Array.isArray(data.indicators) ||
+            !data.places ||
+            !Array.isArray(data.portals) ||
+            data.portals.length < 3666 ||
+            !data.portals.every(
+              (row) =>
+                Array.isArray(row) && row.length === 8 && row.every((v) => typeof v === 'string') && safe(row[5]),
+            ) ||
+            !Object.values(data.health || {}).every((h) => !h.alt || safe(h.alt[1]))
+          )
+            continue;
+          return { ...data, backup: path.endsWith('index.json') };
+        } catch {
+          if (path.endsWith('index.json')) throw new Error('目录加载失败');
+        }
+      }
+      throw new Error('目录不完整');
     },
   });
   const data = index.data || emptyIndex;
   const { places } = data;
   const entries = useMemo(() => assemble(curated, data), [data]);
+  const formats = useMemo(() => [...new Set(entries.flatMap((e) => e.formats))].sort(), [entries]);
+  const checked = useMemo(() => entries.filter((e) => e.kind === '开放门户' && !!e.health).length, [entries]);
   const totals = useMemo(() => {
     const counts: Record<string, number> = {};
     for (const entry of entries) {
@@ -264,7 +326,10 @@ export default function Atlas({ snapshot }: { snapshot?: Index }) {
         ...initial,
         kind,
         ...Object.fromEntries(
-          ['q', 'area', 'format', 'topic', 'access'].map((key) => [key, (params.get(key) || '').slice(0, 120)]),
+          ['q', 'area', 'format', 'topic', 'access', 'origin', 'health'].map((key) => [
+            key,
+            (params.get(key) || '').slice(0, 120),
+          ]),
         ),
       });
       setLimit(24);
@@ -317,6 +382,15 @@ export default function Atlas({ snapshot }: { snapshot?: Index }) {
         '接口或文档',
         '来源',
         '快照日期',
+        '所有领域',
+        '状态',
+        '检测时间 UTC',
+        'HTTP',
+        '备用入口',
+        '备用网址',
+        '匹配依据',
+        '目录许可及改编',
+        '编号',
       ],
       ...items.map((e) => [
         e.kind,
@@ -329,12 +403,19 @@ export default function Atlas({ snapshot }: { snapshot?: Index }) {
         e.description,
         e.url,
         e.kind === '统计指标' ? seriesUrl(e.id, places[area]?.iso || 'WLD') : e.api || '',
-        e.kind === '开放门户'
-          ? 'Open Data Inception'
-          : e.kind === '统计指标'
-            ? 'World Bank / World Development Indicators'
-            : '清扬 DataOps',
+        e.origin,
         data.asOf,
+        e.topics.join(' / '),
+        e.health ? healthLabels[e.health.state] : e.kind === '开放门户' ? '未检测' : '',
+        e.health?.at || '',
+        e.health?.code || '',
+        ...(e.health?.alt || ['', '', '']),
+        e.origin === 'Dateno'
+          ? 'Dateno / Common Data Index · https://github.com/datenoio/dataportals-registry · https://creativecommons.org/licenses/by/4.0/ · 筛选、翻译、分类及去重'
+          : e.origin === 're3data'
+            ? 're3data · CC0 · https://www.re3data.org/data'
+            : '',
+        e.id,
       ]),
     ]);
   }
@@ -360,7 +441,7 @@ export default function Atlas({ snapshot }: { snapshot?: Index }) {
       </Picker>
       <Picker title={filter.format || '获取方式'} value={filter.format} change={(format) => update({ format })}>
         <option value="">所有方式</option>
-        {[...new Set(entries.flatMap((e) => e.formats))].sort().map((f) => (
+        {formats.map((f) => (
           <option key={f}>{f}</option>
         ))}
       </Picker>
@@ -368,6 +449,35 @@ export default function Atlas({ snapshot }: { snapshot?: Index }) {
         <option value="">所有条件</option>
         {['开放', '需注册', '部分开放', '付费', '待核实'].map((a) => (
           <option key={a}>{a}</option>
+        ))}
+      </Picker>
+      <Picker
+        title={filter.origin || '收录来源'}
+        value={filter.origin}
+        change={(origin) =>
+          update({ origin, kind: '全部', ...(['精选来源', '世界银行'].includes(origin) ? { health: '' } : {}) })
+        }
+      >
+        <option value="">全部来源</option>
+        {['Open Data Inception', 'Dateno', 're3data', '精选来源', '世界银行'].map((k) => (
+          <option key={k}>{k}</option>
+        ))}
+      </Picker>
+      <Picker
+        title={filter.health || '门户状态'}
+        value={filter.health}
+        icon={Activity}
+        change={(health) =>
+          update({
+            health,
+            kind: health ? '开放门户' : filter.kind,
+            origin: ['精选来源', '世界银行'].includes(filter.origin) ? '' : filter.origin,
+          })
+        }
+      >
+        <option value="">全部状态</option>
+        {['有数据线索', '网页可达', '连续失效', '待复核', '未检测', '有备用入口'].map((k) => (
+          <option key={k}>{k}</option>
         ))}
       </Picker>
       {active && (
@@ -501,7 +611,7 @@ export default function Atlas({ snapshot }: { snapshot?: Index }) {
             </h2>
             <div className="at-categories">
               {['', ...topics].map((t) => {
-                const Icon = icons[t];
+                const Icon = icons[t] || Database;
                 return (
                   <button key={t} aria-pressed={filter.topic === t} onClick={() => update({ topic: t })}>
                     <Icon size={17} />
@@ -520,7 +630,20 @@ export default function Atlas({ snapshot }: { snapshot?: Index }) {
             <div className="at-tabs">
               <div>
                 {kinds.map((kind) => (
-                  <button key={kind} aria-pressed={filter.kind === kind} onClick={() => update({ kind })}>
+                  <button
+                    key={kind}
+                    aria-pressed={filter.kind === kind}
+                    onClick={() =>
+                      update({
+                        kind,
+                        ...(kind === '统计指标' || kind === '精选来源'
+                          ? { health: '', origin: '' }
+                          : kind === '开放门户' && ['精选来源', '世界银行'].includes(filter.origin)
+                            ? { origin: '' }
+                            : {}),
+                      })
+                    }
+                  >
                     {kind}
                     <small>{number(byKind.get(kind) || 0)}</small>
                   </button>
@@ -558,6 +681,11 @@ export default function Atlas({ snapshot }: { snapshot?: Index }) {
                 扩展目录加载失败，当前仅展示精选来源。<button onClick={() => index.refetch()}>重试</button>
               </p>
             )}
+            {data.backup && (
+              <p className="at-hint">
+                最新目录暂不可用，当前使用 {data.asOf} 发布快照。<button onClick={() => index.refetch()}>重试</button>
+              </p>
+            )}
             {storageIssue && (
               <p className="at-hint" role="alert">
                 浏览器存储不可用，新收藏仅本次有效。
@@ -577,8 +705,13 @@ export default function Atlas({ snapshot }: { snapshot?: Index }) {
                   : filter.q && ' · 全球来源需在原站确认当地覆盖情况'}
               </p>
             )}
-            {filter.kind === '开放门户' && (
-              <p className="at-hint">Open Data Inception 社区目录，链接和开放条件待核实。</p>
+            {(filter.kind === '开放门户' ||
+              filter.health ||
+              ['Open Data Inception', 'Dateno', 're3data'].includes(filter.origin)) && (
+              <p className="at-hint">
+                全站已检测 {number(checked)} 个门户 · {data.asOf}　网页响应不保证数据可下载。
+                <button onClick={() => setPanel('info')}>检测说明</button>
+              </p>
             )}
             <div className={'at-cards' + (list ? ' list' : '')}>
               {items.slice(0, limit).map((entry) => {
@@ -612,6 +745,7 @@ export default function Atlas({ snapshot }: { snapshot?: Index }) {
                           .slice(0, 2)
                           .map((tag) => <span key={tag}>{tag}</span>)}
                       {entry.kind === '开放门户' && <span>{entry.topic}</span>}
+                      {entry.health?.alt && <span className="at-backup">有备用入口</span>}
                     </div>
                     <footer>
                       <Globe2 size={14} />
@@ -620,8 +754,12 @@ export default function Atlas({ snapshot }: { snapshot?: Index }) {
                           ? places[area].name
                           : label(places, entry.scope)}
                       </span>
-                      <i data-access={entry.access} />
-                      {entry.access}
+                      <i data-access={entry.access} data-state={entry.health?.state} />
+                      {entry.kind === '开放门户'
+                        ? entry.health
+                          ? healthLabels[entry.health.state]
+                          : '未检测'
+                        : entry.access}
                       <ChevronRight size={16} />
                     </footer>
                   </article>

@@ -1,3 +1,5 @@
+import { classify, extraTopics } from './taxonomy';
+
 export const regions = ['亚洲', '欧洲', '北美洲', '南美洲', '非洲', '大洋洲'];
 export const topics = [
   '综合目录',
@@ -13,11 +15,38 @@ export const topics = [
   '科技教育',
   '互联网与AI',
   '文化体育',
+  ...extraTopics,
 ];
 export const kinds = ['全部', '精选来源', '开放门户', '统计指标'] as const;
 export type Kind = (typeof kinds)[number];
 export type Place = { name: string; en: string; region: string; iso: string };
+export type Health = { state: string; at: string; code: number; alt?: [string, string, string] };
+export const healthLabels: Record<string, string> = {
+  data: '发现数据入口',
+  file: '文件或接口响应',
+  page: '网页可达',
+  review: '内容待核验',
+  redirect: '跳转待核验',
+  auth: '需要登录',
+  blocked: '访问受限',
+  rate: '限流',
+  missing: '链接不存在',
+  suspect: '单次未找到',
+  soft404: '疑似错误页',
+  parked: '疑似停放域名',
+  server: '服务异常',
+  timeout: '请求超时',
+  dns: '域名解析异常',
+  tls: '证书或连接异常',
+  network: '网络异常',
+  other: '其他响应',
+  unsafe: '地址不符合安全要求',
+  error: '检查程序异常',
+};
 export type Index = {
+  health?: Record<string, Health>;
+  updated?: string;
+  backup?: boolean;
   asOf: string;
   modified: string;
   places: Record<string, Place>;
@@ -38,9 +67,34 @@ export type Source = {
   formats: string[];
   api?: string;
 };
-export type Entry = Source & { kind: Exclude<Kind, '全部'>; titleKey: string; text: string };
-export type Filter = { area: string; topic: string; format: string; access: string; q: string; kind: Kind };
-export const initial: Filter = { area: '', topic: '', format: '', access: '', q: '', kind: '全部' };
+export type Entry = Source & {
+  kind: Exclude<Kind, '全部'>;
+  titleKey: string;
+  text: string;
+  topics: string[];
+  origin: string;
+  health?: Health;
+};
+export type Filter = {
+  area: string;
+  topic: string;
+  format: string;
+  access: string;
+  q: string;
+  kind: Kind;
+  health: string;
+  origin: string;
+};
+export const initial: Filter = {
+  area: '',
+  topic: '',
+  format: '',
+  access: '',
+  q: '',
+  kind: '全部',
+  health: '',
+  origin: '',
+};
 export const emptyIndex: Index = { asOf: '', modified: '', places: {}, portals: [], indicators: [] };
 export const world = { name: '全球', iso: 'WLD', en: 'World', region: '' };
 export const label = (places: Index['places'], code: string) => places[code]?.name || code;
@@ -158,22 +212,66 @@ function position(id: string, ids: string[]) {
   const index = ids.indexOf(id);
   return index < 0 ? ids.length : index;
 }
-function indexed(source: Source, kind: Entry['kind']): Entry {
+function portalOrigin(id: string) {
+  if (id.startsWith('re3-')) return 're3data';
+  if (id.startsWith('gov-')) return 'Dateno';
+  return 'Open Data Inception';
+}
+
+function indexed(source: Source, kind: Entry['kind'], health?: Health): Entry {
+  const origin = kind === '开放门户' ? portalOrigin(source.id) : kind === '统计指标' ? '世界银行' : '精选来源';
+  const { topics, keywords } = classify(source);
   const titleKey = normalize(source.name);
   const text = normalize(
-    [source.id, titleKey, source.publisher, source.topic, source.description, ...source.tags, ...source.formats].join(
-      ' ',
-    ),
+    [
+      source.id,
+      titleKey,
+      source.publisher,
+      origin,
+      ...topics,
+      ...keywords,
+      source.description,
+      ...source.tags,
+      ...source.formats,
+    ].join(' '),
   );
-  return { ...source, kind, titleKey, text };
+  return { ...source, topic: topics[0], topics, origin, health, kind, titleKey, text };
 }
+
+function availability(health?: Health) {
+  if (!health) return '未检测';
+  if (health.state === 'data' || health.state === 'file') return '有数据线索';
+  if (health.state === 'page') return '网页可达';
+  if (health.state === 'missing') return '连续失效';
+  return '待复核';
+}
+
+function portalScore(health?: Health) {
+  switch (health?.state) {
+    case 'data':
+    case 'file':
+      return 4;
+    case 'page':
+      return 2;
+    case 'missing':
+    case 'parked':
+    case 'unsafe':
+      return -120;
+    case 'suspect':
+    case 'soft404':
+      return -12;
+    default:
+      return health ? -2 : 0;
+  }
+}
+
 const canonical = (url: string) => url.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '');
 export function assemble(sources: Source[], data: Index) {
   const seen = new Set<string>();
   const entries: Entry[] = [];
   function add(source: Source, kind: Entry['kind']) {
     const key = canonical(source.url);
-    if (!seen.has(key)) entries.push(indexed(source, kind));
+    if (!seen.has(key)) entries.push(indexed(source, kind, kind === '开放门户' ? data.health?.[source.id] : undefined));
     seen.add(key);
   }
   for (const source of [...sources].sort((a, b) => position(a.id, common) - position(b.id, common)))
@@ -198,6 +296,9 @@ export function assemble(sources: Source[], data: Index) {
     );
   }
   for (const [id, scope, topic, name, org, url, type, subjects] of data.portals) {
+    const tags = subjects.split(', ').filter(Boolean);
+    const location = tags.find((t) => t.startsWith('机构所在地 '));
+    const summary = [type, location, ...tags.filter((t) => t !== location).slice(0, 4)].filter(Boolean).join(' · ');
     add(
       {
         id,
@@ -206,11 +307,13 @@ export function assemble(sources: Source[], data: Index) {
         name,
         url,
         publisher: org || type,
-        description: [type, subjects].filter(Boolean).join(' · '),
-        tags: [type, 'Open Data Inception', ...subjects.split(', ').filter(Boolean)],
+        description: summary,
+        tags: [type, ...tags],
         access: '待核实',
         formats: ['网页'],
-        guide: '收录自 Open Data Inception 社区目录。链接、运营方与访问条件尚未逐条复核，请核对域名及数据许可。',
+        guide: id.startsWith('re3-')
+          ? '在科研仓储检索主题并查看数据许可。机构所在地不代表数据覆盖范围。'
+          : '进入原站查找数据集，按主题、年份或地区筛选，并核对下载条件与许可。',
       },
       '开放门户',
     );
@@ -300,12 +403,17 @@ export function search(entries: Entry[], places: Index['places'], filter: Filter
       : '');
   const region = places[area]?.region || area;
   const hasTerms = !!parsed.terms.length;
+  const terms = parsed.terms.map((term) => ({ term, words: alias.get(term) || [term] }));
+  const indicatorKey = parsed.terms.join(' ');
   const matches: { entry: Entry; score: number }[] = [];
   const byKind = new Map<Kind, number>();
   const byTopic = new Map<string, number>();
   for (const entry of entries) {
     if (
       (saved && !saved.has(entry.id)) ||
+      (filter.origin && entry.origin !== filter.origin) ||
+      (filter.health &&
+        (filter.health === '有备用入口' ? !entry.health?.alt?.length : availability(entry.health) !== filter.health)) ||
       (filter.format && !entry.formats.includes(filter.format)) ||
       (filter.access && filter.access !== entry.access)
     )
@@ -323,10 +431,11 @@ export function search(entries: Entry[], places: Index['places'], filter: Filter
       continue;
     let score = (area && direct ? 28 : 0) + (entry.kind === '精选来源' ? 15 : 0);
     if (parsed.city && entry.text.includes(parsed.city)) score += 44;
-    if (entry.kind === '开放门户' && hasTerms) score -= 20;
+    // Availability only ranks catalog records. A successful HTTP response
+    // makes no assertion about licensing, downloads or curated sources.
+    if (entry.kind === '开放门户') score += portalScore(entry.health) - (hasTerms ? 20 : 5);
     let valid = true;
-    for (const term of parsed.terms) {
-      const words = alias.get(term) || [term];
+    for (const { term, words } of terms) {
       if (!words.some((w) => (w === 'ai' ? /(?:^|[^a-z])ai(?![a-z])/.test(entry.text) : entry.text.includes(w)))) {
         valid = false;
         break;
@@ -337,14 +446,14 @@ export function search(entries: Entry[], places: Index['places'], filter: Filter
       else score += 10;
     }
     if (!valid) continue;
-    if (isSeries && keyIndicators[entry.id]?.includes(parsed.terms.join(' '))) score += 70;
-    if (isSeries && !parsed.terms.some((t) => entry.titleKey.includes(t))) score -= 5;
+    if (isSeries && keyIndicators[entry.id]?.includes(indicatorKey)) score += 70;
+    if (isSeries && hasTerms && !parsed.terms.some((t) => entry.titleKey.includes(t))) score -= 5;
     if (!isSeries && parsed.terms.some((t) => normalize(entry.publisher).startsWith(t))) score += 22;
     if (filter.kind === '全部' || entry.kind === filter.kind) {
-      byTopic.set(entry.topic, (byTopic.get(entry.topic) || 0) + 1);
+      for (const topic of entry.topics) byTopic.set(topic, (byTopic.get(topic) || 0) + 1);
       byTopic.set('', (byTopic.get('') || 0) + 1);
     }
-    if (filter.topic && entry.topic !== filter.topic) continue;
+    if (filter.topic && !entry.topics.includes(filter.topic)) continue;
     byKind.set(entry.kind, (byKind.get(entry.kind) || 0) + 1);
     byKind.set('全部', (byKind.get('全部') || 0) + 1);
     if (filter.kind === '全部' || filter.kind === entry.kind) matches.push({ entry, score });
