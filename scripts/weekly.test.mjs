@@ -72,6 +72,8 @@ test('changing the next sample size preserves historical limits and rejects inco
 test('polling stops after revocation and while disabled, then slows down on settlement', () => {
   for (const state of ['revoked', 'off']) assert.equal(refreshPeriod({ state }), false);
   assert.equal(refreshPeriod(undefined), false);
+  assert.equal(refreshPeriod({state: 'revoked', unconfirmed: {slides: 1}}), 5000);
+  assert.equal(refreshPeriod({state: 'revoked', unconfirmed: {report: 0}}), false);
   assert.ok(refreshPeriod({ state: 'queued' }) < refreshPeriod({ state: 'ready' }));
   assert.ok(refreshPeriod({ state: 'running' }) < refreshPeriod({ state: 'failed' }));
 });
@@ -98,4 +100,15 @@ test('preview distinguishes current rights from pending role, download, and pers
   assert.deepEqual(accessPreview(download, deny, member), { current: '可查看和下载', pending: '不可查看' });
   assert.deepEqual(accessPreview(deny, deny, member), { current: '不可查看', pending: null });
   assert.equal(accessPreview(saved, ruleFor(saved, 'reader', 'allow'), member).pending, '仅可查看');
+});
+
+test('product access is explicit, independently revocable and fixed links keep the selected revision', async () => {
+  const { switchProduct, productLink } = await load('weekly-model');
+  const policy = { roles: ['viewer'], users: { eve: 'deny' }, download: false };
+  let share = switchProduct(policy, 'report', true);
+  share = switchProduct(share, 'slides', true);
+  share = switchProduct(share, 'report', false);
+  assert.deepEqual(share, { ...policy, products: ['slides'] });
+  assert.equal(productLink('slides', 'ws'), 'https://ppt.qingyang.ai/s/dataops/#workspace=ws');
+  assert.equal(productLink('report', 'ws', 'vs'), 'https://report.qingyang.ai/s/dataops/#workspace=ws&version=vs');
 });

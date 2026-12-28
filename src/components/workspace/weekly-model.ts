@@ -18,7 +18,30 @@ export const stages = {
   chatbi: 'ChatBI 问数', report: '报告中心', slides: 'PPT Studio',
 };
 export type Member = { username: string; role: Role; tenant_role: TenantRole };
+export const consumers = {
+  chatbi: { title: 'ChatBI', host: 'chatbi', usage: '问数和查看图表' },
+  report: { title: '报告中心', host: 'report', usage: '阅读和搜索周报' },
+  slides: { title: 'PPT Studio', host: 'ppt', usage: '预览和放映文稿' },
+} as const;
+export type Consumer = keyof typeof consumers;
+export const productIds = Object.keys(consumers) as Consumer[];
+
+export function productLink(id: Consumer, workspace: string, version = '') {
+  const product = consumers[id];
+  const link = new URL('/s/dataops/', 'https://' + product.host + '.qingyang.ai');
+  link.hash = new URLSearchParams({ workspace, ...(version ? { version } : {}) }).toString();
+  return link.href;
+}
+
+export function switchProduct(policy: Policy, id: Consumer, on: boolean): Policy {
+  const next = new Set(policy.products ?? []);
+  if (on) next.add(id);
+  else next.delete(id);
+  return { ...policy, products: [...next].sort() };
+}
+
 export type Policy = {
+  products?: Consumer[];
   roles: ('editor' | 'viewer')[];
   users: Record<string, 'allow' | 'deny'>;
   download: boolean;
@@ -33,6 +56,7 @@ export type Overview = {
   admin: boolean; available: boolean; source: Source; interval: number; sample_limit: SampleLimit;
   state: keyof typeof states; stage: keyof typeof stages | 'published' | 'unchanged' | '';
   last_at: number | null; next_at: number | null; error: string; runs: number;
+  products?: Consumer[]; unconfirmed?: Partial<Record<Consumer, number>>;
   versions: Version[]; can_download: boolean; policy?: Policy;
 };
 export type Detail = Version & {
@@ -55,6 +79,7 @@ export function processing(state: Overview['state']) {
 }
 
 export function refreshPeriod(info: Overview | undefined) {
+  if (info?.state === 'revoked' && Object.values(info.unconfirmed ?? {}).some(n => n > 0)) return 5000;
   if (!info || !active(info.state)) return false;
   return processing(info.state) ? 1500 : 15000;
 }

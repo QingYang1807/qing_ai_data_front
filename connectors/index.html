@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN" data-product="__PRODUCT__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>__TITLE__ · DataOps 共享</title>
+<link rel="stylesheet" href="./shell.css">
+<link rel="stylesheet" href="./view.css">
+<script type="module" src="./library.js"></script>
+</head>
+<body>
+<header class="product-head"><div>
+<a href="/" class="home"><span class="mark">__MARK__</span>__TITLE__</a>
+<span class="crumb">DataOps 共享</span>
+<a class="back" href="/">返回<b>__TITLE__</b> <span aria-hidden="true">↗</span></a>
+</div></header>
+<main class="collection">
+  <section class="controls" hidden>
+    <div><label>工作区<select id="workspace"></select></label>
+    <label>交付版本<select id="revision"></select></label></div>
+    <button id="reload" type="button">刷新</button>
+  </section>
+  <div class="live" hidden><span id="source"></span><span id="sync" role="status"></span></div>
+  <section id="alert" role="status"><h1>正在核对 DataOps 授权…</h1></section>
+  <div id="view"></div>
+  <footer>只显示当前 DataOps 账号获准使用的周报。原产品的私人资料与团队权限保持独立。页面退出后清除在线内容，已下载的文件由你保管。</footer>
+</main>
+</body>
+</html>

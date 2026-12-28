@@ -175,3 +175,10 @@
   .ops-weekly .wk-bars li > * { grid-template-columns: minmax(76px, 44%) 1fr 40px; gap: 7px; }
   .ops-weekly .wk-totals span { width: 100%; }
 }
+.ops-weekly .wk-receipts { color: #4b607b; font-size: 13px; }
+.ops-weekly .wk-receipts summary { cursor: pointer; }
+.ops-weekly .wk-receipts p { margin: 4px 0; }
+.ops-weekly .wk-products { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; padding: 10px 14px; background: var(--wk-tint); border-radius: 10px; }
+.ops-weekly .wk-products a { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; }
+.ops-weekly .wk-product { margin: 9px 0; }
+.ops-weekly .wk-product small { padding-left: 10px; color: #536582; font-size: 13px; }

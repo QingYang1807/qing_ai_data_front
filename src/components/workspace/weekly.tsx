@@ -14,7 +14,7 @@ import { dashboardLink } from './navigation';
 import { Busy } from './shared';
 import {
   accessPreview, active, checkedDetail, intervals, processing, readerRole, refreshPeriod, ruleFor, selectedVersion, userRule,
-  sources, stages, states, type Detail, type Member, type Overview, type Policy, type SampleLimit, type Source, type Update,
+  consumers, productIds, productLink, switchProduct, sources, stages, states, type Detail, type Member, type Overview, type Policy, type SampleLimit, type Source, type Update,
 } from './weekly-model';
 import './weekly.css';
 
@@ -172,6 +172,12 @@ function WeeklyView({ workspace, username, retry }: Props & { retry: () => void 
     {data.state === 'failed' && <p className="wk-warning" role="alert">{data.error || '本次同步失败，请联系管理员重试。'}
       {data.versions.length > 0 && ' 本次没有发布。下方保留上次通过质检的版本。'}</p>}
     {message && <p className="wk-note" role="status"><Check size={16} />{message}</p>}
+    {data.admin && !!data.unconfirmed && Object.values(data.unconfirmed).some(n => n > 0) &&
+      <details className="wk-receipts">
+        <summary>独立产品中仍在使用或尚未确认清理的页面</summary>
+        <p>{productIds.map(k => consumers[k].title + ' ' + (data.unconfirmed?.[k] || 0)).join(' · ')}</p>
+        <p>打开的页面会定期验权。失联的页面需等清理回执。此处不含个人已下载的文件。</p>
+      </details>}
     {!enabled && data.admin && <Setup key={data.state} info={data} {...controls} />}
     {manage && data.policy &&
       (members.data ? <AccessSettings info={data} members={members.data.items} policy={data.policy}
@@ -193,6 +199,13 @@ function WeeklyView({ workspace, username, retry }: Props & { retry: () => void 
         </label>
         <span>按上海时间归入采集周 · 共 {data.versions.length} 版</span>
       </div>}
+      {version && !!data.products?.length && <nav className="wk-products" aria-label="在独立产品中打开">
+        <strong>{selected ? '打开此版本' : '跟随最新版本'}</strong>
+        {productIds.filter(id => data.products?.includes(id)).map(id =>
+          <a key={id} className="ops-link" href={productLink(id, workspace.id, selected)} target="_blank" rel="noreferrer">
+            {consumers[id].title}<ExternalLink size={14} />
+          </a>)}
+      </nav>}
       {version ? details.data
         ? <Report key={version.version_id} detail={details.data} admin={data.admin}
             download={data.can_download ? download.mutate : undefined} busy={busy} />
@@ -327,6 +340,14 @@ function AccessSettings({ info, members, policy, busy, submit }: Controls & {
           允许获授权的读者下载报告和 PPTX
         </label>
         <p>撤权后无法收回已下载到个人设备的文件。</p>
+        <h3>同步到独立产品</h3>
+        <p>使用当前浏览器登录的 DataOps 账号，沿用上方权限。只提供已发布的汇总和文档，不共享原帖。</p>
+        {productIds.map(id => <label key={id} className="wk-check wk-product">
+          <input type="checkbox" checked={!!rule.products?.includes(id)}
+            onChange={e => setRule(switchProduct(rule, id, e.target.checked))} />
+          <span>{consumers[id].title}<small>{consumers[id].usage}</small></span>
+        </label>)}
+        <p>关闭产品后停止同步，下次验权时清除该产品页面。DataOps 原版和其他已授权产品继续可用。</p>
         <button className="ops-button ops-primary" disabled={busy || !!previous.length || JSON.stringify(policy) === JSON.stringify(rule)}
           onClick={() => submit({ path: 'policy', body: rule })}>保存阅读权限</button>
       </fieldset>
