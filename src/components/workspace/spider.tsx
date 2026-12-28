@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowRight, Clock3, Files, Globe, Play, Plus, RefreshCw, ScanSearch, Store, WandSparkles } from 'lucide-react';
+import { ArrowRight, ChartColumn, Clock3, Files, Globe, Play, Plus, RefreshCw, ScanSearch, Store, WandSparkles } from 'lucide-react';
 import { api, apiRoot, post, type Workspace } from './api';
 import { dashboardLink } from './navigation';
 import './research.css';
@@ -377,6 +377,9 @@ export default function Spider({ workspace }: { workspace: Workspace }) {
               : ''}
           </button>
         ))}
+        <Link className="ops-link" href={dashboardLink({ ...base, view: 'spider', weekly: '1' })}>
+          <ChartColumn size={16} /> 需求周报
+        </Link>
       </nav>
       {!writable && <p className="hint">只读模式，可浏览商店、任务记录和下载结果。</p>}
       {problem && (

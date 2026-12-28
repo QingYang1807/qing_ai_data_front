@@ -165,6 +165,14 @@ export function researchSearch(params: Pick<URLSearchParams, 'get'>) {
   }
   if (!table && view !== 'chatbi' && view !== 'spider' && view !== 'chat') return '';
   const query = new URLSearchParams({ view });
+  if (view === 'spider' && params.get('weekly') === '1') {
+    query.set('weekly', '1');
+    for (const key of ['tenant', 'workspace']) {
+      const value = params.get(key);
+      if (value) query.set(key, value);
+    }
+    return '?' + query.toString();
+  }
   const keys = table ? ['tenant', 'workspace', 'asset', 'dataset', 'version', 'workbench'] : ['tenant', 'workspace', 'asset', 'chat'];
   for (const key of keys) {
     const value = params.get(key);
@@ -182,6 +190,7 @@ export function dashboardLink(scope: {
   asset?: string;
   dataset?: string;
   version?: string;
+  weekly?: '1';
   workbench?: string;
   job?: string;
   operator?: string;

@@ -121,6 +121,7 @@ const sectionDetails = {
 const Assistant = dynamic(() => import('@/components/workspace/assistant'), { ssr: false });
 const Chat = dynamic(() => import('@/components/workspace/chat'), { ssr: false, loading: () => <Busy /> });
 const Spider = dynamic(() => import('@/components/workspace/spider'), { ssr: false });
+const Weekly = dynamic(() => import('@/components/workspace/weekly'), { ssr: false });
 const ChatBI = dynamic(() => import('@/components/workspace/chatbi'), { ssr: false });
 const VideoLibrary = dynamic(() => import('@/components/workspace/video/main'), {
   ssr: false,
@@ -398,7 +399,10 @@ function DashboardContent({
             assetId={asset}
           />
         )}
-        {section === 'spider' && <Spider workspace={workspace} />}
+        {section === 'spider' && (params.get('weekly') === '1'
+          ? <Weekly key={JSON.stringify([username, workspace.id, workspace.role, workspace.menus])}
+              username={username} workspace={workspace} />
+          : <Spider workspace={workspace} />)}
         {section === 'chatbi' && <ChatBI workspace={workspace} assetId={asset} />}
         {section === 'video' && <VideoLibrary workspace={workspace} assetId={asset} />}
         {section === 'knowledge' && <Knowledge workspace={workspace} assetId={asset} />}
