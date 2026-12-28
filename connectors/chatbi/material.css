@@ -1,0 +1,79 @@
+.bi-material {
+  --ink: #162340;
+  --muted: #53637d;
+  --brand: #2653df;
+  --line: #dbe4f2;
+  color: var(--ink);
+  color-scheme: light;
+  container-type: inline-size;
+  font: 14px/1.55 system-ui, "PingFang SC", sans-serif;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bi-material * { box-sizing: border-box; min-width: 0; }
+.bi-material :is(button, input, select) {
+  border-radius: 8px; border: 1px solid var(--line); padding: 8px 12px;
+  font: inherit; color: var(--ink); background: white; min-height: 42px;
+}
+.bi-material :is(input, select) { width: 100%; text-overflow: ellipsis; }
+.bi-material :is(button, select) { cursor: pointer; }
+.bi-material :focus-visible { outline: 3px solid #5187ed; outline-offset: 1px; }
+.bi-material button:enabled:hover { background-color: #f2f6ff; color: #1841c9; }
+.bi-material :is(button, select):disabled { color: #76849b; background-color: #f6f8fb; cursor: default; }
+.bi-controls, .bi-search, .bi-find { display: grid; gap: 10px; }
+.bi-controls { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.bi-controls label { font-size: 13px; color: var(--muted); }
+.bi-controls select { margin-top: 4px; font-size: 14px; }
+.bi-search { grid-template-columns: minmax(100px,24%) 1fr; margin-top: 12px; }
+.bi-find { grid-template-columns: 1fr auto auto; }
+.bi-top, .bi-head, .bi-paging { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.bi-top { margin: 18px 0 8px; flex-wrap: wrap; }
+.bi-switch { display: flex; gap: 4px; }
+.bi-switch button { border-color: transparent; padding-inline: 14px; }
+.bi-switch button[aria-pressed=true] { color: var(--brand); background: #edf2ff; font-weight: 650; }
+.bi-result { color: #214889; font-size: 15px; font-weight: 640; }
+.bi-top .bi-result { margin: 0; }
+.bi-data, .bi-body { background: white; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.bi-head { padding: 2px 6px 10px; color: var(--muted); font-size: 13px; }
+.bi-head span { text-align: right; }
+.bi-material button.bi-bar {
+  display: grid; gap: 12px; padding: 9px 6px; align-items: center;
+  grid-template-columns: minmax(90px,25%) 1fr minmax(66px,20%); text-align: left;
+  width: 100%; border: 0; white-space: normal;
+}
+.bi-material .bi-data > button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.bi-bar b { text-align: right; }
+.bi-bar progress {
+  display: block; appearance: none; width: 100%; height: 10px;
+  border-radius: 4px; border: 0; overflow: hidden; background-color: #edf2f8;
+  --fill: #0a9987;
+}
+.bi-bar progress.bi-negative { --fill: #c46a15; }
+.bi-bar progress::-webkit-progress-bar { background-color: #edf2f8; }
+.bi-bar progress::-webkit-progress-value { border-radius: 4px; background: var(--fill); }
+.bi-bar progress::-moz-progress-bar { background: var(--fill); }
+.bi-note { color: var(--muted); font-size: 13px; margin: 14px 6px 0; }
+.bi-paging { justify-content: center; color: var(--muted); margin-top: 14px; font-size: 13px; }
+.bi-empty { text-align: center; color: var(--muted); }
+.bi-table { position: relative; overflow: auto; max-height: 28rem; margin-top: 8px; }
+.bi-table table { border: none; width: 100%; text-align: left; border-spacing: 0; }
+.bi-table :is(td, th) { padding: 10px; min-width: 7em; max-width: 25em; border-bottom: 1px solid var(--line); white-space: pre-wrap; }
+.bi-table th { position: sticky; top: 0; color: #35496b; background-color: #f5f8fd; }
+.bi-body article {
+  position: relative; max-height: 30rem; font-size: 16px; white-space: pre-wrap;
+  overflow: auto; line-height: 1.85; padding-inline: 6px;
+}
+.bi-body mark { background-color: #ffdf83; color: #2d291e; }
+@container (max-width: 580px) {
+  .bi-controls { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .bi-material button.bi-bar { grid-template-columns: 1fr auto; gap: 6px; }
+  .bi-bar b { max-width: 30cqw; }
+  .bi-bar progress { grid-column: 1/-1; grid-row: 2; height: 7px; }
+  .bi-top { margin-top: 14px; }
+  .bi-data, .bi-body { padding: 9px; }
+  .bi-find { grid-template-columns: 1fr 1fr; }
+  .bi-find input { grid-column: 1/-1; }
+  .bi-material :is(input,button,select) { min-height: 44px; }
+  .bi-material :is(input,select) { font-size: 16px; padding-inline: 8px; }
+}

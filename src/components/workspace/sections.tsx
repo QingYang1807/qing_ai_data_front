@@ -12,6 +12,7 @@ import { JobTable } from './jobs';
 import { canOpenView, dashboardLink } from './navigation';
 import { Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
 import { TableWorkbench } from './workbench';
+import { MaterialShares } from './material-shares';
 
 type WorkspaceOverview = {
   assets?: number; datasets?: number; worker_ready?: boolean; jobs?: Partial<Record<State, number>>; recent_jobs?: Job[];
@@ -117,6 +118,7 @@ export function Datasets({ workspace }: { workspace: Workspace }) {
         </tr>)}</tbody>
       </table></div>}
     </Panel>}
+    <MaterialShares workspace={workspace} kind="dataset" />
     <Panel title="已发布数据集">
       {query.isPending && <Busy />}
       <ErrorNotice error={query.error} retry={() => void query.refetch()} />

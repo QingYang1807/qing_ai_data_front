@@ -87,10 +87,18 @@ class NginxTests(unittest.TestCase):
                         "view.js",
                         "library.js",
                         "native.js",
+                        "materials.html",
+                        "materials.css",
+                        "materials.js",
+                        "material.js",
+                        "material.css",
+                        "gateway.html",
+                        "gateway.js",
                     }
                     self.assertEqual(len(assets), len(expected))
                     self.assertEqual({asset for asset, _ in assets}, expected)
                     for asset, content in assets:
+                        self.assertEqual("frame-src 'self';" in content, asset == "materials.html")
                         path = root / product / "s/dataops" / asset
                         self.assertTrue((path if asset else path / "index.html").is_file())
                         self.assertIn(f"alias {path}{'' if asset else '/'};", content)
@@ -99,7 +107,7 @@ class NginxTests(unittest.TestCase):
                             "application/javascript"
                             if asset.endswith(".js")
                             else "text/css"
-                            if asset
+                            if asset and not asset.endswith(".html")
                             else "text/html"
                         )
                         self.assertIn(f"default_type {kind};", content)

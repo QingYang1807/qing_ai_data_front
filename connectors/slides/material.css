@@ -1,0 +1,77 @@
+.slides-material {
+  --ink: #1d2947;
+  --muted: #5b6682;
+  --accent: #5445d7;
+  --line: #dce1ef;
+  min-width: 0; color: var(--ink); color-scheme: light; container-type: inline-size;
+  font: 14px/1.55 system-ui, "PingFang SC", sans-serif;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.slides-material * { box-sizing: border-box; min-width: 0; }
+.slides-material :is(button,input,textarea) {
+  font: inherit; padding: 8px 12px; color: var(--ink); border: 1px solid var(--line);
+  border-radius: 9px; min-height: 42px; background: white;
+}
+.slides-material :is(button,input,textarea):focus-visible { outline: 3px solid #9087f1; outline-offset: 2px; }
+.slides-material button { cursor: pointer; white-space: nowrap; }
+.slides-material button:enabled:hover { color: var(--accent); background: #f5f4ff; }
+.slides-material button:disabled { color: #747b92; background: #f8f9fc; cursor: default; }
+.slides-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(245px,29%); gap: 20px; }
+.slides-bar, .slides-bar label, .slides-nav, .slides-ed-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.slides-bar { margin-bottom: 14px; }
+.slides-bar label, .slides-note { font-size: 13px; color: var(--muted); }
+.slides-bar input { width: 75px; padding: 6px; text-align: center; }
+.slides-material .slides-bar button:last-child { margin-left: auto; background: var(--accent); color: white; font-weight: 650; }
+.slides-player { container-type: inline-size; }
+.slides-stage {
+  overflow: auto; min-height: 290px; max-height: 70vh; border-radius: 11px;
+  background: #f4f8ff; border: 1px solid #dce3f4; position: relative; outline-color: #9faee4;
+}
+.slides-stage article {
+  display: flex; flex-direction: column; padding: clamp(16px,5cqw,70px);
+  min-height: max(290px,56.25cqw); background: #f4f8ff;
+}
+.slides-stage .slides-cover {
+  background: radial-gradient(ellipse 76% 94% at 92% 104%, #bacbff 0%, transparent 72%),
+    linear-gradient(125deg,#f0f5ff 12%,#e3eaff 90%); justify-content: center; padding-inline: 8cqw;
+}
+.slides-stage :is(p,h2,ul) { margin: 0; }
+.slides-eyebrow { font-weight: 700; color: #3b50b4; font-size: clamp(12px,1.75cqw,24px); letter-spacing: .04em; margin-bottom: 2.5cqw; }
+.slides-stage h2 { font-size: clamp(20px,4.4cqw,62px); line-height: 1.35; font-weight: 730; }
+.slides-stage .slides-cover h2 { font-size: clamp(24px,5.2cqw,76px); }
+.slides-cover p { white-space: pre-wrap; margin-top: 1.1em; color: #38486d; font-size: clamp(15px,2.65cqw,38px); }
+.slides-body ul { padding-left: 1.15em; margin-top: 1.05em; font-size: clamp(15px,2.25cqw,32px); line-height: 1.6; }
+.slides-body li+li { margin-top: .65em; }
+.slides-body li { text-wrap: pretty; }
+.slides-body li::marker { color: #575bda; }
+.slides-nav { justify-content: center; margin-top: 14px; }
+.slides-page { min-width: 64px; text-align: center; }
+.slides-editor { padding: 14px; border: 1px solid var(--line); border-radius: 11px; background: #fbfbfe; align-self: start; }
+.slides-ed-head { justify-content: space-between; }
+.slides-ed-head button { font-size: 13px; }
+.slides-editor label { display: block; color: var(--muted); font-size: 13px; margin-top: 13px; }
+.slides-editor :is(input, textarea) { display: block; margin-top: 5px; width: 100%; font-size: 15px; }
+.slides-editor textarea { min-height: 13em; resize: vertical; }
+.slides-note { margin: 10px 0 0; }
+.slides-modal[open] {
+  margin: 0; padding: 58px 12px 12px; width: 100%; height: 100%; max-width: none;
+  max-height: none; background: #111a32; border: 0; color: white; overflow: auto;
+  display: grid; align-items: center; justify-items: center;
+}
+.slides-modal::backdrop { background-color: #111a32; }
+.slides-modal .slides-player { width: min(100%, (100dvh - 145px) * 1.78); }
+.slides-modal .slides-stage { color: #1d2947; max-height: calc(100dvh - 145px); min-height: 0; }
+.slides-modal .slides-stage article { min-height: 56.25cqw; }
+.slides-modal > button { position: absolute; top: 10px; right: 12px; }
+@container (max-width: 730px) {
+  .slides-layout { grid-template-columns: minmax(0,1fr); }
+  .slides-editor textarea { min-height: 8em; }
+  .slides-material button { min-height: 44px; }
+  .slides-material :is(textarea,input) { font-size: 16px; }
+}
+@container (max-width: 340px) {
+  .slides-material button { padding-inline: 8px; }
+  .slides-bar, .slides-bar label { gap: 5px; }
+  .slides-bar input { width: 62px; }
+  .slides-nav { gap: 4px; }
+}

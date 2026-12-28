@@ -8,3 +8,5 @@ iframe.qy-dataops-card {
   grid-column: 1 / -1;
   margin-block: 6px 16px;
 }
+.qy-dataops-sources { width:100%; min-width:0; max-width:100%; grid-column:1 / -1; }
+.qy-materials { display:block; min-width:0; max-width:100%; }

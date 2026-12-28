@@ -38,6 +38,7 @@ import {
 } from './api';
 import { dashboardLink, canOpenView } from './navigation';
 import { AssetViewer } from './asset-viewer';
+import { MaterialShares } from './material-shares';
 import { TableWorkbench } from './workbench';
 import type { Operator } from './operators';
 import { Busy, Empty, ErrorNotice, Pager, Panel } from './shared';
@@ -110,6 +111,7 @@ export function Assets({ workspace, assetId }: { workspace: Workspace; assetId: 
       ) : (
         uploadPanel
       )}
+      {!member && <MaterialShares workspace={workspace} kind="document" />}
       <Panel title="工作区文件">
         {files.isPending && <Busy />}
         <ErrorNotice error={files.error} retry={() => void files.refetch()} />

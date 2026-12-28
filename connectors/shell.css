@@ -58,3 +58,7 @@ body{margin:0}
 .mini #alert h1{font-size:14px}
 .mini #alert p{font-size:12px}
 }
+
+.more{text-align:right;font-size:14px}
+.more a{color:var(--accent);text-decoration:none}
+.mini .more{display:none}

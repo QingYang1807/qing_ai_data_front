@@ -1,0 +1,75 @@
+.report-material {
+  --ink: #282b25;
+  --muted: #626359;
+  --green: #225343;
+  --rule: #ddd8ca;
+  --serif: "Songti SC", "Noto Serif CJK SC", STSong, Georgia, serif;
+  min-width: 0; color-scheme: light; container-type: inline-size;
+  overflow-wrap: anywhere; color: var(--ink);
+  font: 15px/1.6 system-ui, "PingFang SC", sans-serif;
+}
+.report-material * { box-sizing: border-box; min-width: 0; }
+.report-material [hidden] { display: none; }
+.report-material :is(h2,h3,h4,h5,p) { margin: 0; }
+.report-material :is(button, input, textarea) {
+  border: 1px solid var(--rule); border-radius: 9px;
+  background: #fff; color: inherit; padding: 8px 13px; font: inherit;
+}
+.report-material :focus-visible { outline: 3px solid #6f9785; outline-offset: 2px; }
+.report-material button { cursor: pointer; min-height: 42px; font-size: 14px; white-space: nowrap; }
+.report-material button:hover:enabled { border-color: var(--green); }
+.report-material button:disabled { color: #99988c; cursor: default; }
+.report-material button[aria-pressed=true] { color: #fff; background: var(--green); border-color: var(--green); }
+.report-tools, .report-tabs, .report-flag, .report-pages { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.report-tools { margin-bottom: 12px; }
+.report-tabs { margin-right: auto; gap: 4px; }
+.report-stats, .report-material .report-note, .report-pages { color: var(--muted); font-size: 13px; }
+.report-material .report-note { margin: 10px 0; }
+.report-paper {
+  padding: clamp(18px,5cqw,56px); border-radius: 12px;
+  border: 1px solid var(--rule); background: #fffdf8;
+}
+.report-flag { font-size: 13px; color: var(--green); font-weight: 650; margin-bottom: 16px; }
+.report-flag::before { content: ""; width: 26px; border-top: 2px solid; }
+.report-state { color: var(--muted); font-weight: 400; }
+.report-preview h2 { font: 700 clamp(24px,4cqw,38px)/1.45 var(--serif); margin-bottom: .65em; }
+.report-body { font-size: 16px; line-height: 1.95; white-space: pre-wrap; }
+.report-body :is(h3,h4,h5), .report-source h3 { font: 650 1.16em/1.55 var(--serif); margin: 1em 0 .45em; }
+.report-body :is(h4,h5) { font-size: 1.06em; }
+.report-editor label { display: block; color: var(--muted); font-size: 13px; font-weight: 600; }
+.report-editor label+label { margin-top: 12px; }
+.report-editor :is(input,textarea) { display: block; width: 100%; margin-top: 5px; font: 16px/1.8 system-ui,sans-serif; color: var(--ink); }
+.report-editor textarea { min-height: 24rem; resize: vertical; }
+.report-source { padding-top: 1rem; border-top: 1px solid var(--rule); margin-top: 2rem; }
+.report-material .report-source h3 { margin-top: 0; }
+.report-table { overflow: auto; max-height: 26rem; }
+.report-table table { border-spacing: 0; width: 100%; font-variant-numeric: tabular-nums; }
+.report-table :is(th,td) { font-size: 14px; border-bottom: 1px solid var(--rule); text-align: left; min-width: 7em; max-width: 26em; padding: .55em; white-space: pre-wrap; }
+.report-table th { position: sticky; top: 0; background: #f2f2e9; color: var(--green); }
+.report-table :is(th,td):last-child { position: sticky; right: 0; min-width: 6em; width: 6em; box-shadow: -1px 0 var(--rule); }
+.report-table td:last-child { background: #fffdf8; }
+.report-table th:last-child { z-index: 1; }
+.report-table button { padding-inline: .7em; color: var(--green); }
+.report-pages { margin-top: 16px; justify-content: center; }
+@container (max-width: 480px) {
+  .report-material button { min-height: 44px; padding-inline: 10px; }
+  .report-stats { order: 3; width: 100%; }
+  .report-paper { padding: 17px 14px; }
+  .report-table :is(th,td) { min-width: 5em; padding-inline: .4em; }
+  .report-table :is(th,td):last-child { width: 6.5em; min-width: 6.5em; }
+  .report-short :is(table,tbody) { display: block; }
+  .report-short thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .report-short tbody tr {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; padding: 12px 0;
+    align-items: start; border-top: 1px solid var(--rule);
+  }
+  .report-short tbody td, .report-short tbody td:last-child {
+    position: static; width: 100%; min-width: 0; padding: 0; box-shadow: none; border: none;
+  }
+  .report-short tbody td:not(:last-child)::before {
+    content: attr(data-label); display: block; color: var(--muted); font-size: 12px;
+  }
+  .report-short tbody td:last-child { grid-column: 1 / -1; text-align: right; }
+  .report-editor textarea { min-height: 20rem; }
+  .report-flag { margin-bottom: 10px; }
+}

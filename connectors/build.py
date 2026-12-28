@@ -8,8 +8,9 @@ SITES = {
     "report": ("报告中心", "报", "清扬报告中心"),
     "slides": ("PPT Studio", "P", "清扬 PPT · AI 演示工作台"),
 }
-SHARED = ("library.js", "shell.css", "native.js", "native.css", "index.html")
-FILES = SHARED + ("view.js", "view.css")
+SHARED = ("library.js", "shell.css", "native.js", "native.css", "index.html",
+          "gateway.html", "gateway.js", "materials.css", "materials.js", "materials.html")
+FILES = SHARED + ("view.js", "view.css", "material.js", "material.css")
 TAG = '<link rel="stylesheet" href="/s/dataops/native.css"><script defer src="/s/dataops/native.js"></script>'
 
 
