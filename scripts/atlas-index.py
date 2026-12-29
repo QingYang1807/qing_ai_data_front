@@ -304,5 +304,5 @@ if __name__ == "__main__":
     svg = land()
     OUT.mkdir(exist_ok=True, parents=True)
     (OUT / "world.svg").write_text(svg)
-    (OUT / "index.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+    (OUT / "atlas-base.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     print(len(records), "portal records,", len(series), "indicators,", len(places), "territories")

@@ -1,0 +1,49 @@
+name: Atlas public source refresh
+on:
+  schedule:
+    - cron: '37 19 * * *'
+  workflow_dispatch:
+    inputs:
+      quick:
+        description: Run a small sample in each group and refresh both registries
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+concurrency:
+  group: atlas-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Read the last published edition
+        run: |
+          git clone --depth 1 --single-branch --no-tags --branch atlas-feed "https://github.com/$GITHUB_REPOSITORY.git" "$RUNNER_TEMP/atlas"
+          test -s "$RUNNER_TEMP/atlas/feed.json.gz"
+          python3 -m unittest discover -s scripts -p 'test_atlas*.py'
+      - name: Validate public registries and rotate HTTPS checks
+        env:
+          QUICK: ${{ inputs.quick }}
+        run: |
+          options=()
+          if [ "$QUICK" = true ]; then options+=(--quick); fi
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$(date -u +%u)" = 7 ]; then options+=(--discover); fi
+          python3 -u scripts/atlas_refresh.py "$RUNNER_TEMP/atlas/feed.json.gz" "${options[@]}"
+      - name: Publish the validated data file only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/atlas"
+          git add -- feed.json.gz
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "更新公开数据源目录、入口检测与备用链接"
+          git -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/atlas-feed

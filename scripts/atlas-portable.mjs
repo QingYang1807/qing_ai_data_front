@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { Buffer } from 'node:buffer';
 
 const read = (path) => readFileSync(path, 'utf8');
-const build = (cmd, args, input) => execFileSync(cmd, args, { input, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+const build = (cmd, args, input) => execFileSync(cmd, args, { input, encoding: 'utf8', maxBuffer: 48 * 1024 * 1024 });
 const app = build(
   'npm',
   [
